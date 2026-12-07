@@ -440,6 +440,20 @@ select {
   font-weight: 700;
 }
 
+.farmer-unread-count {
+  min-width: 17px;
+  height: 17px;
+  margin-left: 6px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #edf4ed;
+  color: #355b40;
+  font-size: 8px;
+}
+
 .success-panel .demo-note {
   margin-top: 13px;
 }

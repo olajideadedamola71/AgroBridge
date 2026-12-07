@@ -1,0 +1,156 @@
+.farmer-offer-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  display: grid;
+  gap: 11px;
+  border-top: 1px solid #f0f2ef;
+}
+
+.farmer-offer-form h4 {
+  margin: 0;
+  color: #35453a;
+  font-size: 11px;
+}
+
+.offer-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.offer-field {
+  min-width: 0;
+}
+
+.offer-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: #4b5a4f;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.offer-field input,
+.offer-field select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e5eae4;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #35453a;
+  font: inherit;
+  font-size: 9px;
+}
+
+.offer-field input:focus,
+.offer-field select:focus {
+  border-color: #8bac93;
+  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+}
+
+.offer-quantity-control,
+.offer-price-control {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #e5eae4;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.offer-quantity-control:focus-within,
+.offer-price-control:focus-within {
+  border-color: #8bac93;
+  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+}
+
+.offer-quantity-control input,
+.offer-price-control input {
+  min-width: 0;
+  min-height: 36px;
+  border: 0;
+  box-shadow: none !important;
+}
+
+.offer-quantity-control > span,
+.offer-price-control > span:first-child {
+  padding: 0 9px;
+  color: #748077;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.offer-field-hint {
+  display: block;
+  margin-top: 4px;
+  color: #929b94;
+  font-size: 8px;
+}
+
+.offer-price-control .offer-price-unit {
+  padding: 0 8px 0 0;
+  color: #89938b;
+  font-size: 8px;
+}
+
+.offer-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.offer-cancel-button,
+.offer-submit-button {
+  min-height: 35px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.offer-cancel-button {
+  border: 1px solid #e5eae4;
+  background: #fff;
+  color: #68766b;
+}
+
+.offer-submit-button {
+  border: 1px solid var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.offer-submit-button:hover {
+  background: var(--green-dark);
+}
+
+.offer-cancel-button:focus-visible,
+.offer-submit-button:focus-visible {
+  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline-offset: 3px;
+}
+
+.offer-form-error {
+  margin: 0;
+  padding: 8px 9px;
+  border-radius: 7px;
+  background: #fff2ef;
+  color: #a33e32;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.offer-form-note {
+  margin: -4px 0 0;
+  color: #969f97;
+  font-size: 8px;
+  text-align: center;
+}
+
+@media (max-width: 360px) {
+  .offer-form-row {
+    grid-template-columns: 1fr;
+  }
+}

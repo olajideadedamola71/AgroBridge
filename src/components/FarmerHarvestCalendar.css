@@ -1,0 +1,273 @@
+.farmer-harvest {
+  width: 100%;
+}
+
+.harvest-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 15px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #64746a;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.harvest-back:hover {
+  color: var(--green-dark);
+}
+
+.harvest-back:focus-visible,
+.harvest-submit:focus-visible {
+  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline-offset: 3px;
+}
+
+.harvest-heading {
+  margin-bottom: 18px;
+}
+
+.harvest-eyebrow {
+  color: #718b76;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.15px;
+}
+
+.harvest-heading h2 {
+  margin: 6px 0 4px;
+  color: #293a2e;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.65px;
+}
+
+.harvest-heading p {
+  margin: 0;
+  color: #78847b;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.harvest-form {
+  display: grid;
+  gap: 12px;
+}
+
+.harvest-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 11px;
+}
+
+.harvest-field {
+  min-width: 0;
+}
+
+.harvest-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: #4b5a4f;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.harvest-field input,
+.harvest-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid #e5eae4;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #35453a;
+  font: inherit;
+  font-size: 10px;
+}
+
+.harvest-field input::placeholder {
+  color: #a4ada5;
+}
+
+.harvest-field input:focus,
+.harvest-field select:focus {
+  border-color: #8bac93;
+  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+}
+
+.harvest-field select:disabled {
+  cursor: not-allowed;
+  background: #f7f8f6;
+  color: #9aa39b;
+}
+
+.harvest-submit {
+  width: 100%;
+  min-height: 43px;
+  margin-top: 2px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.harvest-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--green-dark);
+}
+
+.harvest-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.harvest-note {
+  margin: -3px 0 0;
+  color: #969f97;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.harvest-error {
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 7px;
+  background: #fff2ef;
+  color: #a33e32;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.harvest-success {
+  margin: 0 0 12px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  background: #edf4ed;
+  color: #466b4d;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.upcoming-harvests {
+  margin-top: 22px;
+}
+
+.upcoming-heading {
+  margin-bottom: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.upcoming-heading h3 {
+  margin: 0;
+  color: #35453a;
+  font-size: 12px;
+}
+
+.upcoming-heading > span {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #edf4ed;
+  color: #46734c;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.harvest-list {
+  display: grid;
+  gap: 8px;
+}
+
+.harvest-card {
+  padding: 11px;
+  display: grid;
+  grid-template-columns: minmax(105px, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px;
+  border: 1px solid #e8ede7;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.harvest-card-date,
+.harvest-card-details {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.harvest-card-date {
+  color: #5f765f;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.harvest-card-date span + span {
+  color: #929b94;
+  font-size: 8px;
+  font-weight: 400;
+}
+
+.harvest-card-details strong {
+  color: #35453a;
+  font-size: 11px;
+}
+
+.harvest-card-details span {
+  color: #68766b;
+  font-size: 9px;
+}
+
+.harvest-card-details small {
+  color: #929b94;
+  font-size: 8px;
+}
+
+.harvest-empty {
+  padding: 18px 12px;
+  border: 1px dashed #dfe6dd;
+  border-radius: 9px;
+  background: #fbfcfa;
+  text-align: center;
+}
+
+.harvest-empty h4 {
+  margin: 0 0 5px;
+  color: #435347;
+  font-size: 11px;
+}
+
+.harvest-empty p {
+  margin: 0;
+  color: #89938b;
+  font-size: 9px;
+}
+
+@media (max-width: 380px) {
+  .harvest-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .harvest-card {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}

@@ -1,5 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import BuyerDemandForm from "./components/BuyerDemandForm.jsx";
+import BuyerHarvests from "./components/BuyerHarvests.jsx";
+import BuyerMarketplace from "./components/BuyerMarketplace.jsx";
+import BuyerOffers from "./components/BuyerOffers.jsx";
+import BuyerOrders from "./components/BuyerOrders.jsx";
+import FarmerDemandBoard from "./components/FarmerDemandBoard.jsx";
+import FarmerHarvestCalendar from "./components/FarmerHarvestCalendar.jsx";
 import FarmerListingForm from "./components/FarmerListingForm.jsx";
+import FarmerOrders from "./components/FarmerOrders.jsx";
+import {
+  demoOffersKey,
+  getUnreadFarmerOfferResponses,
+  readDemoOffers,
+} from "./data/demoOffers.js";
 import { lagosAreas } from "./data/lagosAreas.js";
 
 const buyerTypes = [
@@ -62,12 +75,33 @@ function readSavedProfile() {
   }
 }
 
+function countUnreadFarmerOfferResponses(profile) {
+  if (!profile || profile.role !== "farmer") return 0;
+
+  const savedOffers = readDemoOffers();
+  if (savedOffers.error) return 0;
+
+  return getUnreadFarmerOfferResponses(
+    savedOffers.offers,
+    profile.email,
+  ).length;
+}
+
 function App() {
   const [role, setRole] = useState("farmer");
   const [savedDemo] = useState(readSavedProfile);
   const [profile, setProfile] = useState(savedDemo.profile);
+  const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [error, setError] = useState(savedDemo.error);
   const [showListingForm, setShowListingForm] = useState(false);
+  const [showMarketplace, setShowMarketplace] = useState(false);
+  const [showBuyerDemand, setShowBuyerDemand] = useState(false);
+  const [showBuyerHarvests, setShowBuyerHarvests] = useState(false);
+  const [showBuyerOffers, setShowBuyerOffers] = useState(false);
+  const [showFarmerDemands, setShowFarmerDemands] = useState(false);
+  const [showFarmerHarvest, setShowFarmerHarvest] = useState(false);
+  const [showFarmerOrders, setShowFarmerOrders] = useState(false);
+  const [showBuyerOrders, setShowBuyerOrders] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -77,6 +111,20 @@ function App() {
     buyerType: "",
     businessName: "",
   });
+
+  useEffect(() => {
+    function refreshFarmerOfferUnreadCount(event) {
+      if (event && event.key !== demoOffersKey && event.key !== null) return;
+      setFarmerOfferUnreadCount(
+        countUnreadFarmerOfferResponses(profile),
+      );
+    }
+
+    refreshFarmerOfferUnreadCount();
+    window.addEventListener("storage", refreshFarmerOfferUnreadCount);
+    return () =>
+      window.removeEventListener("storage", refreshFarmerOfferUnreadCount);
+  }, [profile]);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -111,6 +159,14 @@ function App() {
       window.localStorage.removeItem("agroBridge.demoProfile");
       setProfile(null);
       setShowListingForm(false);
+      setShowMarketplace(false);
+      setShowBuyerDemand(false);
+      setShowBuyerHarvests(false);
+      setShowBuyerOffers(false);
+      setShowFarmerDemands(false);
+      setShowFarmerHarvest(false);
+      setShowFarmerOrders(false);
+      setShowBuyerOrders(false);
       setError("");
       setForm({
         name: "",
@@ -129,6 +185,82 @@ function App() {
     }
   }
 
+  const activeView = showMarketplace
+    ? "marketplace"
+    : showBuyerHarvests
+      ? "buyerHarvests"
+      : showBuyerDemand
+        ? "buyerDemand"
+        : showBuyerOffers
+          ? "buyerOffers"
+          : showBuyerOrders
+            ? "buyerOrders"
+            : showFarmerDemands
+              ? "farmerDemands"
+              : showFarmerHarvest
+                ? "farmerHarvest"
+                : showFarmerOrders
+                  ? "farmerOrders"
+                  : showListingForm
+                    ? "listingForm"
+                    : "profile";
+  const pageContent = {
+    marketplace: {
+      heading: "Find local produce.",
+      description: "Explore produce available from farmers across Lagos.",
+      regionLabel: "Buyer marketplace",
+    },
+    buyerHarvests: {
+      heading: "Plan ahead for fresh produce.",
+      description: "Explore what Lagos farmers expect to harvest soon.",
+      regionLabel: "Upcoming farmer harvests",
+    },
+    buyerDemand: {
+      heading: "Tell farmers what you need.",
+      description: "Post a produce request for farmers across Lagos.",
+      regionLabel: "Buyer produce request",
+    },
+    buyerOffers: {
+      heading: "Compare farmer offers.",
+      description: "Choose the offers that best fit your produce requests.",
+      regionLabel: "Buyer farmer offers",
+    },
+    buyerOrders: {
+      heading: "Your order updates.",
+      description: "Track your requests and read farmer responses.",
+      regionLabel: "Buyer order history",
+    },
+    farmerOrders: {
+      heading: "Review buyer requests.",
+      description: "Respond to buyers interested in your produce.",
+      regionLabel: "Farmer order requests",
+    },
+    farmerDemands: {
+      heading: "See what buyers need.",
+      description: "Explore produce requests from buyers across Lagos.",
+      regionLabel: "Farmer buyer demand board",
+    },
+    farmerHarvest: {
+      heading: "Plan your upcoming harvest.",
+      description: "Keep buyers in mind as you plan what will be ready.",
+      regionLabel: "Farmer harvest calendar",
+    },
+    listingForm: {
+      heading: "Put your produce on the map.",
+      description: "Share what you have available with buyers across Lagos.",
+      regionLabel: "Farmer product listing",
+    },
+    profile: {
+      heading: profile
+        ? "You're on your way."
+        : "Good food starts with a connection.",
+      description: profile
+        ? "Your demo profile is ready. This prototype keeps it in this browser."
+        : "Meet the farmers and buyers behind the food we share.",
+      regionLabel: "AgroBridge registration",
+    },
+  }[activeView];
+
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -142,20 +274,8 @@ function App() {
       <div className="content">
         <section className="intro" aria-labelledby="page-title">
           <span className="eyebrow">LAGOS STATE · NIGERIA</span>
-          <h1 id="page-title">
-            {showListingForm
-              ? "Put your produce on the map."
-              : profile
-                ? "You're on your way."
-                : "Good food starts with a connection."}
-          </h1>
-          <p>
-            {showListingForm
-              ? "Share what you have available with buyers across Lagos."
-              : profile
-                ? "Your demo profile is ready. This prototype keeps it in this browser."
-                : "Meet the farmers and buyers behind the food we share."}
-          </p>
+          <h1 id="page-title">{pageContent.heading}</h1>
+          <p>{pageContent.description}</p>
           <div className="intro-detail">
             <span className="detail-dot" aria-hidden="true" />
             Connecting local farms, food businesses, and communities
@@ -164,10 +284,66 @@ function App() {
 
         <section
           className="form-card"
-          aria-label={showListingForm ? "Farmer product listing" : "AgroBridge registration"}
+          aria-label={pageContent.regionLabel}
         >
           {profile ? (
-            profile.role === "farmer" && showListingForm ? (
+            showBuyerDemand && profile.role === "buyer" ? (
+              <BuyerDemandForm
+                buyerEmail={profile.email}
+                buyerName={profile.name}
+                onBack={() => setShowBuyerDemand(false)}
+              />
+            ) : showBuyerHarvests && profile.role === "buyer" ? (
+              <BuyerHarvests
+                onBack={() => setShowBuyerHarvests(false)}
+              />
+            ) : showBuyerOffers && profile.role === "buyer" ? (
+              <BuyerOffers
+                buyerEmail={profile.email}
+                onBack={() => setShowBuyerOffers(false)}
+              />
+            ) : showMarketplace && profile.role === "buyer" ? (
+              <BuyerMarketplace
+                buyerEmail={profile.email}
+                buyerName={profile.name}
+                onBack={() => setShowMarketplace(false)}
+                onOrders={() => {
+                  setShowMarketplace(false);
+                  setShowBuyerOrders(true);
+                }}
+              />
+            ) : showBuyerOrders && profile.role === "buyer" ? (
+              <BuyerOrders
+                buyerEmail={profile.email}
+                onBack={() => {
+                  setShowBuyerOrders(false);
+                  setShowMarketplace(true);
+                }}
+              />
+            ) : showFarmerOrders && profile.role === "farmer" ? (
+              <FarmerOrders
+                farmerEmail={profile.email}
+                onBack={() => setShowFarmerOrders(false)}
+              />
+            ) : showFarmerDemands && profile.role === "farmer" ? (
+              <FarmerDemandBoard
+                farmerEmail={profile.email}
+                farmerName={profile.name}
+                onBack={() => {
+                  setShowFarmerDemands(false);
+                  setFarmerOfferUnreadCount(
+                    countUnreadFarmerOfferResponses(profile),
+                  );
+                }}
+              />
+            ) : showFarmerHarvest && profile.role === "farmer" ? (
+              <FarmerHarvestCalendar
+                farmerEmail={profile.email}
+                farmerName={profile.name}
+                farmerLocation={profile.area}
+                onBack={() => setShowFarmerHarvest(false)}
+              />
+            ) : profile.role === "farmer" && showListingForm ? (
               <FarmerListingForm
                 farmerEmail={profile.email}
                 farmerName={profile.name}
@@ -193,13 +369,76 @@ function App() {
                   )}
                 </div>
                 {profile.role === "farmer" && (
-                  <button
-                    className="submit-button listing-launch-button"
-                    type="button"
-                    onClick={() => setShowListingForm(true)}
-                  >
-                    Create a product listing
-                  </button>
+                  <>
+                    <button
+                      className="submit-button listing-launch-button"
+                      type="button"
+                      onClick={() => setShowListingForm(true)}
+                    >
+                      Create a product listing
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => setShowFarmerOrders(true)}
+                    >
+                      View order requests
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => setShowFarmerDemands(true)}
+                    >
+                      View buyer demand board
+                      {farmerOfferUnreadCount > 0 && (
+                        <span
+                          aria-label={`${farmerOfferUnreadCount} unread buyer responses`}
+                          className="farmer-unread-count"
+                        >
+                          {farmerOfferUnreadCount}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => setShowFarmerHarvest(true)}
+                    >
+                      Manage harvest calendar
+                    </button>
+                  </>
+                )}
+                {profile.role === "buyer" && (
+                  <>
+                    <button
+                      className="submit-button marketplace-launch-button"
+                      type="button"
+                      onClick={() => setShowMarketplace(true)}
+                    >
+                      Browse the marketplace
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => setShowBuyerDemand(true)}
+                    >
+                      Post a produce request
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => setShowBuyerHarvests(true)}
+                    >
+                      Browse upcoming harvests
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => setShowBuyerOffers(true)}
+                    >
+                      Review farmer offers
+                    </button>
+                  </>
                 )}
                 <button
                   className="text-button"

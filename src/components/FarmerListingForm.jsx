@@ -1,30 +1,14 @@
 import { useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
+import {
+  demoListingsKey,
+  fulfillmentOptions,
+  productCategories,
+  readDemoListings,
+  unitsByCategory,
+} from "../data/listingData.js";
+import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerListingForm.css";
-
-const STORAGE_KEY = "agroBridge.demoListings";
-
-const categories = [
-  { value: "crops", label: "Crops" },
-  { value: "poultry", label: "Poultry" },
-  { value: "livestock", label: "Livestock" },
-  { value: "fishery", label: "Fishery" },
-  { value: "processed", label: "Processed agricultural products" },
-];
-
-const unitsByCategory = {
-  crops: ["kg", "bag", "crate", "basket", "tonne", "tuber", "bunch"],
-  poultry: ["bird", "egg tray", "dozen", "crate", "kg"],
-  livestock: ["animal", "kg"],
-  fishery: ["kg", "fish", "basket", "box"],
-  processed: ["kg", "pack", "carton", "box", "crate"],
-};
-
-const fulfillmentOptions = [
-  { value: "pickup", label: "Pickup only" },
-  { value: "delivery", label: "Delivery available" },
-  { value: "both", label: "Pickup and delivery" },
-];
 
 function createEmptyForm() {
   return {
@@ -40,46 +24,6 @@ function createEmptyForm() {
   };
 }
 
-function isValidListing(listing) {
-  return (
-    listing &&
-    typeof listing.product === "string" &&
-    categories.some((category) => category.value === listing.category) &&
-    Number.isFinite(listing.quantity) &&
-    listing.quantity > 0 &&
-    typeof listing.unit === "string" &&
-    Number.isFinite(listing.price) &&
-    listing.price > 0 &&
-    lagosAreas.includes(listing.location) &&
-    (listing.availability === "now" || listing.availability === "date") &&
-    typeof listing.availabilityDate === "string" &&
-    fulfillmentOptions.some((option) => option.value === listing.fulfillment) &&
-    typeof listing.farmerEmail === "string"
-  );
-}
-
-function readListings() {
-  try {
-    const savedListings = window.localStorage.getItem(STORAGE_KEY);
-    if (!savedListings) return { listings: [], error: "" };
-
-    const listings = JSON.parse(savedListings);
-    if (!Array.isArray(listings) || !listings.every(isValidListing)) {
-      return {
-        listings: [],
-        error: "Saved demo listings could not be read. Clear the AgroBridge demo listings and try again.",
-      };
-    }
-
-    return { listings, error: "" };
-  } catch {
-    return {
-      listings: [],
-      error: "Browser storage is unavailable. Demo listings cannot be loaded.",
-    };
-  }
-}
-
 function todayAsDateInput() {
   const today = new Date();
   const month = String(today.getMonth() + 1).padStart(2, "0");
@@ -87,15 +31,8 @@ function todayAsDateInput() {
   return `${today.getFullYear()}-${month}-${day}`;
 }
 
-function formatNaira(amount) {
-  return `₦${amount.toLocaleString("en-NG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
 function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
-  const [savedData] = useState(readListings);
+  const [savedData] = useState(readDemoListings);
   const [listings, setListings] = useState(savedData.listings);
   const [storageError, setStorageError] = useState(savedData.error);
   const [form, setForm] = useState(createEmptyForm);
@@ -148,14 +85,17 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
     };
 
     try {
-      const currentData = readListings();
+      const currentData = readDemoListings();
       if (currentData.error) {
         setStorageError(currentData.error);
         return;
       }
 
       const updatedListings = [listing, ...currentData.listings];
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedListings));
+      window.localStorage.setItem(
+        demoListingsKey,
+        JSON.stringify(updatedListings),
+      );
       setListings(updatedListings);
       setStorageError("");
       setLastSaved(listing);
@@ -247,7 +187,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                 value={form.category}
               >
                 <option disabled value="">Choose a category</option>
-                {categories.map((category) => (
+                {productCategories.map((category) => (
                   <option key={category.value} value={category.value}>
                     {category.label}
                   </option>
