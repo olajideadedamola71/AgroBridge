@@ -242,6 +242,13 @@ function App() {
       regionLabel: "AgroBridge registration",
     },
   }[activeView];
+  const marketplaceDestination =
+    profile && profile.role === "buyer" ? "marketplace" : "profile";
+  const demandBoardDestination = profile
+    ? profile.role === "farmer"
+      ? "farmerDemands"
+      : "buyerDemand"
+    : "profile";
 
   return (
     <main className="page-shell">
@@ -250,6 +257,36 @@ function App() {
           <AgroBridgeMark />
           <span>AgroBridge</span>
         </a>
+        <nav className="primary-nav" aria-label="Main navigation">
+          <a
+            href={`#${marketplaceDestination}`}
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(marketplaceDestination);
+            }}
+          >
+            Marketplace
+          </a>
+          <a
+            href={`#${demandBoardDestination}`}
+            onClick={(event) => {
+              event.preventDefault();
+              navigate(demandBoardDestination);
+            }}
+          >
+            Demand Board
+          </a>
+          <a
+            className="primary-nav-start"
+            href="#profile"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate("profile");
+            }}
+          >
+            Get Started
+          </a>
+        </nav>
         <span className="topbar-note">A marketplace for local agriculture</span>
       </header>
 
