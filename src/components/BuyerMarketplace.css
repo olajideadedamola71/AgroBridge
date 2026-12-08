@@ -232,6 +232,16 @@
   background: #fff;
 }
 
+.marketplace-listing-image {
+  width: calc(100% + 28px);
+  height: 150px;
+  margin: -14px -14px 12px;
+  display: block;
+  object-fit: cover;
+  border-radius: 10px 10px 0 0;
+  background: #eef2ec;
+}
+
 .marketplace-listing-top {
   display: flex;
   align-items: flex-start;

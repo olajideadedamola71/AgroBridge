@@ -93,15 +93,10 @@ function App() {
   const [profile, setProfile] = useState(savedDemo.profile);
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [error, setError] = useState(savedDemo.error);
-  const [showListingForm, setShowListingForm] = useState(false);
-  const [showMarketplace, setShowMarketplace] = useState(false);
-  const [showBuyerDemand, setShowBuyerDemand] = useState(false);
-  const [showBuyerHarvests, setShowBuyerHarvests] = useState(false);
-  const [showBuyerOffers, setShowBuyerOffers] = useState(false);
-  const [showFarmerDemands, setShowFarmerDemands] = useState(false);
-  const [showFarmerHarvest, setShowFarmerHarvest] = useState(false);
-  const [showFarmerOrders, setShowFarmerOrders] = useState(false);
-  const [showBuyerOrders, setShowBuyerOrders] = useState(false);
+  const [activeView, setActiveView] = useState(() => {
+    const view = window.location.hash.slice(1);
+    return view || "profile";
+  });
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -125,6 +120,20 @@ function App() {
     return () =>
       window.removeEventListener("storage", refreshFarmerOfferUnreadCount);
   }, [profile]);
+
+  useEffect(() => {
+    function syncViewFromHash() {
+      setActiveView(window.location.hash.slice(1) || "profile");
+    }
+
+    window.addEventListener("hashchange", syncViewFromHash);
+    return () => window.removeEventListener("hashchange", syncViewFromHash);
+  }, []);
+
+  function navigate(view) {
+    setActiveView(view);
+    window.location.hash = view === "profile" ? "" : view;
+  }
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -158,15 +167,7 @@ function App() {
     try {
       window.localStorage.removeItem("agroBridge.demoProfile");
       setProfile(null);
-      setShowListingForm(false);
-      setShowMarketplace(false);
-      setShowBuyerDemand(false);
-      setShowBuyerHarvests(false);
-      setShowBuyerOffers(false);
-      setShowFarmerDemands(false);
-      setShowFarmerHarvest(false);
-      setShowFarmerOrders(false);
-      setShowBuyerOrders(false);
+      navigate("profile");
       setError("");
       setForm({
         name: "",
@@ -185,25 +186,6 @@ function App() {
     }
   }
 
-  const activeView = showMarketplace
-    ? "marketplace"
-    : showBuyerHarvests
-      ? "buyerHarvests"
-      : showBuyerDemand
-        ? "buyerDemand"
-        : showBuyerOffers
-          ? "buyerOffers"
-          : showBuyerOrders
-            ? "buyerOrders"
-            : showFarmerDemands
-              ? "farmerDemands"
-              : showFarmerHarvest
-                ? "farmerHarvest"
-                : showFarmerOrders
-                  ? "farmerOrders"
-                  : showListingForm
-                    ? "listingForm"
-                    : "profile";
   const pageContent = {
     marketplace: {
       heading: "Find local produce.",
@@ -287,67 +269,61 @@ function App() {
           aria-label={pageContent.regionLabel}
         >
           {profile ? (
-            showBuyerDemand && profile.role === "buyer" ? (
+            activeView === "buyerDemand" && profile.role === "buyer" ? (
               <BuyerDemandForm
                 buyerEmail={profile.email}
                 buyerName={profile.name}
-                onBack={() => setShowBuyerDemand(false)}
+                onBack={() => navigate("profile")}
               />
-            ) : showBuyerHarvests && profile.role === "buyer" ? (
+            ) : activeView === "buyerHarvests" && profile.role === "buyer" ? (
               <BuyerHarvests
-                onBack={() => setShowBuyerHarvests(false)}
+                onBack={() => navigate("profile")}
               />
-            ) : showBuyerOffers && profile.role === "buyer" ? (
+            ) : activeView === "buyerOffers" && profile.role === "buyer" ? (
               <BuyerOffers
                 buyerEmail={profile.email}
-                onBack={() => setShowBuyerOffers(false)}
+                onBack={() => navigate("profile")}
               />
-            ) : showMarketplace && profile.role === "buyer" ? (
+            ) : activeView === "marketplace" && profile.role === "buyer" ? (
               <BuyerMarketplace
                 buyerEmail={profile.email}
                 buyerName={profile.name}
-                onBack={() => setShowMarketplace(false)}
-                onOrders={() => {
-                  setShowMarketplace(false);
-                  setShowBuyerOrders(true);
-                }}
+                onBack={() => navigate("profile")}
+                onOrders={() => navigate("buyerOrders")}
               />
-            ) : showBuyerOrders && profile.role === "buyer" ? (
+            ) : activeView === "buyerOrders" && profile.role === "buyer" ? (
               <BuyerOrders
                 buyerEmail={profile.email}
-                onBack={() => {
-                  setShowBuyerOrders(false);
-                  setShowMarketplace(true);
-                }}
+                onBack={() => navigate("marketplace")}
               />
-            ) : showFarmerOrders && profile.role === "farmer" ? (
+            ) : activeView === "farmerOrders" && profile.role === "farmer" ? (
               <FarmerOrders
                 farmerEmail={profile.email}
-                onBack={() => setShowFarmerOrders(false)}
+                onBack={() => navigate("profile")}
               />
-            ) : showFarmerDemands && profile.role === "farmer" ? (
+            ) : activeView === "farmerDemands" && profile.role === "farmer" ? (
               <FarmerDemandBoard
                 farmerEmail={profile.email}
                 farmerName={profile.name}
                 onBack={() => {
-                  setShowFarmerDemands(false);
+                  navigate("profile");
                   setFarmerOfferUnreadCount(
                     countUnreadFarmerOfferResponses(profile),
                   );
                 }}
               />
-            ) : showFarmerHarvest && profile.role === "farmer" ? (
+            ) : activeView === "farmerHarvest" && profile.role === "farmer" ? (
               <FarmerHarvestCalendar
                 farmerEmail={profile.email}
                 farmerName={profile.name}
                 farmerLocation={profile.area}
-                onBack={() => setShowFarmerHarvest(false)}
+                onBack={() => navigate("profile")}
               />
-            ) : profile.role === "farmer" && showListingForm ? (
+            ) : activeView === "listingForm" && profile.role === "farmer" ? (
               <FarmerListingForm
                 farmerEmail={profile.email}
                 farmerName={profile.name}
-                onBack={() => setShowListingForm(false)}
+                onBack={() => navigate("profile")}
               />
             ) : (
               <div className="success-panel" aria-live="polite">
@@ -373,21 +349,21 @@ function App() {
                     <button
                       className="submit-button listing-launch-button"
                       type="button"
-                      onClick={() => setShowListingForm(true)}
+                      onClick={() => navigate("listingForm")}
                     >
                       Create a product listing
                     </button>
                     <button
                       className="text-button"
                       type="button"
-                      onClick={() => setShowFarmerOrders(true)}
+                      onClick={() => navigate("farmerOrders")}
                     >
                       View order requests
                     </button>
                     <button
                       className="text-button"
                       type="button"
-                      onClick={() => setShowFarmerDemands(true)}
+                      onClick={() => navigate("farmerDemands")}
                     >
                       View buyer demand board
                       {farmerOfferUnreadCount > 0 && (
@@ -402,7 +378,7 @@ function App() {
                     <button
                       className="text-button"
                       type="button"
-                      onClick={() => setShowFarmerHarvest(true)}
+                      onClick={() => navigate("farmerHarvest")}
                     >
                       Manage harvest calendar
                     </button>
@@ -413,28 +389,28 @@ function App() {
                     <button
                       className="submit-button marketplace-launch-button"
                       type="button"
-                      onClick={() => setShowMarketplace(true)}
+                      onClick={() => navigate("marketplace")}
                     >
                       Browse the marketplace
                     </button>
                     <button
                       className="text-button"
                       type="button"
-                      onClick={() => setShowBuyerDemand(true)}
+                      onClick={() => navigate("buyerDemand")}
                     >
                       Post a produce request
                     </button>
                     <button
                       className="text-button"
                       type="button"
-                      onClick={() => setShowBuyerHarvests(true)}
+                      onClick={() => navigate("buyerHarvests")}
                     >
                       Browse upcoming harvests
                     </button>
                     <button
                       className="text-button"
                       type="button"
-                      onClick={() => setShowBuyerOffers(true)}
+                      onClick={() => navigate("buyerOffers")}
                     >
                       Review farmer offers
                     </button>

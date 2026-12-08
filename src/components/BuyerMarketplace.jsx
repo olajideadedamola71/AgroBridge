@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import { demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
 import {
+  demoListingsKey,
   fulfillmentOptions,
   productCategories,
   readDemoListings,
@@ -22,6 +23,7 @@ function getAvailabilityLabel(listing) {
 
 function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   const [savedData] = useState(readDemoListings);
+  const [listings, setListings] = useState(savedData.listings);
   const [savedOrderData] = useState(readDemoOrders);
   const [orders, setOrders] = useState(savedOrderData.orders);
   const [filters, setFilters] = useState({
@@ -33,7 +35,6 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   const [requestQuantity, setRequestQuantity] = useState("");
   const [requestError, setRequestError] = useState("");
   const [orderStorageError, setOrderStorageError] = useState(savedOrderData.error);
-  const listings = savedData.listings;
   const buyerOrders = orders.filter(
     (order) => order.buyerEmail === buyerEmail,
   );
@@ -42,22 +43,32 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   );
   const searchTerm = filters.search.trim().toLowerCase();
   const visibleListings = listings.filter((listing) => {
+    const hasAvailableQuantity = listing.quantity > 0;
     const matchesSearch = listing.product.toLowerCase().includes(searchTerm);
     const matchesCategory =
       !filters.category || listing.category === filters.category;
     const matchesLocation =
       !filters.location || listing.location === filters.location;
 
-    return matchesSearch && matchesCategory && matchesLocation;
+    return (
+      hasAvailableQuantity &&
+      matchesSearch &&
+      matchesCategory &&
+      matchesLocation
+    );
   });
 
   useEffect(() => {
     function refreshOrders(event) {
-      if (event.key !== demoOrdersKey && event.key !== null) return;
-
-      const currentData = readDemoOrders();
-      setOrders(currentData.orders);
-      setOrderStorageError(currentData.error);
+      if (event.key === demoListingsKey || event.key === null) {
+        const currentListings = readDemoListings();
+        setListings(currentListings.listings);
+      }
+      if (event.key === demoOrdersKey || event.key === null) {
+        const currentData = readDemoOrders();
+        setOrders(currentData.orders);
+        setOrderStorageError(currentData.error);
+      }
     }
 
     window.addEventListener("storage", refreshOrders);
@@ -300,6 +311,13 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
 
                 return (
                   <article className="marketplace-listing" key={listing.id}>
+                    {listing.imageData && (
+                      <img
+                        className="marketplace-listing-image"
+                        src={listing.imageData}
+                        alt={listing.product}
+                      />
+                    )}
                     <div className="marketplace-listing-top">
                       <span className="marketplace-category">
                         {category.label}

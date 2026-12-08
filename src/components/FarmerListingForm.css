@@ -276,6 +276,42 @@
   font-size: 12px;
 }
 
+.listing-success-image {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.listing-image-field input[type="file"] {
+  padding: 7px;
+  cursor: pointer;
+}
+
+.listing-image-preview {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 9px;
+  color: #68766b;
+  font-size: 9px;
+}
+
+.listing-image-preview img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 7px;
+  background: #f1f4ef;
+}
+
+.listing-image-hint {
+  margin: 5px 0 0;
+  color: #969f97;
+  font-size: 8px;
+}
+
 .listing-success .listing-submit {
   margin-top: 0;
 }

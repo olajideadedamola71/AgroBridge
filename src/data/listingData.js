@@ -57,14 +57,83 @@ export function isValidDemoListing(listing) {
       : listing.availability === "date" && isDateOnly(listing.availabilityDate)) &&
     fulfillmentOptions.some((option) => option.value === listing.fulfillment) &&
     typeof listing.farmerName === "string" &&
-    typeof listing.farmerEmail === "string"
+    typeof listing.farmerEmail === "string" &&
+    (listing.imageData === undefined ||
+      (typeof listing.imageData === "string" &&
+        (listing.imageData === "" ||
+          listing.imageData.startsWith("data:image/")))) &&
+    (listing.imageName === undefined || typeof listing.imageName === "string")
   );
+}
+
+function createSeedListings() {
+  const createdAt = new Date().toISOString();
+  return [
+    {
+      id: "demo-listing-tomatoes",
+      farmerName: "Adewale Farms",
+      farmerEmail: "farmer@demo.agrobridge",
+      product: "Fresh Roma tomatoes",
+      category: "crops",
+      quantity: 120,
+      unit: "kg",
+      price: 1450,
+      location: "Ikeja",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "both",
+      imageData: "",
+      imageName: "",
+      createdAt,
+    },
+    {
+      id: "demo-listing-pepper",
+      farmerName: "Green Acre Poultry & Produce",
+      farmerEmail: "greenacre@demo.agrobridge",
+      product: "Red bell pepper",
+      category: "crops",
+      quantity: 30,
+      unit: "basket",
+      price: 5500,
+      location: "Ikorodu",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "pickup",
+      imageData: "",
+      imageName: "",
+      createdAt,
+    },
+    {
+      id: "demo-listing-eggs",
+      farmerName: "Sunrise Poultry",
+      farmerEmail: "sunrise@demo.agrobridge",
+      product: "Large fresh eggs",
+      category: "poultry",
+      quantity: 60,
+      unit: "crate",
+      price: 6800,
+      location: "Alimosho",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "delivery",
+      imageData: "",
+      imageName: "",
+      createdAt,
+    },
+  ];
 }
 
 export function readDemoListings() {
   try {
     const savedListings = window.localStorage.getItem(demoListingsKey);
-    if (!savedListings) return { listings: [], error: "" };
+    if (!savedListings) {
+      const seededListings = createSeedListings();
+      window.localStorage.setItem(
+        demoListingsKey,
+        JSON.stringify(seededListings),
+      );
+      return { listings: seededListings, error: "" };
+    }
 
     const listings = JSON.parse(savedListings);
     if (!Array.isArray(listings) || !listings.every(isValidDemoListing)) {

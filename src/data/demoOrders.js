@@ -1,7 +1,9 @@
 import { lagosAreas } from "./lagosAreas.js";
 import {
+  demoListingsKey,
   fulfillmentOptions,
   productCategories,
+  readDemoListings,
   unitsByCategory,
 } from "./listingData.js";
 
@@ -73,6 +75,44 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
   }
   if (order.status !== "pending") {
     return { orders: null, error: "This request has already been answered." };
+  }
+
+  if (status === "accepted") {
+    const listingData = readDemoListings();
+    if (listingData.error) return listingData;
+
+    const listing = listingData.listings.find(
+      (item) => item.id === order.listingId,
+    );
+    if (!listing) {
+      return {
+        orders: null,
+        error: "The listing for this request no longer exists.",
+      };
+    }
+    if (listing.quantity < order.quantity) {
+      return {
+        orders: null,
+        error: `Only ${listing.quantity} ${listing.unit} remains. Accept a smaller quantity or reject this request.`,
+      };
+    }
+
+    const updatedListings = listingData.listings.map((item) =>
+      item.id === listing.id
+        ? { ...item, quantity: item.quantity - order.quantity }
+        : item,
+    );
+    try {
+      window.localStorage.setItem(
+        demoListingsKey,
+        JSON.stringify(updatedListings),
+      );
+    } catch {
+      return {
+        orders: null,
+        error: "Inventory could not be updated. Check browser storage and try again.",
+      };
+    }
   }
 
   const updatedOrders = savedData.orders.map((item) =>

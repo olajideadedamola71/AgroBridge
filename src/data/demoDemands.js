@@ -39,7 +39,39 @@ function isValidDemoDemand(demand) {
 export function readDemoDemands() {
   try {
     const savedDemands = window.localStorage.getItem(demoDemandsKey);
-    if (!savedDemands) return { demands: [], error: "" };
+    if (!savedDemands) {
+      const seededDemands = [
+        {
+          id: "demo-demand-tomatoes",
+          buyerName: "Lagoon Kitchen",
+          buyerEmail: "lagoon@demo.agrobridge",
+          product: "Fresh tomatoes",
+          category: "crops",
+          quantity: 80,
+          unit: "kg",
+          location: "Lagos Mainland",
+          dateNeeded: "2027-01-20",
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "demo-demand-eggs",
+          buyerName: "Mama T Food Store",
+          buyerEmail: "mamat@demo.agrobridge",
+          product: "Large eggs",
+          category: "poultry",
+          quantity: 25,
+          unit: "crate",
+          location: "Ikeja",
+          dateNeeded: "2027-01-18",
+          createdAt: new Date().toISOString(),
+        },
+      ];
+      window.localStorage.setItem(
+        demoDemandsKey,
+        JSON.stringify(seededDemands),
+      );
+      return { demands: seededDemands, error: "" };
+    }
 
     const demands = JSON.parse(savedDemands);
     if (!Array.isArray(demands) || !demands.every(isValidDemoDemand)) {

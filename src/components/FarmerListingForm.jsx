@@ -21,7 +21,45 @@ function createEmptyForm() {
     availability: "",
     availabilityDate: "",
     fulfillment: "",
+    imageData: "",
+    imageName: "",
   };
+}
+
+function readAndResizeImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      reject(new Error("Choose a JPG, PNG, or WebP image."));
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      reject(new Error("Choose an image smaller than 8 MB."));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("The image could not be read."));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("The selected file is not a valid image."));
+      image.onload = () => {
+        const maxDimension = 900;
+        const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve({
+          imageData: canvas.toDataURL("image/jpeg", 0.82),
+          imageName: file.name,
+        });
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function todayAsDateInput() {
@@ -56,6 +94,29 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
     });
   }
 
+  async function updateImage(event) {
+    const file = event.target.files?.[0];
+    setSaveError("");
+    setLastSaved(null);
+
+    if (!file) {
+      setForm((currentForm) => ({
+        ...currentForm,
+        imageData: "",
+        imageName: "",
+      }));
+      return;
+    }
+
+    try {
+      const image = await readAndResizeImage(file);
+      setForm((currentForm) => ({ ...currentForm, ...image }));
+    } catch (error) {
+      setSaveError(error.message);
+      event.target.value = "";
+    }
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     setSaveError("");
@@ -68,19 +129,40 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       return;
     }
 
+    const quantity = Number(form.quantity);
+    const isWholeUnit = form.unit !== "kg" && form.unit !== "tonne";
+    if (
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      (isWholeUnit && !Number.isInteger(quantity))
+    ) {
+      setSaveError(
+        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that is greater than zero.`,
+      );
+      return;
+    }
+
+    const price = Number(form.price);
+    if (!Number.isFinite(price) || price <= 0) {
+      setSaveError("Enter a valid price greater than zero.");
+      return;
+    }
+
     const listing = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       farmerName,
       farmerEmail,
       product,
       category: form.category,
-      quantity: Number(form.quantity),
+      quantity,
       unit: form.unit,
-      price: Number(form.price),
+      price,
       location: form.location,
       availability: form.availability,
       availabilityDate: form.availability === "date" ? form.availabilityDate : "",
       fulfillment: form.fulfillment,
+      imageData: form.imageData,
+      imageName: form.imageName,
       createdAt: new Date().toISOString(),
     };
 
@@ -126,6 +208,13 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           <h2>Your produce is listed.</h2>
           <p>Demo listing saved in this browser. You can add another one anytime.</p>
           <div className="listing-summary">
+            {lastSaved.imageData && (
+              <img
+                className="listing-success-image"
+                src={lastSaved.imageData}
+                alt={lastSaved.product}
+              />
+            )}
             <strong>{lastSaved.product}</strong>
             <span>
               {lastSaved.quantity} {lastSaved.unit} · {formatNaira(lastSaved.price)} per {lastSaved.unit}
@@ -193,6 +282,25 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="listing-field listing-image-field">
+              <label htmlFor="listing-image">Product image (optional)</label>
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                id="listing-image"
+                name="image"
+                onChange={updateImage}
+                type="file"
+              />
+              {form.imageData ? (
+                <div className="listing-image-preview">
+                  <img src={form.imageData} alt="Product preview" />
+                  <span>{form.imageName}</span>
+                </div>
+              ) : (
+                <p className="listing-image-hint">JPG, PNG, or WebP. Maximum 8 MB.</p>
+              )}
             </div>
 
             <div className="listing-row">
