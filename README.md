@@ -28,7 +28,7 @@ The project demonstrates:
 
 - Creates a demo profile
 - Adds product listings
-- Edits and removes listings from the farmer workspace
+- Edits and removes listings from the farmer Dashboard
 - Uploads an optional product image
 - Records expected harvests
 - Reviews buyer demand

@@ -42,7 +42,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
       </button>
 
       <header className="orders-heading">
-        <span className="orders-eyebrow">FARMER WORKSPACE</span>
+        <span className="orders-eyebrow">FARMER DASHBOARD</span>
         <h2>Order requests</h2>
         <p>Review requests from buyers and respond when you're ready.</p>
       </header>

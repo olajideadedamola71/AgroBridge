@@ -57,7 +57,7 @@ const benefits = [
 const steps = [
   ["01", "Create your demo profile", "Join as a farmer or a buyer in just a few steps."],
   ["02", "Find your match", "Browse produce, compare sellers, or share what you need."],
-  ["03", "Connect with confidence", "Send a request and follow its status in your workspace."],
+  ["03", "Connect with confidence", "Send a request and follow its status in your Dashboard."],
 ];
 
 const popularCategories = ["Vegetables", "Grains & staples", "Fruits", "Poultry"];

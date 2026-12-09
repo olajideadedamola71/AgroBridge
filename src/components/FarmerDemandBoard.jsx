@@ -90,7 +90,7 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
       </button>
 
       <header className="demands-heading">
-        <span className="demands-eyebrow">FARMER WORKSPACE</span>
+        <span className="demands-eyebrow">FARMER DASHBOARD</span>
         <h2>Buyer demand board</h2>
         <p>See what buyers across Lagos are looking to source.</p>
       </header>

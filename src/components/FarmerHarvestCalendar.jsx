@@ -138,7 +138,7 @@ function FarmerHarvestCalendar({ farmerEmail, farmerName, farmerLocation, onBack
       </button>
 
       <header className="harvest-heading">
-        <span className="harvest-eyebrow">FARMER WORKSPACE</span>
+        <span className="harvest-eyebrow">FARMER DASHBOARD</span>
         <h2>Harvest calendar</h2>
         <p>Let buyers know what you expect to have and when.</p>
       </header>

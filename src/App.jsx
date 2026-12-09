@@ -293,7 +293,7 @@ function App() {
               navigate("profile");
             }}
           >
-            {profile ? "My workspace" : "Get started"}
+            {profile ? "Dashboard" : "Get started"}
           </a>
         </nav>
         <span className="topbar-note">A marketplace for local agriculture</span>

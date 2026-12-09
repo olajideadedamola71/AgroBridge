@@ -45,7 +45,7 @@ const responses = {
         "add a listing",
       ],
       answer:
-        "Open My workspace, choose Create a product listing, then enter the product, category, quantity, unit, price, location, and availability. You can optionally upload a product photo, then choose Save demo listing.",
+        "Open Dashboard, choose Create a product listing, then enter the product, category, quantity, unit, price, location, and availability. You can optionally upload a product photo, then choose Save demo listing.",
     },
     {
       keywords: [
@@ -58,7 +58,7 @@ const responses = {
         "price",
       ],
       answer:
-        "Open My workspace → Create a product listing. In Your listings, choose Edit, change the price or other details, and save the update. The change is stored in this browser.",
+        "Open Dashboard → Create a product listing. In Your listings, choose Edit, change the price or other details, and save the update. The change is stored in this browser.",
     },
     {
       keywords: ["stock", "inventory", "quantity", "available units"],
@@ -68,7 +68,7 @@ const responses = {
     {
       keywords: ["buyer demand", "demand board", "view demands", "buyer request"],
       answer:
-        "Open My workspace and choose View buyer demand board to review requests. You can respond to a buyer demand with a demo offer from there.",
+        "Open Dashboard and choose View buyer demand board to review requests. You can respond to a buyer demand with a demo offer from there.",
     },
     {
       keywords: [
@@ -79,7 +79,7 @@ const responses = {
         "farmer orders",
       ],
       answer:
-        "Open My workspace → View order requests. Review the buyer, quantity, and estimated total, then accept or reject the request. This is a demo flow; it does not collect payment.",
+        "Open Dashboard → View order requests. Review the buyer, quantity, and estimated total, then accept or reject the request. This is a demo flow; it does not collect payment.",
     },
     {
       keywords: [
