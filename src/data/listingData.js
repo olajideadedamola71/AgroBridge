@@ -39,6 +39,15 @@ function isDateOnly(value) {
   );
 }
 
+function isValidImageUrl(value) {
+  return (
+    value === "" ||
+    value.startsWith("https://") ||
+    /^\/images\/[\w.-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(value) ||
+    /^[\w.-]+\.(?:avif|gif|jpe?g|png|webp)$/i.test(value)
+  );
+}
+
 export function isValidDemoListing(listing) {
   return (
     listing &&
@@ -65,7 +74,7 @@ export function isValidDemoListing(listing) {
     (listing.imageName === undefined || typeof listing.imageName === "string") &&
     (listing.imageUrl === undefined ||
       (typeof listing.imageUrl === "string" &&
-        (listing.imageUrl === "" || listing.imageUrl.startsWith("https://")))) &&
+        isValidImageUrl(listing.imageUrl))) &&
     (listing.comparisonGroup === undefined ||
       typeof listing.comparisonGroup === "string")
   );
@@ -111,7 +120,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=900&q=85",
+        "/images/fresh-tomatoes.jpg",
       createdAt,
     },
     {
@@ -131,7 +140,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=900&q=85",
+        "/images/olu-fresh-tomatoes.jpg",
       createdAt,
     },
     {
@@ -150,7 +159,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=900&q=85",
+        "/images/red-bell-pepper.jpg",
       createdAt,
     },
     {
@@ -169,7 +178,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1587486913049-53fc88980cfc?auto=format&fit=crop&w=900&q=85",
+        "/images/large-fresh-eggs.jpg",
       createdAt,
     },
     {
@@ -188,7 +197,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&w=900&q=85",
+        "/images/fresh-cassava.jpg",
       createdAt,
     },
     {
@@ -207,7 +216,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=900&q=85",
+        "/images/sweet-yellow-corn.jpg",
       createdAt,
     },
     {
@@ -226,7 +235,7 @@ function createSeedListings() {
       imageData: "",
       imageName: "",
       imageUrl:
-        "https://images.unsplash.com/photo-1528825871115-3581a5387919?auto=format&fit=crop&w=900&q=85",
+        "/images/ripe-plantain.jpg",
       createdAt,
     },
   ];
@@ -276,6 +285,45 @@ export function readDemoListings() {
             error: "New demo marketplace samples could not be saved. Check your browser storage settings and try again.",
           };
         }
+      }
+    }
+
+    const seedImageUrls = new Map(
+      createSeedListings().map((listing) => [listing.id, listing.imageUrl]),
+    );
+    let updatedSeedImage = false;
+    const listingsWithUpdatedSeedImages = listings.map((listing) => {
+      const currentSeedImage = seedImageUrls.get(listing.id);
+      const usesLegacySeedImage =
+        typeof listing.imageUrl === "string" &&
+        (listing.imageUrl.startsWith("https://images.unsplash.com/") ||
+          listing.imageUrl === "olu-fresh-tomatoes.jpg");
+
+      if (
+        !currentSeedImage ||
+        listing.imageUrl === currentSeedImage ||
+        listing.imageData ||
+        !usesLegacySeedImage
+      ) {
+        return listing;
+      }
+
+      updatedSeedImage = true;
+      return { ...listing, imageUrl: currentSeedImage };
+    });
+
+    if (updatedSeedImage) {
+      try {
+        window.localStorage.setItem(
+          demoListingsKey,
+          JSON.stringify(listingsWithUpdatedSeedImages),
+        );
+        return { listings: listingsWithUpdatedSeedImages, error: "" };
+      } catch {
+        return {
+          listings,
+          error: "Updated demo product images could not be saved. Check your browser storage settings and try again.",
+        };
       }
     }
 

@@ -660,9 +660,56 @@ function App() {
         )}
       </div>
 
-      <footer className="footer">
-        <span><strong>AgroBridge</strong> <span aria-hidden="true">·</span> Growing connections, locally.</span>
-        <span>Made for Lagos, Nigeria <span aria-hidden="true">·</span> Demo experience</span>
+      <footer className="site-footer">
+        <div className="site-footer-main">
+          <div className="site-footer-identity">
+            <a
+              className="site-footer-brand"
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                navigate("home");
+              }}
+              aria-label="AgroBridge home"
+            >
+              <AgroBridgeMark />
+              <span>AgroBridge</span>
+            </a>
+            <p>Growing connections, locally.</p>
+            <p className="site-footer-description">
+              AgroBridge connects local farmers with food buyers, making
+              agricultural trading easier through product discovery, price
+              comparison and stronger supply relationships.
+            </p>
+          </div>
+          <nav className="site-footer-links" aria-label="Footer navigation">
+            <a href="#marketplace" onClick={(event) => {
+              event.preventDefault();
+              navigate("marketplace");
+            }}>
+              Marketplace
+            </a>
+            <a href={`#${demandBoardDestination}`} onClick={(event) => {
+              event.preventDefault();
+              navigate(demandBoardDestination);
+            }}>
+              Demand Board
+            </a>
+            <a href="#profile" onClick={(event) => {
+              event.preventDefault();
+              navigate("profile");
+            }}>
+              Dashboard
+            </a>
+          </nav>
+        </div>
+        <div className="site-footer-bottom">
+          <span>Made for Lagos, Nigeria.</span>
+          <span>
+            Demo experience. Listings and activity are stored in this browser only.
+          </span>
+          <span>© 2026 AgroBridge. All rights reserved.</span>
+        </div>
       </footer>
       <AgroBridgeAssistant userRole={profile?.role || ""} />
     </main>

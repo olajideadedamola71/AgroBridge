@@ -7,7 +7,7 @@ const featuredProducts = [
     price: "From ₦22,000",
     unit: "per basket",
     image:
-      "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=900&q=85",
+      "/images/fresh-tomatoes.jpg",
   },
   {
     name: "Sweet yellow corn",
@@ -15,7 +15,7 @@ const featuredProducts = [
     price: "From ₦1,200",
     unit: "per kg",
     image:
-      "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=900&q=85",
+      "/images/sweet-yellow-corn.jpg",
   },
   {
     name: "Ripe plantain",
@@ -23,7 +23,7 @@ const featuredProducts = [
     price: "From ₦8,500",
     unit: "per bunch",
     image:
-      "https://images.unsplash.com/photo-1528825871115-3581a5387919?auto=format&fit=crop&w=900&q=85",
+      "/images/ripe-plantain.jpg",
   },
 ];
 
