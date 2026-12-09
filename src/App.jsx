@@ -8,6 +8,7 @@ import FarmerDemandBoard from "./components/FarmerDemandBoard.jsx";
 import FarmerHarvestCalendar from "./components/FarmerHarvestCalendar.jsx";
 import FarmerListingForm from "./components/FarmerListingForm.jsx";
 import FarmerOrders from "./components/FarmerOrders.jsx";
+import AgroBridgeAssistant from "./components/AgroBridgeAssistant.jsx";
 import HomePage from "./components/HomePage.jsx";
 import {
   demoOffersKey,
@@ -663,6 +664,7 @@ function App() {
         <span><strong>AgroBridge</strong> <span aria-hidden="true">·</span> Growing connections, locally.</span>
         <span>Made for Lagos, Nigeria <span aria-hidden="true">·</span> Demo experience</span>
       </footer>
+      <AgroBridgeAssistant userRole={profile?.role || ""} />
     </main>
   );
 }

@@ -1,0 +1,538 @@
+.assistant-widget {
+  position: fixed;
+  z-index: 1000;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 12px;
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+}
+
+.assistant-launcher {
+  min-width: 58px;
+  min-height: 58px;
+  padding: 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 30px;
+  background: #164b35;
+  box-shadow: 0 9px 24px rgba(22, 75, 53, .28);
+  color: #fff;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.assistant-launcher:hover {
+  transform: translateY(-2px);
+  background: #25834a;
+  box-shadow: 0 12px 26px rgba(22, 75, 53, .32);
+}
+
+.assistant-launcher:focus-visible,
+.assistant-icon-button:focus-visible,
+.assistant-role-options button:focus-visible,
+.assistant-role-prompt button:focus-visible,
+.assistant-suggestions button:focus-visible,
+.assistant-composer button:focus-visible {
+  outline: 3px solid rgba(37, 131, 74, .36);
+  outline-offset: 3px;
+}
+
+.assistant-launcher svg {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+}
+
+.assistant-launcher-label {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.assistant-launcher.open {
+  min-width: 50px;
+  min-height: 50px;
+  padding: 0;
+}
+
+.assistant-panel {
+  width: min(390px, calc(100vw - 32px));
+  height: min(590px, calc(100dvh - 106px));
+  min-height: 420px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(22, 75, 53, .12);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(26, 54, 35, .22);
+  color: #26352c;
+  animation: assistant-panel-in 180ms ease-out;
+}
+
+.assistant-header {
+  min-height: 74px;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #164b35;
+  color: #fff;
+}
+
+.assistant-brand-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 11px;
+  background: rgba(255,255,255,.12);
+}
+
+.assistant-brand-icon svg {
+  width: 23px;
+  height: 23px;
+  color: #e8f1e5;
+}
+
+.assistant-header-copy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+
+.assistant-header-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assistant-header-copy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #d3e2d2;
+  font-size: 9px;
+}
+
+.assistant-header-copy i,
+.assistant-role-bar > span::before {
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #91c88b;
+}
+
+.assistant-icon-button {
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #e4eee3;
+  cursor: pointer;
+}
+
+.assistant-icon-button:hover {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+}
+
+.assistant-icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.assistant-role-bar {
+  min-height: 47px;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #edf0eb;
+  background: #fafbf9;
+}
+
+.assistant-role-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #77847a;
+  font-size: 10px;
+}
+
+.assistant-role-bar > span::before {
+  content: "";
+  background: #25834a;
+}
+
+.assistant-role-options {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 7px;
+  background: #edf2eb;
+}
+
+.assistant-role-options button {
+  min-height: 27px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #69786d;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.assistant-role-options button.selected {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(29, 55, 36, .12);
+  color: #164b35;
+}
+
+.assistant-messages {
+  min-height: 100px;
+  padding: 15px 13px 10px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  scrollbar-color: #cbd9c8 transparent;
+  scrollbar-width: thin;
+}
+
+.assistant-message-row {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  animation: assistant-message-in 160ms ease-out;
+}
+
+.assistant-message-row.user {
+  justify-content: flex-end;
+}
+
+.assistant-message-avatar {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #e7efe4;
+  color: #2f7042;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.assistant-bubble {
+  max-width: 84%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 13px 13px 13px 4px;
+  background: #f0f4ed;
+  color: #35453a;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.assistant-message-row.user .assistant-bubble {
+  border-radius: 13px 13px 4px 13px;
+  background: #164b35;
+  color: #fff;
+}
+
+.assistant-typing {
+  min-width: 57px;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.assistant-typing i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #6f8c72;
+  animation: assistant-dot 900ms ease-in-out infinite;
+}
+
+.assistant-typing i:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.assistant-typing i:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.assistant-suggestions {
+  padding: 8px 13px 10px;
+  border-top: 1px solid #f0f2ee;
+  background: #fff;
+}
+
+.assistant-suggestions > span,
+.assistant-role-prompt > span {
+  display: block;
+  margin-bottom: 7px;
+  color: #869187;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.assistant-suggestions > div {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 1px 1px 4px;
+  scrollbar-width: thin;
+}
+
+.assistant-suggestions button {
+  min-height: 29px;
+  padding: 0 9px;
+  flex: 0 0 auto;
+  border: 1px solid #dfe8dc;
+  border-radius: 16px;
+  background: #fbfcfa;
+  color: #45684b;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.assistant-suggestions button:hover:not(:disabled) {
+  border-color: #a9c5a5;
+  background: #f0f5ed;
+}
+
+.assistant-suggestions button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.assistant-role-prompt {
+  padding: 10px 13px 13px;
+  border-top: 1px solid #f0f2ee;
+  background: #fff;
+}
+
+.assistant-role-prompt > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.assistant-role-prompt button {
+  min-height: 36px;
+  border: 1px solid #dfe8dc;
+  border-radius: 7px;
+  background: #f7faf5;
+  color: #285a38;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.assistant-role-prompt button:hover {
+  border-color: #adc5a9;
+  background: #edf4e9;
+}
+
+.assistant-composer {
+  min-height: 54px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #e8ede7;
+  background: #fff;
+}
+
+.assistant-composer input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #dfe7dd;
+  border-radius: 20px;
+  outline: 0;
+  background: #fafbf9;
+  color: #26352c;
+  font: inherit;
+  font-size: 11px;
+}
+
+.assistant-composer input::placeholder {
+  color: #9aa49b;
+}
+
+.assistant-composer input:focus {
+  border-color: #8db195;
+  box-shadow: 0 0 0 3px rgba(37, 131, 74, .09);
+}
+
+.assistant-composer input:disabled {
+  cursor: not-allowed;
+  opacity: .7;
+}
+
+.assistant-composer button {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #25834a;
+  color: #fff;
+  cursor: pointer;
+}
+
+.assistant-composer button:hover:not(:disabled) {
+  background: #164b35;
+}
+
+.assistant-composer button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+.assistant-composer button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.assistant-disclaimer {
+  margin: 0;
+  padding: 0 10px 9px;
+  background: #fff;
+  color: #929b93;
+  font-size: 8px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.assistant-panel [class~="visually-hidden"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes assistant-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes assistant-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes assistant-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: .5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+@media (max-width: 560px) {
+  .assistant-widget {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  .assistant-panel {
+    width: 100%;
+    height: min(590px, calc(100dvh - 88px));
+    min-height: min(400px, calc(100dvh - 88px));
+    border-radius: 14px;
+  }
+
+  .assistant-launcher {
+    align-self: flex-end;
+    min-width: 54px;
+    min-height: 54px;
+    padding: 0 14px;
+  }
+
+  .assistant-launcher-label {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 360px) {
+  .assistant-header {
+    padding: 11px 9px;
+    gap: 7px;
+  }
+
+  .assistant-header-copy strong {
+    font-size: 11px;
+  }
+
+  .assistant-header-copy > span {
+    font-size: 8px;
+  }
+
+  .assistant-icon-button {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+
+  .assistant-role-bar {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-launcher,
+  .assistant-panel,
+  .assistant-message-row,
+  .assistant-typing i {
+    animation: none;
+    transition: none;
+  }
+}
