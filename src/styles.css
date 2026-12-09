@@ -1,7 +1,7 @@
 :root {
   font-family: "Segoe UI", Inter, system-ui, sans-serif;
   color: #26352c;
-  background: #edf4ed;
+  background: #065206;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -12,7 +12,7 @@
   --green: #25834a;
   --green-dark: #164b35;
   --green-soft: #dde9d9;
-  --page-background: #edf4ed;
+  --page-background: #074d07;
   --ink: #26352c;
   --muted: #78847b;
   --border: #e7ece5;
