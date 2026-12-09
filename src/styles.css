@@ -1,7 +1,7 @@
 :root {
   font-family: "Segoe UI", Inter, system-ui, sans-serif;
   color: #26352c;
-  background: #f7f6ef;
+  background: #edf4ed;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -12,6 +12,7 @@
   --green: #25834a;
   --green-dark: #164b35;
   --green-soft: #dde9d9;
+  --page-background: #edf4ed;
   --ink: #26352c;
   --muted: #78847b;
   --border: #e7ece5;
@@ -25,7 +26,7 @@ body {
   min-width: 0;
   min-height: 100vh;
   margin: 0;
-  background: #f7f6ef;
+  background: var(--page-background);
 }
 
 button,
@@ -55,7 +56,7 @@ select {
   justify-content: flex-start;
   gap: clamp(18px, 4vw, 52px);
   border-bottom: 1px solid rgba(222, 230, 219, 0.9);
-  background: #f7f6ef;
+  background: var(--page-background);
 }
 
 .primary-nav {
