@@ -7,6 +7,7 @@ import {
   readDemoListings,
   unitsByCategory,
 } from "../data/listingData.js";
+import { readDemoOrders } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerListingForm.css";
 
@@ -22,6 +23,7 @@ function createEmptyForm() {
     availabilityDate: "",
     fulfillment: "",
     imageData: "",
+    imageUrl: "",
     imageName: "",
   };
 }
@@ -76,10 +78,23 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
   const [form, setForm] = useState(createEmptyForm);
   const [saveError, setSaveError] = useState("");
   const [lastSaved, setLastSaved] = useState(null);
+  const [editingListingId, setEditingListingId] = useState("");
+  const [managementMessage, setManagementMessage] = useState("");
+  const [lastSavedAction, setLastSavedAction] = useState("created");
+  const [savedOrderData] = useState(readDemoOrders);
   const units = unitsByCategory[form.category] || [];
   const farmerListings = listings.filter(
     (listing) => listing.farmerEmail === farmerEmail,
   );
+  const pendingOrderCount = savedOrderData.orders.filter(
+    (order) => order.farmerEmail === farmerEmail && order.status === "pending",
+  ).length;
+  const acceptedOrderValue = savedOrderData.orders
+    .filter(
+      (order) =>
+        order.farmerEmail === farmerEmail && order.status === "accepted",
+    )
+    .reduce((total, order) => total + order.estimatedTotal, 0);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -103,6 +118,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       setForm((currentForm) => ({
         ...currentForm,
         imageData: "",
+        imageUrl: "",
         imageName: "",
       }));
       return;
@@ -110,7 +126,11 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
 
     try {
       const image = await readAndResizeImage(file);
-      setForm((currentForm) => ({ ...currentForm, ...image }));
+      setForm((currentForm) => ({
+        ...currentForm,
+        ...image,
+        imageUrl: "",
+      }));
     } catch (error) {
       setSaveError(error.message);
       event.target.value = "";
@@ -148,8 +168,13 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       return;
     }
 
+    const existingListing = listings.find(
+      (item) => item.id === editingListingId,
+    );
     const listing = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id:
+        editingListingId ||
+        `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       farmerName,
       farmerEmail,
       product,
@@ -162,8 +187,10 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       availabilityDate: form.availability === "date" ? form.availabilityDate : "",
       fulfillment: form.fulfillment,
       imageData: form.imageData,
+      imageUrl: form.imageUrl,
       imageName: form.imageName,
-      createdAt: new Date().toISOString(),
+      comparisonGroup: existingListing?.comparisonGroup,
+      createdAt: existingListing?.createdAt || new Date().toISOString(),
     };
 
     try {
@@ -173,7 +200,11 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         return;
       }
 
-      const updatedListings = [listing, ...currentData.listings];
+      const updatedListings = editingListingId
+        ? currentData.listings.map((item) =>
+            item.id === editingListingId ? listing : item,
+          )
+        : [listing, ...currentData.listings];
       window.localStorage.setItem(
         demoListingsKey,
         JSON.stringify(updatedListings),
@@ -181,7 +212,12 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       setListings(updatedListings);
       setStorageError("");
       setLastSaved(listing);
+      setLastSavedAction(editingListingId ? "updated" : "created");
       setForm(createEmptyForm());
+      setEditingListingId("");
+      setManagementMessage(
+        editingListingId ? "Listing updated in this browser." : "",
+      );
     } catch {
       setSaveError(
         "The listing could not be saved. Check your browser storage settings and try again.",
@@ -192,7 +228,69 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
   function addAnotherListing() {
     setLastSaved(null);
     setSaveError("");
+    setEditingListingId("");
+    setLastSavedAction("created");
     setForm(createEmptyForm());
+  }
+
+  function editListing(listing) {
+    setLastSaved(null);
+    setSaveError("");
+    setLastSavedAction("created");
+    setManagementMessage("");
+    setEditingListingId(listing.id);
+    setForm({
+      product: listing.product,
+      category: listing.category,
+      quantity: String(listing.quantity),
+      unit: listing.unit,
+      price: String(listing.price),
+      location: listing.location,
+      availability: listing.availability,
+      availabilityDate: listing.availabilityDate,
+      fulfillment: listing.fulfillment,
+      imageData: listing.imageData || "",
+      imageUrl: listing.imageUrl || "",
+      imageName: listing.imageName || "",
+    });
+    document.getElementById("listing-product")?.focus();
+  }
+
+  function cancelEdit() {
+    setEditingListingId("");
+    setSaveError("");
+    setForm(createEmptyForm());
+  }
+
+  function deleteListing(listing) {
+    const confirmed = window.confirm(
+      `Remove ${listing.product} from your demo listings?`,
+    );
+    if (!confirmed) return;
+
+    const currentData = readDemoListings();
+    if (currentData.error) {
+      setStorageError(currentData.error);
+      return;
+    }
+
+    const updatedListings = currentData.listings.filter(
+      (item) => item.id !== listing.id,
+    );
+    try {
+      window.localStorage.setItem(
+        demoListingsKey,
+        JSON.stringify(updatedListings),
+      );
+      setListings(updatedListings);
+      setStorageError("");
+      setManagementMessage(`${listing.product} was removed from your listings.`);
+      if (editingListingId === listing.id) cancelEdit();
+    } catch {
+      setManagementMessage(
+        "The listing could not be removed. Check browser storage and try again.",
+      );
+    }
   }
 
   return (
@@ -204,14 +302,16 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       {lastSaved ? (
         <section className="listing-success" role="status">
           <span className="listing-success-icon" aria-hidden="true">✓</span>
-          <span className="listing-eyebrow">LISTING SAVED</span>
-          <h2>Your produce is listed.</h2>
+          <span className="listing-eyebrow">
+            {lastSavedAction === "updated" ? "LISTING UPDATED" : "LISTING SAVED"}
+          </span>
+          <h2>{lastSavedAction === "updated" ? "Your listing is updated." : "Your produce is listed."}</h2>
           <p>Demo listing saved in this browser. You can add another one anytime.</p>
           <div className="listing-summary">
-            {lastSaved.imageData && (
+            {(lastSaved.imageData || lastSaved.imageUrl) && (
               <img
                 className="listing-success-image"
-                src={lastSaved.imageData}
+                src={lastSaved.imageData || lastSaved.imageUrl}
                 alt={lastSaved.product}
               />
             )}
@@ -243,7 +343,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         <>
           <div className="listing-heading">
             <span className="listing-eyebrow">FARMER MARKETPLACE</span>
-            <h2>Create a product listing</h2>
+            <h2>{editingListingId ? "Edit your product listing" : "Create a product listing"}</h2>
             <p>Let buyers know what you have available.</p>
           </div>
 
@@ -293,10 +393,10 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                 onChange={updateImage}
                 type="file"
               />
-              {form.imageData ? (
+              {form.imageData || form.imageUrl ? (
                 <div className="listing-image-preview">
-                  <img src={form.imageData} alt="Product preview" />
-                  <span>{form.imageName}</span>
+                  <img src={form.imageData || form.imageUrl} alt="Product preview" />
+                  <span>{form.imageName || "Current listing image"}</span>
                 </div>
               ) : (
                 <p className="listing-image-hint">JPG, PNG, or WebP. Maximum 8 MB.</p>
@@ -441,9 +541,18 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               disabled={Boolean(storageError)}
               type="submit"
             >
-              Save demo listing
+              {editingListingId ? "Update demo listing" : "Save demo listing"}
               <span aria-hidden="true">→</span>
             </button>
+            {editingListingId && (
+              <button
+                className="listing-cancel-edit"
+                onClick={cancelEdit}
+                type="button"
+              >
+                Cancel editing
+              </button>
+            )}
             <p className="listing-note">
               Demo only. This listing is stored in this browser, not published online.
             </p>
@@ -451,12 +560,59 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         </>
       )}
 
-      {farmerListings.length > 0 && !lastSaved && (
-        <p className="listing-count" aria-live="polite">
-          {farmerListings.length} demo{" "}
-          {farmerListings.length === 1 ? "listing" : "listings"} saved in this browser.
-        </p>
-      )}
+      <section className="farmer-listing-management" aria-label="Your listings">
+        <div className="farmer-dashboard-heading">
+          <div>
+            <span className="listing-eyebrow">FARMER DASHBOARD</span>
+            <h3>Your listings</h3>
+          </div>
+          <span className="listing-count">
+            {farmerListings.length} active
+          </span>
+        </div>
+        <div className="farmer-dashboard-stats">
+          <div><strong>{farmerListings.length}</strong><span>Active listings</span></div>
+          <div><strong>{farmerListings.filter((listing) => listing.quantity > 0).length}</strong><span>In stock</span></div>
+          <div><strong>{pendingOrderCount}</strong><span>Pending requests</span></div>
+          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Accepted demo value</span></div>
+        </div>
+        {managementMessage && (
+          <p className="listing-management-message" role="status">{managementMessage}</p>
+        )}
+        {storageError && (
+          <p className="listing-error" role="alert">{storageError}</p>
+        )}
+        {savedOrderData.error && (
+          <p className="listing-error" role="alert">{savedOrderData.error}</p>
+        )}
+        {farmerListings.length ? (
+          <div className="farmer-managed-listings">
+            {farmerListings.map((listing) => (
+              <article className="farmer-managed-listing" key={listing.id}>
+                {(listing.imageData || listing.imageUrl) && (
+                  <img
+                    src={listing.imageData || listing.imageUrl}
+                    alt=""
+                  />
+                )}
+                <div className="managed-listing-copy">
+                  <strong>{listing.product}</strong>
+                  <span>{listing.quantity} {listing.unit} · {formatNaira(listing.price)} / {listing.unit}</span>
+                  <small>{listing.location}, Lagos</small>
+                </div>
+                <div className="managed-listing-actions">
+                  <button type="button" onClick={() => editListing(listing)}>Edit</button>
+                  <button type="button" onClick={() => deleteListing(listing)}>Delete</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="farmer-listings-empty">
+            No listings saved for this demo farmer yet. Add your first product above.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

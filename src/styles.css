@@ -1,7 +1,7 @@
 :root {
-  font-family: "Segoe UI", system-ui, sans-serif;
-  color: #23332a;
-  background: #f5f7f2;
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+  color: #26352c;
+  background: #f7f6ef;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -9,10 +9,10 @@
   font-optical-sizing: auto;
   font-weight: 400;
 
-  --green: #2e6949;
-  --green-dark: #24583d;
-  --green-soft: #edf4ed;
-  --ink: #23332a;
+  --green: #25834a;
+  --green-dark: #164b35;
+  --green-soft: #dde9d9;
+  --ink: #26352c;
   --muted: #78847b;
   --border: #e7ece5;
 }
@@ -25,9 +25,7 @@ body {
   min-width: 0;
   min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(ellipse at 14% 12%, rgba(232, 239, 224, 0.62), transparent 34rem),
-    #f5f7f2;
+  background: #f7f6ef;
 }
 
 button,
@@ -42,21 +40,22 @@ select {
 }
 
 .page-shell {
-  width: min(1120px, 100%);
+  width: min(1240px, 100%);
   min-height: 100vh;
   margin: 0 auto;
-  padding: 0 44px;
+  padding: 0 clamp(20px, 5vw, 64px);
   display: flex;
   flex-direction: column;
 }
 
 .topbar {
-  min-height: 82px;
+  min-height: 78px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 30px;
-  border-bottom: 1px solid rgba(222, 230, 219, 0.8);
+  gap: clamp(18px, 4vw, 52px);
+  border-bottom: 1px solid rgba(222, 230, 219, 0.9);
+  background: #f7f6ef;
 }
 
 .primary-nav {
@@ -66,7 +65,7 @@ select {
 }
 
 .primary-nav a {
-  padding: 9px 0;
+  padding: 10px 0;
   color: #4b5a4f;
   text-decoration: none;
   font-size: 13px;
@@ -85,9 +84,9 @@ select {
 }
 
 .primary-nav .primary-nav-start {
-  padding: 10px 15px;
-  border-radius: 8px;
-  background: var(--green);
+  padding: 11px 17px;
+  border-radius: 6px;
+  background: var(--green-dark);
   color: #fff;
 }
 
@@ -104,14 +103,14 @@ select {
   text-decoration: none;
   font-family: "Segoe UI", system-ui, sans-serif;
   font-weight: 800;
-  font-size: 17px;
+  font-size: 18px;
   letter-spacing: -0.65px;
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  color: var(--green);
+  width: 36px;
+  height: 36px;
+  color: var(--green-dark);
 }
 
 .topbar-note,
@@ -133,6 +132,11 @@ select {
   padding: 42px 0 52px;
 }
 
+.content-home {
+  display: block;
+  padding: 0;
+}
+
 .intro {
   padding-bottom: 12px;
 }
@@ -147,7 +151,7 @@ select {
 .intro h1 {
   max-width: 400px;
   margin: 17px 0 12px;
-  color: #24372b;
+  color: #164b35;
   font-family: "Segoe UI", system-ui, sans-serif;
   font-size: clamp(34px, 4vw, 48px);
   font-weight: 600;
@@ -184,8 +188,8 @@ select {
   width: 100%;
   padding: 29px;
   border: 1px solid rgba(231, 236, 229, 0.95);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.96);
+  border-radius: 12px;
+  background: #fff;
   box-shadow: 0 18px 52px rgba(44, 65, 47, 0.075);
 }
 
@@ -391,8 +395,8 @@ select {
   justify-content: center;
   gap: 9px;
   border: 0;
-  border-radius: 8px;
-  background: var(--green);
+  border-radius: 7px;
+  background: var(--green-dark);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -507,7 +511,12 @@ select {
   justify-content: space-between;
   gap: 15px;
   border-top: 1px solid rgba(222, 230, 219, 0.8);
-  font-size: 9px;
+  font-size: 10px;
+}
+
+.footer strong {
+  color: #164b35;
+  font-size: 12px;
 }
 
 @media (max-width: 880px) {

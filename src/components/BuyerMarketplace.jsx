@@ -10,6 +10,39 @@ import {
 import { formatNaira } from "../utils/formatNaira.js";
 import "./BuyerMarketplace.css";
 
+const demoCartKey = "agroBridge.demoCart";
+
+function readDemoCart() {
+  try {
+    const savedCart = window.localStorage.getItem(demoCartKey);
+    if (!savedCart) return { cart: [], error: "" };
+
+    const cart = JSON.parse(savedCart);
+    if (
+      !Array.isArray(cart) ||
+      !cart.every(
+        (item) =>
+          item &&
+          typeof item.listingId === "string" &&
+          Number.isFinite(item.quantity) &&
+          item.quantity > 0,
+      )
+    ) {
+      return {
+        cart: [],
+        error: "Saved demo cart could not be read. Clear the AgroBridge demo cart and try again.",
+      };
+    }
+
+    return { cart, error: "" };
+  } catch {
+    return {
+      cart: [],
+      error: "Browser storage is unavailable. Your demo cart cannot be loaded.",
+    };
+  }
+}
+
 function getAvailabilityLabel(listing) {
   if (listing.availability === "now") return "Available now";
 
@@ -26,15 +59,26 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   const [listings, setListings] = useState(savedData.listings);
   const [savedOrderData] = useState(readDemoOrders);
   const [orders, setOrders] = useState(savedOrderData.orders);
+  const [savedCartData] = useState(readDemoCart);
+  const [cart, setCart] = useState(savedCartData.cart);
+  const [cartError, setCartError] = useState(savedCartData.error);
+  const [quantityDrafts, setQuantityDrafts] = useState({});
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartMessage, setCartMessage] = useState("");
+  const [detailListingId, setDetailListingId] = useState("");
   const [filters, setFilters] = useState({
     search: "",
     category: "",
     location: "",
+    minPrice: "",
+    maxPrice: "",
+    sort: "recommended",
   });
   const [requestingListingId, setRequestingListingId] = useState("");
   const [requestQuantity, setRequestQuantity] = useState("");
   const [requestError, setRequestError] = useState("");
   const [orderStorageError, setOrderStorageError] = useState(savedOrderData.error);
+  const isGuest = buyerEmail === "guest@demo.agrobridge";
   const buyerOrders = orders.filter(
     (order) => order.buyerEmail === buyerEmail,
   );
@@ -44,19 +88,43 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   const searchTerm = filters.search.trim().toLowerCase();
   const visibleListings = listings.filter((listing) => {
     const hasAvailableQuantity = listing.quantity > 0;
-    const matchesSearch = listing.product.toLowerCase().includes(searchTerm);
+    const matchesSearch =
+      `${listing.product} ${listing.farmerName} ${listing.location}`
+        .toLowerCase()
+        .includes(searchTerm);
     const matchesCategory =
       !filters.category || listing.category === filters.category;
     const matchesLocation =
       !filters.location || listing.location === filters.location;
+    const matchesMinPrice =
+      !filters.minPrice || listing.price >= Number(filters.minPrice);
+    const matchesMaxPrice =
+      !filters.maxPrice || listing.price <= Number(filters.maxPrice);
 
     return (
       hasAvailableQuantity &&
       matchesSearch &&
       matchesCategory &&
-      matchesLocation
+      matchesLocation &&
+      matchesMinPrice &&
+      matchesMaxPrice
     );
+  }).sort((first, second) => {
+    if (filters.sort === "price-low") return first.price - second.price;
+    if (filters.sort === "price-high") return second.price - first.price;
+    return first.product.localeCompare(second.product);
   });
+  const cartListings = cart
+    .map((item) => ({
+      ...item,
+      listing: listings.find((listing) => listing.id === item.listingId),
+    }))
+    .filter((item) => item.listing);
+  const cartTotal = cartListings.reduce(
+    (total, item) => total + item.quantity * item.listing.price,
+    0,
+  );
+  const cartCount = cartListings.reduce((total, item) => total + item.quantity, 0);
 
   useEffect(() => {
     function refreshOrders(event) {
@@ -68,6 +136,11 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
         const currentData = readDemoOrders();
         setOrders(currentData.orders);
         setOrderStorageError(currentData.error);
+      }
+      if (event.key === demoCartKey || event.key === null) {
+        const currentCart = readDemoCart();
+        setCart(currentCart.cart);
+        setCartError(currentCart.error);
       }
     }
 
@@ -81,7 +154,137 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   }
 
   function clearFilters() {
-    setFilters({ search: "", category: "", location: "" });
+    setFilters({
+      search: "",
+      category: "",
+      location: "",
+      minPrice: "",
+      maxPrice: "",
+      sort: "recommended",
+    });
+  }
+
+  function saveCart(updatedCart) {
+    try {
+      window.localStorage.setItem(demoCartKey, JSON.stringify(updatedCart));
+      setCart(updatedCart);
+      setCartError("");
+      setCartMessage("");
+      return true;
+    } catch {
+      setCartError(
+        "Your demo cart could not be saved. Check your browser storage settings and try again.",
+      );
+      return false;
+    }
+  }
+
+  function addToCart(listing) {
+    const currentItem = cart.find((item) => item.listingId === listing.id);
+    const nextQuantity = currentItem ? currentItem.quantity + 1 : 1;
+    if (nextQuantity > listing.quantity) {
+      setCartError(`Only ${listing.quantity} ${listing.unit} are available from this seller.`);
+      return;
+    }
+
+    const updatedCart = currentItem
+      ? cart.map((item) =>
+          item.listingId === listing.id
+            ? { ...item, quantity: nextQuantity }
+            : item,
+        )
+      : [...cart, { listingId: listing.id, quantity: 1 }];
+    if (saveCart(updatedCart)) setCartOpen(true);
+  }
+
+  function updateCartQuantity(listing, value) {
+    setQuantityDrafts((drafts) => ({ ...drafts, [listing.id]: value }));
+    const quantity = Number(value);
+    const isWholeUnit = listing.unit !== "kg" && listing.unit !== "tonne";
+    if (
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      quantity > listing.quantity ||
+      (isWholeUnit && !Number.isInteger(quantity))
+    ) {
+      return;
+    }
+
+    saveCart(
+      cart.map((item) =>
+        item.listingId === listing.id ? { ...item, quantity } : item,
+      ),
+    );
+  }
+
+  function removeFromCart(listingId) {
+    setQuantityDrafts((drafts) => {
+      const nextDrafts = { ...drafts };
+      delete nextDrafts[listingId];
+      return nextDrafts;
+    });
+    saveCart(cart.filter((item) => item.listingId !== listingId));
+  }
+
+  function placeDemoOrder() {
+    if (isGuest) {
+      setCartMessage("Create a buyer demo profile to place and track your order.");
+      return;
+    }
+    if (!cartListings.length) return;
+
+    const currentData = readDemoOrders();
+    if (currentData.error) {
+      setOrderStorageError(currentData.error);
+      return;
+    }
+    const unavailableItem = cartListings.find(
+      ({ listing, quantity }) => quantity > listing.quantity,
+    );
+    if (unavailableItem) {
+      setCartError(
+        `${unavailableItem.listing.product} has only ${unavailableItem.listing.quantity} ${unavailableItem.listing.unit} available now.`,
+      );
+      return;
+    }
+
+    const createdAt = new Date().toISOString();
+    const checkoutId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const newOrders = cartListings.map(({ listing, quantity }, index) => ({
+      id: `${checkoutId}-${index}`,
+      listingId: listing.id,
+      buyerName,
+      buyerEmail,
+      farmerName: listing.farmerName,
+      farmerEmail: listing.farmerEmail,
+      product: listing.product,
+      category: listing.category,
+      quantity,
+      unit: listing.unit,
+      pricePerUnit: listing.price,
+      estimatedTotal: quantity * listing.price,
+      location: listing.location,
+      fulfillment: listing.fulfillment,
+      status: "pending",
+      createdAt,
+      checkoutId,
+    }));
+
+    try {
+      const updatedOrders = [...newOrders, ...currentData.orders];
+      window.localStorage.setItem(demoOrdersKey, JSON.stringify(updatedOrders));
+      window.localStorage.setItem(demoCartKey, JSON.stringify([]));
+      setOrders(updatedOrders);
+      setCart([]);
+      setQuantityDrafts({});
+      setCartMessage("Demo order placed. No payment was collected.");
+      setOrderStorageError("");
+      setCartError("");
+    } catch {
+      setOrderStorageError(
+        "Your demo order could not be saved. Check your browser storage settings and try again.",
+      );
+    }
   }
 
   function startOrderRequest(listingId) {
@@ -181,18 +384,29 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
           <h2>Find fresh produce</h2>
           <p>Browse what local farmers have available.</p>
         </header>
-        <button
-          className="marketplace-orders-button"
-          type="button"
-          onClick={onOrders}
-        >
-          My orders
-          {unreadResponses.length > 0 && (
-            <span className="marketplace-unread-count">
-              {unreadResponses.length}
-            </span>
+        <div className="marketplace-header-actions">
+          <button
+            className="marketplace-cart-button"
+            type="button"
+            onClick={() => setCartOpen((open) => !open)}
+          >
+            Cart <span>{cartCount}</span>
+          </button>
+          {!isGuest && (
+            <button
+              className="marketplace-orders-button"
+              type="button"
+              onClick={onOrders}
+            >
+              My orders
+              {unreadResponses.length > 0 && (
+                <span className="marketplace-unread-count">
+                  {unreadResponses.length}
+                </span>
+              )}
+            </button>
           )}
-        </button>
+        </div>
       </div>
 
       {savedData.error ? (
@@ -235,7 +449,7 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
                 autoComplete="off"
                 name="search"
                 onChange={updateFilter}
-                placeholder="Search products"
+                placeholder="Search produce, seller, or location"
                 type="search"
                 value={filters.search}
               />
@@ -272,12 +486,130 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
             </label>
           </div>
 
+          <div className="marketplace-advanced-filters">
+            <label>
+              <span>Min price (₦)</span>
+              <input
+                min="0"
+                name="minPrice"
+                onChange={updateFilter}
+                placeholder="Any"
+                type="number"
+                value={filters.minPrice}
+              />
+            </label>
+            <label>
+              <span>Max price (₦)</span>
+              <input
+                min="0"
+                name="maxPrice"
+                onChange={updateFilter}
+                placeholder="Any"
+                type="number"
+                value={filters.maxPrice}
+              />
+            </label>
+            <label>
+              <span>Sort by</span>
+              <select name="sort" onChange={updateFilter} value={filters.sort}>
+                <option value="recommended">Recommended</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+              </select>
+            </label>
+          </div>
+
+          {cartOpen && (
+            <section className="demo-cart" aria-label="Shopping cart">
+              <div className="demo-cart-heading">
+                <div>
+                  <span className="marketplace-eyebrow">YOUR SELECTION</span>
+                  <h3>Shopping cart</h3>
+                </div>
+                <button
+                  className="cart-close"
+                  type="button"
+                  onClick={() => setCartOpen(false)}
+                  aria-label="Close cart"
+                >
+                  ×
+                </button>
+              </div>
+              {cartMessage && (
+              <p className="cart-message" role="status">{cartMessage}</p>
+              )}
+              {cartListings.length ? (
+                <>
+                  <div className="cart-lines">
+                    {cartListings.map(({ listing, quantity }) => (
+                      <article className="cart-line" key={listing.id}>
+                        <div>
+                          <strong>{listing.product}</strong>
+                          <span>{listing.farmerName} · {formatNaira(listing.price)} / {listing.unit}</span>
+                        </div>
+                        <label className="cart-quantity">
+                          <span className="visually-hidden">Quantity of {listing.product}</span>
+                          <input
+                            max={listing.quantity}
+                            min={listing.unit === "kg" || listing.unit === "tonne" ? "0.01" : "1"}
+                            onBlur={() =>
+                              setQuantityDrafts((drafts) => {
+                                const nextDrafts = { ...drafts };
+                                delete nextDrafts[listing.id];
+                                return nextDrafts;
+                              })
+                            }
+                            onChange={(event) => updateCartQuantity(listing, event.target.value)}
+                            step={listing.unit === "kg" || listing.unit === "tonne" ? "0.01" : "1"}
+                            type="number"
+                            value={quantityDrafts[listing.id] ?? quantity}
+                          />
+                          <span>{listing.unit}</span>
+                        </label>
+                        <strong className="cart-line-total">
+                          {formatNaira(quantity * listing.price)}
+                        </strong>
+                        <button
+                          className="cart-remove"
+                          type="button"
+                          onClick={() => removeFromCart(listing.id)}
+                        >
+                          Remove
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                  <div className="cart-total">
+                    <span>Estimated total <small>Demo checkout only</small></span>
+                    <strong>{formatNaira(cartTotal)}</strong>
+                  </div>
+                  {isGuest && (
+                    <p className="cart-profile-hint">
+                      Sign in with a demo buyer profile to place and track this order.
+                    </p>
+                  )}
+                  {cartError && <p className="marketplace-error" role="alert">{cartError}</p>}
+                  <button
+                    className="checkout-button"
+                    disabled={Boolean(orderStorageError || cartError)}
+                    onClick={isGuest ? onOrders : placeDemoOrder}
+                    type="button"
+                  >
+                    {isGuest ? "Create buyer profile to checkout" : "Place demo order"}
+                  </button>
+                </>
+              ) : (
+                <p className="cart-empty">Your cart is empty. Add a listing to start a demo order.</p>
+              )}
+            </section>
+          )}
+
           <div className="marketplace-results-heading" aria-live="polite">
             <strong>
               {visibleListings.length}{" "}
               {visibleListings.length === 1 ? "listing" : "listings"}
             </strong>
-            {(filters.search || filters.category || filters.location) && (
+            {(filters.search || filters.category || filters.location || filters.minPrice || filters.maxPrice) && (
               <button
                 className="marketplace-clear"
                 type="button"
@@ -308,13 +640,23 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
                   listing.unit !== "kg" && listing.unit !== "tonne";
                 const estimatedTotal =
                   Number(requestQuantity) * listing.price;
+                const comparisonGroup =
+                  listing.comparisonGroup || listing.product.toLowerCase();
+                const comparisonListings = listings.filter(
+                  (item) =>
+                    (item.comparisonGroup || item.product.toLowerCase()) ===
+                    comparisonGroup,
+                );
+                const bestPrice = Math.min(
+                  ...comparisonListings.map((item) => item.price),
+                );
 
                 return (
                   <article className="marketplace-listing" key={listing.id}>
-                    {listing.imageData && (
+                    {(listing.imageData || listing.imageUrl) && (
                       <img
                         className="marketplace-listing-image"
-                        src={listing.imageData}
+                        src={listing.imageData || listing.imageUrl}
                         alt={listing.product}
                       />
                     )}
@@ -328,7 +670,10 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
                     </div>
                     <h3>{listing.product}</h3>
                     <p className="marketplace-farmer">
-                      Listed by {listing.farmerName}
+                      <span className="seller-avatar" aria-hidden="true">
+                        {listing.farmerName.slice(0, 1)}
+                      </span>
+                      <span>Listed by <strong>{listing.farmerName}</strong></span>
                     </p>
                     <div className="marketplace-price">
                       <strong>{formatNaira(listing.price)}</strong>
@@ -347,6 +692,58 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
                     <div className="marketplace-listing-footer">
                       <span>{fulfillment.label}</span>
                     </div>
+                    {comparisonListings.length > 1 && (
+                      <p className="price-comparison-note">
+                        Compare {comparisonListings.length} farmer offers
+                        {listing.price === bestPrice && (
+                          <strong> · Best price</strong>
+                        )}
+                      </p>
+                    )}
+                    <div className="listing-card-actions">
+                      <button
+                        className="listing-details-button"
+                        type="button"
+                        onClick={() =>
+                          setDetailListingId((current) =>
+                            current === listing.id ? "" : listing.id,
+                          )
+                        }
+                      >
+                        {detailListingId === listing.id ? "Hide details" : "Details"}
+                      </button>
+                      <button
+                        className="listing-add-cart"
+                        disabled={listing.quantity < 1}
+                        type="button"
+                        onClick={() => addToCart(listing)}
+                      >
+                        Add to cart
+                      </button>
+                    </div>
+                    {detailListingId === listing.id && (
+                      <div className="listing-extra-details">
+                        <p>
+                          <strong>{listing.farmerName}</strong> · {listing.location}, Lagos
+                        </p>
+                        <p>
+                          {listing.quantity} {listing.unit} available at{" "}
+                          {formatNaira(listing.price)} per {listing.unit}.
+                        </p>
+                        {comparisonListings.length > 1 && (
+                          <ul>
+                            {comparisonListings
+                              .slice()
+                              .sort((first, second) => first.price - second.price)
+                              .map((offer) => (
+                                <li key={offer.id}>
+                                  {offer.farmerName} — {formatNaira(offer.price)} / {offer.unit}
+                                </li>
+                              ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
                     {existingRequest ? (
                       <p
                         className={`order-request-status status-${existingRequest.status}`}
@@ -413,11 +810,11 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
                     ) : (
                       <button
                         className="order-request-open"
-                        disabled={Boolean(orderStorageError)}
+                        disabled={Boolean(orderStorageError) || isGuest}
                         type="button"
                         onClick={() => startOrderRequest(listing.id)}
                       >
-                        Request produce
+                        {isGuest ? "Join to request produce" : "Request produce"}
                       </button>
                     )}
                   </article>
@@ -450,8 +847,11 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
           )}
         </>
       )}
+      {cartMessage && !cartOpen && (
+        <p className="cart-message" role="status">{cartMessage}</p>
+      )}
       <p className="marketplace-note">
-        Demo requests are stored only in this browser. No payment is collected.
+        Demo listings, cart and orders are stored only in this browser. No payment is collected.
       </p>
     </div>
   );

@@ -12,6 +12,8 @@ The project demonstrates:
 - Farmer product listings
 - Product image uploads
 - Buyer marketplace search and filters
+- Multiple farmer offers for the same crop and price comparison
+- Saved shopping cart and simulated demo checkout
 - Produce availability and pricing
 - Buyer demand requests
 - Farmer offers
@@ -26,6 +28,7 @@ The project demonstrates:
 
 - Creates a demo profile
 - Adds product listings
+- Edits and removes listings from the farmer workspace
 - Uploads an optional product image
 - Records expected harvests
 - Reviews buyer demand
@@ -37,6 +40,8 @@ The project demonstrates:
 
 - Creates a demo profile
 - Searches and filters marketplace listings
+- Compares offers from different farmers for the same crop
+- Saves a cart and places simulated demo orders without payment
 - Requests a quantity from an available listing
 - Posts produce demands
 - Reviews and responds to farmer offers
@@ -60,11 +65,12 @@ The project demonstrates:
 
 If browser storage is empty, AgroBridge automatically seeds:
 
-- Three farmer listings
+- Eight farmer listings, including three tomato offers at different prices
 - Two buyer demand requests
 - Two upcoming harvest entries
 
 The seed data is not permanent account data. Anyone using the app can create a fresh demo profile or clear browser storage to reset the demo.
+Existing listings are retained; browsers with the older default seed set are supplemented with the new sample offers.
 
 ## Demo Images
 
@@ -107,13 +113,13 @@ The generated site is written to `dist/`.
 1. Start without browser demo data or clear the AgroBridge keys in browser storage.
 2. Create a buyer profile.
 3. Browse seeded marketplace listings.
-4. Search or filter for produce.
-5. Request a quantity from a listing.
-6. Switch to a farmer profile and open order requests.
-7. Accept or reject the buyer request.
-8. Switch back to the buyer and verify the response.
-9. Return to the marketplace and verify remaining inventory.
-10. Create a product listing with an uploaded image.
+4. Compare the three tomato offers and open their details.
+5. Add produce to the cart, adjust quantities, and place a demo order.
+6. Open buyer order history and review the pending order.
+7. Switch to a farmer profile and open order requests.
+8. Accept or reject a buyer request/order.
+9. Switch back to the buyer and verify the response.
+10. Create, edit, or delete a product listing with an uploaded image.
 11. Demonstrate buyer demand and harvest features.
 
 Use browser tabs or separate demo profiles to simulate farmer and buyer interaction. Since data is browser-local, keep both personas in the same browser profile.

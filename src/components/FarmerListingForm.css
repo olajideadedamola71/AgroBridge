@@ -355,3 +355,181 @@
     font-size: 9px;
   }
 }
+
+.farmer-listing-management {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid #e8ede7;
+}
+
+.farmer-dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.farmer-dashboard-heading h3 {
+  margin: 6px 0 0;
+  color: #164b35;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.farmer-dashboard-heading .listing-count {
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: #edf3e9;
+  color: #4b704e;
+  font-size: 10px;
+  text-align: center;
+}
+
+.farmer-dashboard-stats {
+  margin: 15px 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.farmer-dashboard-stats > div {
+  min-height: 67px;
+  padding: 11px;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  border: 1px solid #e7ece5;
+  border-radius: 7px;
+  background: #fbfcfa;
+}
+
+.farmer-dashboard-stats strong {
+  color: #164b35;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.farmer-dashboard-stats span {
+  color: #859087;
+  font-size: 9px;
+}
+
+.farmer-managed-listings {
+  display: grid;
+}
+
+.farmer-managed-listing {
+  min-width: 0;
+  padding: 11px 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid #edf0eb;
+}
+
+.farmer-managed-listing > img {
+  width: 52px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #edf2e9;
+}
+
+.managed-listing-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.managed-listing-copy strong {
+  overflow: hidden;
+  color: #374b3b;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.managed-listing-copy span,
+.managed-listing-copy small {
+  color: #828e84;
+  font-size: 9px;
+}
+
+.managed-listing-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.managed-listing-actions button {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dfe7dd;
+  border-radius: 5px;
+  background: #fff;
+  color: #45684b;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.managed-listing-actions button:last-child {
+  color: #995d53;
+}
+
+.managed-listing-actions button:hover {
+  background: #f5f8f3;
+}
+
+.listing-management-message {
+  margin: 8px 0;
+  padding: 9px;
+  border-radius: 6px;
+  background: #eaf3e9;
+  color: #35633e;
+  font-size: 10px;
+}
+
+.farmer-listings-empty {
+  margin: 0;
+  padding: 13px;
+  border-radius: 6px;
+  background: #f7f9f5;
+  color: #7d897f;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.listing-cancel-edit {
+  min-height: 38px;
+  border: 1px solid #dfe7dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #5e6f62;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.listing-cancel-edit:hover {
+  background: #f6f8f4;
+}
+
+@media (max-width: 460px) {
+  .farmer-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .farmer-managed-listing {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .farmer-managed-listing > img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .managed-listing-actions {
+    grid-column: 2;
+  }
+}

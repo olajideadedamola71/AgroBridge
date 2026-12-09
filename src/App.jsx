@@ -8,6 +8,7 @@ import FarmerDemandBoard from "./components/FarmerDemandBoard.jsx";
 import FarmerHarvestCalendar from "./components/FarmerHarvestCalendar.jsx";
 import FarmerListingForm from "./components/FarmerListingForm.jsx";
 import FarmerOrders from "./components/FarmerOrders.jsx";
+import HomePage from "./components/HomePage.jsx";
 import {
   demoOffersKey,
   getUnreadFarmerOfferResponses,
@@ -95,7 +96,7 @@ function App() {
   const [error, setError] = useState(savedDemo.error);
   const [activeView, setActiveView] = useState(() => {
     const view = window.location.hash.slice(1);
-    return view || "profile";
+    return view || "home";
   });
   const [form, setForm] = useState({
     name: "",
@@ -123,7 +124,7 @@ function App() {
 
   useEffect(() => {
     function syncViewFromHash() {
-      setActiveView(window.location.hash.slice(1) || "profile");
+      setActiveView(window.location.hash.slice(1) || "home");
     }
 
     window.addEventListener("hashchange", syncViewFromHash);
@@ -132,7 +133,7 @@ function App() {
 
   function navigate(view) {
     setActiveView(view);
-    window.location.hash = view === "profile" ? "" : view;
+    window.location.hash = view === "home" ? "" : view;
   }
 
   function updateField(event) {
@@ -242,8 +243,7 @@ function App() {
       regionLabel: "AgroBridge registration",
     },
   }[activeView];
-  const marketplaceDestination =
-    profile && profile.role === "buyer" ? "marketplace" : "profile";
+  const marketplaceDestination = "marketplace";
   const demandBoardDestination = profile
     ? profile.role === "farmer"
       ? "farmerDemands"
@@ -253,7 +253,15 @@ function App() {
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="AgroBridge home">
+        <a
+          className="brand"
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate("home");
+          }}
+          aria-label="AgroBridge home"
+        >
           <AgroBridgeMark />
           <span>AgroBridge</span>
         </a>
@@ -284,13 +292,20 @@ function App() {
               navigate("profile");
             }}
           >
-            Get Started
+            {profile ? "My workspace" : "Get started"}
           </a>
         </nav>
         <span className="topbar-note">A marketplace for local agriculture</span>
       </header>
 
-      <div className="content">
+      <div className={`content ${activeView === "home" ? "content-home" : ""}`}>
+        {activeView === "home" ? (
+          <HomePage
+            onExplore={() => navigate("marketplace")}
+            onJoin={() => navigate("profile")}
+          />
+        ) : (
+          <>
         <section className="intro" aria-labelledby="page-title">
           <span className="eyebrow">LAGOS STATE · NIGERIA</span>
           <h1 id="page-title">{pageContent.heading}</h1>
@@ -305,7 +320,16 @@ function App() {
           className="form-card"
           aria-label={pageContent.regionLabel}
         >
-          {profile ? (
+          {activeView === "marketplace" ? (
+            <BuyerMarketplace
+              buyerEmail={profile?.email || "guest@demo.agrobridge"}
+              buyerName={profile?.name || "Demo buyer"}
+              onBack={() => navigate(profile ? "profile" : "home")}
+              onOrders={() =>
+                profile ? navigate("buyerOrders") : navigate("profile")
+              }
+            />
+          ) : profile ? (
             activeView === "buyerDemand" && profile.role === "buyer" ? (
               <BuyerDemandForm
                 buyerEmail={profile.email}
@@ -320,13 +344,6 @@ function App() {
               <BuyerOffers
                 buyerEmail={profile.email}
                 onBack={() => navigate("profile")}
-              />
-            ) : activeView === "marketplace" && profile.role === "buyer" ? (
-              <BuyerMarketplace
-                buyerEmail={profile.email}
-                buyerName={profile.name}
-                onBack={() => navigate("profile")}
-                onOrders={() => navigate("buyerOrders")}
               />
             ) : activeView === "buyerOrders" && profile.role === "buyer" ? (
               <BuyerOrders
@@ -638,11 +655,13 @@ function App() {
             </>
           )}
         </section>
+          </>
+        )}
       </div>
 
       <footer className="footer">
-        <span>AgroBridge <span aria-hidden="true">·</span> Growing connections, locally.</span>
-        <span>Made for Lagos, Nigeria</span>
+        <span><strong>AgroBridge</strong> <span aria-hidden="true">·</span> Growing connections, locally.</span>
+        <span>Made for Lagos, Nigeria <span aria-hidden="true">·</span> Demo experience</span>
       </footer>
     </main>
   );
