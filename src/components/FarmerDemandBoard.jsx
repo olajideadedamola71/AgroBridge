@@ -9,7 +9,7 @@ import {
   markFarmerOfferResponsesRead,
   readDemoOffers,
 } from "../data/demoOffers.js";
-import { productCategories } from "../data/listingData.js";
+import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import FarmerOfferForm from "./FarmerOfferForm.jsx";
 import "./FarmerDemandBoard.css";

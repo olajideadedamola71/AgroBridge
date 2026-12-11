@@ -3,10 +3,14 @@ import { lagosAreas } from "../data/lagosAreas.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
-  productCategories,
   readDemoListings,
-  unitsByCategory,
 } from "../data/listingData.js";
+import {
+  findProductDefinition,
+  productCategories,
+  productsByCategory,
+  unitsByCategory,
+} from "../data/productCatalog.js";
 import { readDemoOrders } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerListingForm.css";
@@ -14,6 +18,7 @@ import "./FarmerListingForm.css";
 function createEmptyForm() {
   return {
     product: "",
+    productForm: "",
     category: "",
     quantity: "",
     unit: "",
@@ -83,6 +88,8 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
   const [lastSavedAction, setLastSavedAction] = useState("created");
   const [savedOrderData] = useState(readDemoOrders);
   const units = unitsByCategory[form.category] || [];
+  const categoryProducts = productsByCategory[form.category] || [];
+  const productDefinition = findProductDefinition(form.category, form.product);
   const farmerListings = listings.filter(
     (listing) => listing.farmerEmail === farmerEmail,
   );
@@ -102,7 +109,16 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
     setLastSaved(null);
     setForm((currentForm) => {
       if (name === "category") {
-        return { ...currentForm, category: value, unit: "" };
+        return {
+          ...currentForm,
+          category: value,
+          productForm: "",
+          unit: "",
+        };
+      }
+
+      if (name === "product") {
+        return { ...currentForm, product: value, productForm: "" };
       }
 
       return { ...currentForm, [name]: value };
@@ -149,6 +165,14 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       return;
     }
 
+    if (
+      productDefinition?.forms.length &&
+      !productDefinition.forms.includes(form.productForm)
+    ) {
+      setSaveError("Choose a valid product form before saving.");
+      return;
+    }
+
     const quantity = Number(form.quantity);
     const isWholeUnit = form.unit !== "kg" && form.unit !== "tonne";
     if (
@@ -178,6 +202,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       farmerName,
       farmerEmail,
       product,
+      productForm: form.productForm,
       category: form.category,
       quantity,
       unit: form.unit,
@@ -241,6 +266,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
     setEditingListingId(listing.id);
     setForm({
       product: listing.product,
+      productForm: listing.productForm || "",
       category: listing.category,
       quantity: String(listing.quantity),
       unit: listing.unit,
@@ -316,6 +342,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               />
             )}
             <strong>{lastSaved.product}</strong>
+            {lastSaved.productForm && (
+              <span>Product form: {lastSaved.productForm}</span>
+            )}
             <span>
               {lastSaved.quantity} {lastSaved.unit} · {formatNaira(lastSaved.price)} per {lastSaved.unit}
             </span>
@@ -357,6 +386,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               <input
                 autoComplete="off"
                 id="listing-product"
+                list={categoryProducts.length ? "listing-product-options" : undefined}
                 maxLength={70}
                 name="product"
                 onChange={updateField}
@@ -364,6 +394,13 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                 required
                 value={form.product}
               />
+              {categoryProducts.length > 0 && (
+                <datalist id="listing-product-options">
+                  {categoryProducts.map((product) => (
+                    <option key={product.value} value={product.label} />
+                  ))}
+                </datalist>
+              )}
             </div>
 
             <div className="listing-field">
@@ -383,6 +420,26 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                 ))}
               </select>
             </div>
+
+            {productDefinition?.forms.length > 0 && (
+              <div className="listing-field">
+                <label htmlFor="listing-product-form">Product form</label>
+                <select
+                  id="listing-product-form"
+                  name="productForm"
+                  onChange={updateField}
+                  required
+                  value={form.productForm}
+                >
+                  <option disabled value="">Choose a product form</option>
+                  {productDefinition.forms.map((productForm) => (
+                    <option key={productForm} value={productForm}>
+                      {productForm}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="listing-field listing-image-field">
               <label htmlFor="listing-image">Product image (optional)</label>
@@ -597,6 +654,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                 )}
                 <div className="managed-listing-copy">
                   <strong>{listing.product}</strong>
+                  {listing.productForm && (
+                    <small>Product form: {listing.productForm}</small>
+                  )}
                   <span>{listing.quantity} {listing.unit} · {formatNaira(listing.price)} / {listing.unit}</span>
                   <small>{listing.location}, Lagos</small>
                 </div>

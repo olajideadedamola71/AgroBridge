@@ -1,22 +1,11 @@
 import { lagosAreas } from "./lagosAreas.js";
+import {
+  findProductDefinition,
+  productCategories,
+  unitsByCategory,
+} from "./productCatalog.js";
 
 export const demoListingsKey = "agroBridge.demoListings";
-
-export const productCategories = [
-  { value: "crops", label: "Crops" },
-  { value: "poultry", label: "Poultry" },
-  { value: "livestock", label: "Livestock" },
-  { value: "fishery", label: "Fishery" },
-  { value: "processed", label: "Processed agricultural products" },
-];
-
-export const unitsByCategory = {
-  crops: ["kg", "bag", "crate", "basket", "tonne", "tuber", "bunch"],
-  poultry: ["bird", "egg tray", "dozen", "crate", "kg"],
-  livestock: ["animal", "kg"],
-  fishery: ["kg", "fish", "basket", "box"],
-  processed: ["kg", "pack", "carton", "box", "crate"],
-};
 
 export const fulfillmentOptions = [
   { value: "pickup", label: "Pickup only" },
@@ -48,6 +37,18 @@ function isValidImageUrl(value) {
   );
 }
 
+function isValidProductForm(listing) {
+  if (listing.productForm === undefined || listing.productForm === "") {
+    return true;
+  }
+
+  if (typeof listing.productForm !== "string") return false;
+
+  const allowedForms =
+    findProductDefinition(listing.category, listing.product)?.forms || [];
+  return allowedForms.includes(listing.productForm);
+}
+
 export function isValidDemoListing(listing) {
   return (
     listing &&
@@ -58,6 +59,7 @@ export function isValidDemoListing(listing) {
     Number.isFinite(listing.quantity) &&
     listing.quantity > 0 &&
     (unitsByCategory[listing.category] || []).includes(listing.unit) &&
+    isValidProductForm(listing) &&
     Number.isFinite(listing.price) &&
     listing.price > 0 &&
     lagosAreas.includes(listing.location) &&
@@ -182,6 +184,106 @@ function createSeedListings() {
       createdAt,
     },
     {
+      id: "demo-listing-live-chicken",
+      farmerName: "Amodu Poultry Farm",
+      farmerEmail: "Amodupoultry@demo.agrobridge",
+      product: "Chicken",
+      productForm: "Live",
+      category: "poultry",
+      comparisonGroup: "live-chicken",
+      quantity: 25,
+      unit: "bird",
+      price: 20500,
+      location: "Ikorodu",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "both",
+      imageData: "",
+      imageName: "",
+      imageUrl: "/images/live-chicken.jpg",
+      createdAt,
+    },
+    {
+      id: "demo-listing-live-turkey",
+      farmerName: "Docman Poultry Farm",
+      farmerEmail: "Docmanpoultry@demo.agrobridge",
+      product: "Turkey",
+      productForm: "Live",
+      category: "poultry",
+      comparisonGroup: "live-turkey",
+      quantity: 10,
+      unit: "bird",
+      price: 35000,
+      location: "Ikorodu",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "both",
+      imageData: "",
+      imageName: "",
+      imageUrl: "/images/live-turkey.jpg",
+      createdAt,
+    },
+    {
+      id: "demo-listing-kolapo-turkey",
+      farmerName: "Kolapo Farms",
+      farmerEmail: "kolapo@demo.agrobridge",
+      product: "Turkey",
+      productForm: "Live",
+      category: "poultry",
+      comparisonGroup: "live-turkey",
+      quantity: 15,
+      unit: "bird",
+      price: 32000,
+      location: "Ikeja",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "both",
+      imageData: "",
+      imageName: "",
+      imageUrl: "/images/kolapo-turkey.jpg",
+      createdAt,
+    },
+    {
+      id: "demo-listing-adeolu-catfish",
+      farmerName: "Adeolu Farms",
+      farmerEmail: "adeolu@demo.agrobridge",
+      product: "Catfish",
+      productForm: "Fresh",
+      category: "fishery",
+      comparisonGroup: "catfish",
+      quantity: 40,
+      unit: "kg",
+      price: 4800,
+      location: "Epe",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "both",
+      imageData: "",
+      imageName: "",
+      imageUrl: "/images/adeolu-farm.jpg",
+      createdAt,
+    },
+    {
+      id: "demo-listing-ayoade-catfish",
+      farmerName: "Ayoade Farms",
+      farmerEmail: "ayoade@demo.agrobridge",
+      product: "Catfish",
+      productForm: "Fresh",
+      category: "fishery",
+      comparisonGroup: "catfish",
+      quantity: 25,
+      unit: "kg",
+      price: 5200,
+      location: "Ikorodu",
+      availability: "now",
+      availabilityDate: "",
+      fulfillment: "both",
+      imageData: "",
+      imageName: "",
+      imageUrl: "/images/ayoade-farms.jpg",
+      createdAt,
+    },
+    {
       id: "demo-listing-cassava",
       farmerName: "Ayo's Family Farm",
       farmerEmail: "ayofarm@demo.agrobridge",
@@ -261,12 +363,13 @@ export function readDemoListings() {
       };
     }
 
-    const legacySeedIds = new Set([
+    const knownSeedIds = new Set([
       "demo-listing-tomatoes",
       "demo-listing-pepper",
       "demo-listing-eggs",
+      ...createSeedListings().map((listing) => listing.id),
     ]);
-    if (listings.some((listing) => legacySeedIds.has(listing.id))) {
+    if (listings.some((listing) => knownSeedIds.has(listing.id))) {
       const savedIds = new Set(listings.map((listing) => listing.id));
       const additionalSeedListings = createSeedListings().filter(
         (listing) => !savedIds.has(listing.id),

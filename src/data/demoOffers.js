@@ -1,4 +1,4 @@
-import { productCategories, unitsByCategory } from "./listingData.js";
+import { productCategories, unitsByCategory } from "./productCatalog.js";
 import { readDemoDemands } from "./demoDemands.js";
 
 export const demoOffersKey = "agroBridge.demoOffers";

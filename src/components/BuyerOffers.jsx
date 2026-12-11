@@ -8,7 +8,7 @@ import {
   readDemoOffers,
   updateDemoOfferStatus,
 } from "../data/demoOffers.js";
-import { productCategories } from "../data/listingData.js";
+import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./BuyerOffers.css";
 

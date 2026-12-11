@@ -2,10 +2,9 @@ import { lagosAreas } from "./lagosAreas.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
-  productCategories,
   readDemoListings,
-  unitsByCategory,
 } from "./listingData.js";
+import { productCategories, unitsByCategory } from "./productCatalog.js";
 
 export const demoOrdersKey = "agroBridge.demoOrders";
 

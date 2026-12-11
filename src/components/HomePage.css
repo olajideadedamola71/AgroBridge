@@ -11,16 +11,55 @@
   grid-template-columns: minmax(0, 0.94fr) minmax(320px, 1.06fr);
   align-items: center;
   gap: clamp(32px, 6vw, 76px);
-  animation: home-hero-fade-in 700ms ease-out both;
 }
 
-@keyframes home-hero-fade-in {
+.home-hero .home-eyebrow,
+.home-hero h1,
+.home-hero-copy > p,
+.home-hero-actions .home-button,
+.home-trust-note,
+.home-hero-image,
+.hero-image-caption {
+  animation: home-hero-fade-in-up 850ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.home-hero h1 {
+  animation-delay: 100ms;
+}
+
+.home-hero-copy > p {
+  animation-delay: 250ms;
+}
+
+.home-hero-actions .home-button-primary {
+  animation-delay: 400ms;
+}
+
+.home-hero-actions .home-button-secondary {
+  animation-delay: 520ms;
+}
+
+.home-trust-note {
+  animation-delay: 640ms;
+}
+
+.home-hero-image {
+  animation-delay: 180ms;
+}
+
+.hero-image-caption {
+  animation-delay: 500ms;
+}
+
+@keyframes home-hero-fade-in-up {
   from {
     opacity: 0;
+    transform: translateY(14px);
   }
 
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -706,7 +745,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero {
+  .home-hero .home-eyebrow,
+  .home-hero h1,
+  .home-hero-copy > p,
+  .home-hero-actions .home-button,
+  .home-trust-note,
+  .home-hero-image,
+  .hero-image-caption {
     animation: none;
   }
 

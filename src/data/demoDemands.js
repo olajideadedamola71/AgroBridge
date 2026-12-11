@@ -1,5 +1,5 @@
 import { lagosAreas } from "./lagosAreas.js";
-import { productCategories, unitsByCategory } from "./listingData.js";
+import { productCategories, unitsByCategory } from "./productCatalog.js";
 
 export const demoDemandsKey = "agroBridge.demoDemands";
 

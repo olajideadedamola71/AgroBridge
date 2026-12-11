@@ -95,6 +95,7 @@ function App() {
   const [profile, setProfile] = useState(savedDemo.profile);
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [error, setError] = useState(savedDemo.error);
+  const [marketplaceCategory, setMarketplaceCategory] = useState("");
   const [activeView, setActiveView] = useState(() => {
     const view = window.location.hash.slice(1);
     return view || "home";
@@ -132,7 +133,11 @@ function App() {
     return () => window.removeEventListener("hashchange", syncViewFromHash);
   }, []);
 
-  function navigate(view) {
+  function navigate(view, category = "") {
+    if (view === "marketplace") {
+      setMarketplaceCategory(category);
+    }
+
     setActiveView(view);
     window.location.hash = view === "home" ? "" : view;
   }
@@ -302,7 +307,7 @@ function App() {
       <div className={`content ${activeView === "home" ? "content-home" : ""}`}>
         {activeView === "home" ? (
           <HomePage
-            onExplore={() => navigate("marketplace")}
+            onExplore={(category) => navigate("marketplace", category)}
             onJoin={() => navigate("profile")}
           />
         ) : (
@@ -325,6 +330,7 @@ function App() {
             <BuyerMarketplace
               buyerEmail={profile?.email || "guest@demo.agrobridge"}
               buyerName={profile?.name || "Demo buyer"}
+              initialCategory={marketplaceCategory}
               onBack={() => navigate(profile ? "profile" : "home")}
               onOrders={() =>
                 profile ? navigate("buyerOrders") : navigate("profile")
@@ -682,33 +688,44 @@ function App() {
               comparison and stronger supply relationships.
             </p>
           </div>
-          <nav className="site-footer-links" aria-label="Footer navigation">
-            <a href="#marketplace" onClick={(event) => {
-              event.preventDefault();
-              navigate("marketplace");
-            }}>
-              Marketplace
-            </a>
-            <a href={`#${demandBoardDestination}`} onClick={(event) => {
-              event.preventDefault();
-              navigate(demandBoardDestination);
-            }}>
-              Demand Board
-            </a>
-            <a href="#profile" onClick={(event) => {
-              event.preventDefault();
-              navigate("profile");
-            }}>
-              Dashboard
-            </a>
+          <nav className="site-footer-links" aria-label="Quick links">
+            <h2 className="site-footer-links-heading">Quick Links</h2>
+            <div className="site-footer-links-list">
+              <a href="#marketplace" onClick={(event) => {
+                event.preventDefault();
+                navigate("marketplace");
+              }}>
+                Marketplace
+              </a>
+              <a href={`#${demandBoardDestination}`} onClick={(event) => {
+                event.preventDefault();
+                navigate(demandBoardDestination);
+              }}>
+                Demand Board
+              </a>
+              <a href="#profile" onClick={(event) => {
+                event.preventDefault();
+                navigate("profile");
+              }}>
+                Dashboard
+              </a>
+              <a href="#home" onClick={(event) => {
+                event.preventDefault();
+                navigate("home");
+              }}>
+                About AgroBridge
+              </a>
+            </div>
           </nav>
         </div>
         <div className="site-footer-bottom">
           <span>Made for Lagos, Nigeria.</span>
-          <span>
+          <span className="site-footer-demo-note">
             Demo experience. Listings and activity are stored in this browser only.
           </span>
-          <span>© 2026 AgroBridge. All rights reserved.</span>
+          <span className="site-footer-copyright">
+            © 2026 AgroBridge. All rights reserved.
+          </span>
         </div>
       </footer>
       <AgroBridgeAssistant userRole={profile?.role || ""} />

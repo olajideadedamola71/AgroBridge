@@ -4,9 +4,9 @@ import { demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
-  productCategories,
   readDemoListings,
 } from "../data/listingData.js";
+import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./BuyerMarketplace.css";
 
@@ -54,7 +54,13 @@ function getAvailabilityLabel(listing) {
   })}`;
 }
 
-function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
+function BuyerMarketplace({
+  buyerEmail,
+  buyerName,
+  initialCategory = "",
+  onBack,
+  onOrders,
+}) {
   const [savedData] = useState(readDemoListings);
   const [listings, setListings] = useState(savedData.listings);
   const [savedOrderData] = useState(readDemoOrders);
@@ -66,14 +72,14 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
   const [detailListingId, setDetailListingId] = useState("");
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState(() => ({
     search: "",
-    category: "",
+    category: initialCategory,
     location: "",
     minPrice: "",
     maxPrice: "",
     sort: "recommended",
-  });
+  }));
   const [requestingListingId, setRequestingListingId] = useState("");
   const [requestQuantity, setRequestQuantity] = useState("");
   const [requestError, setRequestError] = useState("");
@@ -669,6 +675,11 @@ function BuyerMarketplace({ buyerEmail, buyerName, onBack, onOrders }) {
                       </span>
                     </div>
                     <h3>{listing.product}</h3>
+                    {listing.productForm && (
+                      <p className="marketplace-product-form">
+                        Product form: {listing.productForm}
+                      </p>
+                    )}
                     <p className="marketplace-farmer">
                       <span className="seller-avatar" aria-hidden="true">
                         {listing.farmerName.slice(0, 1)}

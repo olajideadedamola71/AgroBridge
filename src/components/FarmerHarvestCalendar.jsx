@@ -5,10 +5,7 @@ import {
   readDemoHarvests,
   saveDemoHarvest,
 } from "../data/demoHarvests.js";
-import {
-  productCategories,
-  unitsByCategory,
-} from "../data/listingData.js";
+import { productCategories, unitsByCategory } from "../data/productCatalog.js";
 import "./FarmerHarvestCalendar.css";
 
 function todayAsDateInput() {

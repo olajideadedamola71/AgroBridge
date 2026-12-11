@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import { demoHarvestsKey, readDemoHarvests } from "../data/demoHarvests.js";
-import { productCategories } from "../data/listingData.js";
+import { productCategories } from "../data/productCatalog.js";
 import "./BuyerHarvests.css";
 
 function todayAsDateInput() {

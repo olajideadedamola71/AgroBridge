@@ -1,9 +1,10 @@
 import "./HomePage.css";
+import { productCategories } from "../data/productCatalog.js";
 
 const featuredProducts = [
   {
     name: "Fresh tomatoes",
-    category: "Vegetables",
+    category: "crops",
     price: "From ₦22,000",
     unit: "per basket",
     image:
@@ -11,7 +12,7 @@ const featuredProducts = [
   },
   {
     name: "Sweet yellow corn",
-    category: "Grains & staples",
+    category: "crops",
     price: "From ₦1,200",
     unit: "per kg",
     image:
@@ -19,7 +20,7 @@ const featuredProducts = [
   },
   {
     name: "Ripe plantain",
-    category: "Fruits",
+    category: "crops",
     price: "From ₦8,500",
     unit: "per bunch",
     image:
@@ -60,8 +61,6 @@ const steps = [
   ["03", "Connect with confidence", "Send a request and follow its status in your Dashboard."],
 ];
 
-const popularCategories = ["Vegetables", "Grains & staples", "Fruits", "Poultry"];
-
 function HomePage({ onExplore, onJoin }) {
   return (
     <div className="home-page">
@@ -74,7 +73,7 @@ function HomePage({ onExplore, onJoin }) {
             fresh produce, compare prices, and build better supply relationships.
           </p>
           <div className="home-hero-actions">
-            <button className="home-button home-button-primary" onClick={onExplore} type="button">
+            <button className="home-button home-button-primary" onClick={() => onExplore()} type="button">
               Explore marketplace <span aria-hidden="true">→</span>
             </button>
             <button className="home-button home-button-secondary" onClick={onJoin} type="button">
@@ -101,16 +100,25 @@ function HomePage({ onExplore, onJoin }) {
             <span className="home-section-kicker">FRESH FROM THE MARKET</span>
             <h2>Explore what’s in season</h2>
           </div>
-          <button className="home-link-button" onClick={onExplore} type="button">
+          <button className="home-link-button" onClick={() => onExplore()} type="button">
             Browse all produce <span aria-hidden="true">→</span>
           </button>
         </div>
         <div className="home-product-grid">
           {featuredProducts.map((product) => (
-            <button className="home-product-card" key={product.name} onClick={onExplore} type="button">
+            <button
+              className="home-product-card"
+              key={product.name}
+              onClick={() => onExplore(product.category)}
+              type="button"
+            >
               <span className="home-product-image" style={{ backgroundImage: `url("${product.image}")` }} />
               <span className="home-product-info">
-                <small>{product.category}</small>
+                <small>
+                  {productCategories.find(
+                    (category) => category.value === product.category,
+                  ).label}
+                </small>
                 <strong>{product.name}</strong>
                 <span><b>{product.price}</b> {product.unit}</span>
               </span>
@@ -121,9 +129,13 @@ function HomePage({ onExplore, onJoin }) {
         <div className="home-popular-categories">
           <strong>Popular categories</strong>
           <div>
-            {popularCategories.map((category) => (
-              <button key={category} onClick={onExplore} type="button">
-                {category}<span aria-hidden="true">↗</span>
+            {productCategories.map((category) => (
+              <button
+                key={category.value}
+                onClick={() => onExplore(category.value)}
+                type="button"
+              >
+                {category.label}<span aria-hidden="true">↗</span>
               </button>
             ))}
           </div>

@@ -4,10 +4,7 @@ import {
   demoDemandsKey,
   readDemoDemands,
 } from "../data/demoDemands.js";
-import {
-  productCategories,
-  unitsByCategory,
-} from "../data/listingData.js";
+import { productCategories, unitsByCategory } from "../data/productCatalog.js";
 import "./BuyerDemandForm.css";
 
 function createEmptyForm() {
