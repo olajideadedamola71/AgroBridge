@@ -637,6 +637,36 @@ function BuyerMarketplace({
                 ))}
               </select>
             </label>
+            <label className="marketplace-advanced-filter">
+              <span>Min price (₦)</span>
+              <input
+                min="0"
+                name="minPrice"
+                onChange={updateFilter}
+                placeholder="Any"
+                type="number"
+                value={filters.minPrice}
+              />
+            </label>
+            <label className="marketplace-advanced-filter">
+              <span>Max price (₦)</span>
+              <input
+                min="0"
+                name="maxPrice"
+                onChange={updateFilter}
+                placeholder="Any"
+                type="number"
+                value={filters.maxPrice}
+              />
+            </label>
+            <label className="marketplace-advanced-filter">
+              <span>Sort by</span>
+              <select name="sort" onChange={updateFilter} value={filters.sort}>
+                <option value="recommended">Recommended</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+              </select>
+            </label>
           </div>
 
           {activeSection === "saved" && (
@@ -695,39 +725,6 @@ function BuyerMarketplace({
               <p>Prices are shown per selling unit. Check each listing for harvest and quality details.</p>
             </section>
           )}
-
-          <div className="marketplace-advanced-filters">
-            <label>
-              <span>Min price (₦)</span>
-              <input
-                min="0"
-                name="minPrice"
-                onChange={updateFilter}
-                placeholder="Any"
-                type="number"
-                value={filters.minPrice}
-              />
-            </label>
-            <label>
-              <span>Max price (₦)</span>
-              <input
-                min="0"
-                name="maxPrice"
-                onChange={updateFilter}
-                placeholder="Any"
-                type="number"
-                value={filters.maxPrice}
-              />
-            </label>
-            <label>
-              <span>Sort by</span>
-              <select name="sort" onChange={updateFilter} value={filters.sort}>
-                <option value="recommended">Recommended</option>
-                <option value="price-low">Price: low to high</option>
-                <option value="price-high">Price: high to low</option>
-              </select>
-            </label>
-          </div>
 
           {cartOpen && (
             <section className="demo-cart" aria-label="Shopping cart">

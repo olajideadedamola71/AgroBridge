@@ -1,8 +1,8 @@
 .assistant-widget {
   position: fixed;
   z-index: 1000;
-  right: max(22px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
+  right: 24px;
+  bottom: 80px;
   display: flex;
   align-items: flex-end;
   flex-direction: column;
@@ -475,10 +475,11 @@
 
 @media (max-width: 560px) {
   .assistant-widget {
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    bottom: max(12px, env(safe-area-inset-bottom));
-    align-items: stretch;
+    left: auto;
+    right: 16px;
+    bottom: 72px;
+    width: min(390px, calc(100vw - 32px));
+    align-items: flex-end;
     gap: 9px;
   }
 
