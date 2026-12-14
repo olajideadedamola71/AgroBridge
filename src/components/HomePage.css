@@ -629,7 +629,7 @@
   .home-hero {
     grid-template-columns: 1fr;
     gap: 25px;
-    padding: 45px 0 36px;
+    padding: clamp(1.5rem, 6vw, 2rem) 0 36px;
   }
 
   .home-hero h1 {
@@ -752,6 +752,16 @@
 
   .home-link-button {
     padding-top: 8px;
+  }
+}
+
+@media (min-width: 861px) {
+  .home-hero {
+    padding-top: clamp(1.5rem, 3vw, 2rem);
+  }
+
+  .home-hero-copy {
+    align-self: start;
   }
 }
 

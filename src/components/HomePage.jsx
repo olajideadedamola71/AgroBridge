@@ -39,7 +39,7 @@ const steps = [
 
 function HomePage({ onExplore, onJoin }) {
   const [listingData, setListingData] = useState(readDemoListings);
-  const featuredProducts = listingData.listings
+  const uniqueListings = listingData.listings
     .filter((listing) => listing.quantity > 0)
     .reduce((featured, listing) => {
       const group = listing.comparisonGroup || listing.product.toLowerCase();
@@ -55,8 +55,30 @@ function HomePage({ onExplore, onJoin }) {
       }
 
       return featured;
-    }, [])
-    .slice(0, 3);
+    }, []);
+  const preferredProducts = [
+    uniqueListings.find(
+      (listing) =>
+        listing.category === "poultry" &&
+        listing.product.toLowerCase().includes("turkey"),
+    ) || uniqueListings.find((listing) => listing.category === "poultry"),
+    uniqueListings.find(
+      (listing) =>
+        listing.category === "crops" &&
+        listing.product.toLowerCase().includes("tomato"),
+    ),
+    uniqueListings.find(
+      (listing) =>
+        listing.category === "crops" &&
+        listing.product.toLowerCase().includes("cassava"),
+    ),
+  ].filter(Boolean);
+  const featuredProducts = [
+    ...preferredProducts,
+    ...uniqueListings.filter(
+      (listing) => !preferredProducts.includes(listing),
+    ),
+  ].slice(0, 3);
 
   useEffect(() => {
     function refreshListings(event) {
@@ -138,6 +160,7 @@ function HomePage({ onExplore, onJoin }) {
                     ).label}
                   </small>
                   <strong>{product.product}</strong>
+                  <span>By {product.farmerName}</span>
                   <span><b>{formatNaira(product.price)}</b> per {product.unit}</span>
                 </span>
                 <span className="product-arrow" aria-hidden="true">↗</span>

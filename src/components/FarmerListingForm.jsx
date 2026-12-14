@@ -93,6 +93,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
   const units = unitsByCategory[form.category] || [];
   const categoryProducts = productsByCategory[form.category] || [];
   const productDefinition = findProductDefinition(form.category, form.product);
+  const isPoultry = form.category === "poultry";
   const farmerListings = listings.filter(
     (listing) => listing.farmerEmail === farmerEmail,
   );
@@ -120,6 +121,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           category: value,
           productForm: "",
           unit: "",
+          harvestDate: value === "poultry" ? "" : currentForm.harvestDate,
         };
       }
 
@@ -213,7 +215,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       quantity,
       unit: form.unit,
       price,
-      harvestDate: form.harvestDate,
+      harvestDate: isPoultry ? "" : form.harvestDate,
       grade: form.grade,
       location: form.location,
       availability: form.availability,
@@ -575,19 +577,21 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               )}
             </div>
 
-            <div className="listing-row">
-              <div className="listing-field">
-                <label htmlFor="listing-harvest-date">Harvest date <em>Optional</em></label>
-                <input
-                  id="listing-harvest-date"
-                  max={todayAsDateInput()}
-                  name="harvestDate"
-                  onChange={updateField}
-                  type="date"
-                  value={form.harvestDate}
-                />
-              </div>
-              <div className="listing-field">
+            <div className={isPoultry ? "listing-field" : "listing-row"}>
+              {!isPoultry && (
+                <div className="listing-field">
+                  <label htmlFor="listing-harvest-date">Harvest date <em>Optional</em></label>
+                  <input
+                    id="listing-harvest-date"
+                    max={todayAsDateInput()}
+                    name="harvestDate"
+                    onChange={updateField}
+                    type="date"
+                    value={form.harvestDate}
+                  />
+                </div>
+              )}
+              <div className={isPoultry ? undefined : "listing-field"}>
                 <label htmlFor="listing-grade">Product grade <em>Optional</em></label>
                 <select
                   id="listing-grade"
@@ -595,7 +599,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                   onChange={updateField}
                   value={form.grade}
                 >
-                  <option value="">Not specified</option>
+                  <option value="">Select a grade (optional)</option>
                   {productGrades.map((grade) => (
                     <option key={grade} value={grade}>{grade}</option>
                   ))}

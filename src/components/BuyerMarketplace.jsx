@@ -39,6 +39,13 @@ function getComparisonGroup(listing) {
   return listing.comparisonGroup || listing.product.toLowerCase();
 }
 
+function shouldHideHarvestInformation(listing) {
+  return (
+    listing.category?.toLowerCase() === "poultry" ||
+    /\b(chicken|turkey|eggs?|catfish)\b/i.test(listing.product)
+  );
+}
+
 function getHarvestInformation(listing) {
   const harvestDate = listing.harvestDate || listing.createdAt?.slice(0, 10) || "";
   if (!harvestDate) {
@@ -862,15 +869,27 @@ function BuyerMarketplace({
                 const bestPrice = Math.min(
                   ...sameProductListings.map((item) => item.price),
                 );
-                const harvestInformation = getHarvestInformation(listing);
+                const harvestInformation =
+                  shouldHideHarvestInformation(listing)
+                    ? null
+                    : getHarvestInformation(listing);
+                const listingImage =
+                  listing.imageData ||
+                  listing.imageUrl ||
+                  (listing.category === "poultry" &&
+                  listing.farmerName.trim().toLowerCase() === "richard farms" &&
+                  listing.product.toLowerCase().includes("chicken") &&
+                  listing.productForm === "Live"
+                    ? "/images/richard-chicken.jpg"
+                    : "");
                 const isSaved = savedProductIds.includes(listing.id);
 
                 return (
                   <article className="marketplace-listing" key={listing.id}>
-                    {(listing.imageData || listing.imageUrl) && (
+                    {listingImage && (
                       <img
                         className="marketplace-listing-image"
-                        src={listing.imageData || listing.imageUrl}
+                        src={listingImage}
                         alt={listing.product}
                       />
                     )}
@@ -907,10 +926,12 @@ function BuyerMarketplace({
                         <dt>Location</dt>
                         <dd>{listing.location}, Lagos</dd>
                       </div>
-                      <div>
-                        <dt>Freshness</dt>
-                        <dd>{harvestInformation.freshnessLabel}</dd>
-                      </div>
+                      {harvestInformation && (
+                        <div>
+                          <dt>Freshness</dt>
+                          <dd>{harvestInformation.freshnessLabel}</dd>
+                        </div>
+                      )}
                     </dl>
                     <div className="marketplace-listing-footer">
                       <span>{fulfillment.label}</span>
@@ -968,9 +989,15 @@ function BuyerMarketplace({
                         </p>
                         <dl className="listing-quality-details">
                           <div><dt>Available quantity</dt><dd>{listing.quantity} {listing.unit}</dd></div>
-                          <div><dt>Harvest date</dt><dd>{harvestInformation.dateLabel}</dd></div>
-                          <div><dt>Freshness</dt><dd>{harvestInformation.freshnessLabel}</dd></div>
-                          <div><dt>Product grade</dt><dd>{listing.grade || "Not specified"}</dd></div>
+                          {harvestInformation && (
+                            <>
+                              <div><dt>Harvest date</dt><dd>{harvestInformation.dateLabel}</dd></div>
+                              <div><dt>Freshness</dt><dd>{harvestInformation.freshnessLabel}</dd></div>
+                            </>
+                          )}
+                          {listing.grade && (
+                            <div><dt>Product grade</dt><dd>{listing.grade}</dd></div>
+                          )}
                           <div><dt>Farmer location</dt><dd>{listing.location}, Lagos</dd></div>
                         </dl>
                       </div>
