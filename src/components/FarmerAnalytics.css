@@ -193,12 +193,12 @@
   transition: width 180ms ease;
 }
 
-.analytics-bar-pending {
+.analytics-bar-requested {
   background: #d3b261;
 }
 
-.analytics-bar-preparing {
-  background: #7d9d65;
+.analytics-bar-accepted {
+  background: #4a80a8;
 }
 
 .analytics-bar-ready {
@@ -206,11 +206,7 @@
 }
 
 .analytics-bar-completed {
-  background: #368056;
-}
-
-.analytics-bar-rejected {
-  background: #c97763;
+  background: #8b948c;
 }
 
 .analytics-bar-row strong {

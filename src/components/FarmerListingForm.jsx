@@ -12,7 +12,7 @@ import {
   productsByCategory,
   unitsByCategory,
 } from "../data/productCatalog.js";
-import { readDemoOrders } from "../data/demoOrders.js";
+import { orderStatuses, readDemoOrders } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerListingForm.css";
 
@@ -97,16 +97,20 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
   const farmerListings = listings.filter(
     (listing) => listing.farmerEmail === farmerEmail,
   );
-  const pendingOrderCount = savedOrderData.orders.filter(
-    (order) => order.farmerEmail === farmerEmail && order.status === "pending",
+  const requestedStatus = orderStatuses[0].value;
+  const acceptedStatuses = orderStatuses
+    .slice(1)
+    .map((status) => status.value);
+  const requestedOrderCount = savedOrderData.orders.filter(
+    (order) =>
+      order.farmerEmail === farmerEmail &&
+      order.status === requestedStatus,
   ).length;
   const acceptedOrderValue = savedOrderData.orders
     .filter(
       (order) =>
         order.farmerEmail === farmerEmail &&
-        ["accepted", "confirmed", "preparing", "ready", "completed"].includes(
-          order.status,
-        ),
+        acceptedStatuses.includes(order.status),
     )
     .reduce((total, order) => total + order.estimatedTotal, 0);
 
@@ -672,8 +676,8 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         <div className="farmer-dashboard-stats">
           <div><strong>{farmerListings.length}</strong><span>Active listings</span></div>
           <div><strong>{farmerListings.filter((listing) => listing.quantity > 0).length}</strong><span>In stock</span></div>
-          <div><strong>{pendingOrderCount}</strong><span>Pending requests</span></div>
-          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Confirmed demo value</span></div>
+          <div><strong>{requestedOrderCount}</strong><span>New requests</span></div>
+          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Accepted demo value</span></div>
         </div>
         {managementMessage && (
           <p className="listing-management-message" role="status">{managementMessage}</p>

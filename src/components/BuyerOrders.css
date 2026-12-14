@@ -93,24 +93,14 @@
   white-space: nowrap;
 }
 
-.buyer-order-status.status-pending {
+.buyer-order-status.status-requested {
   background: #f7f1df;
   color: #907536;
 }
 
 .buyer-order-status.status-accepted {
-  background: #eaf3e9;
-  color: #46734c;
-}
-
-.buyer-order-status.status-confirmed {
-  background: #eaf3e9;
-  color: #46734c;
-}
-
-.buyer-order-status.status-preparing {
-  background: #eef4e6;
-  color: #647d43;
+  background: #e8f1f8;
+  color: #35678d;
 }
 
 .buyer-order-status.status-ready {
@@ -119,13 +109,8 @@
 }
 
 .buyer-order-status.status-completed {
-  background: #e2f0e5;
-  color: #326d41;
-}
-
-.buyer-order-status.status-rejected {
-  background: #f8ece8;
-  color: #a45e50;
+  background: #eef0ef;
+  color: #6b756d;
 }
 
 .buyer-order-product {
@@ -136,68 +121,6 @@
   justify-content: space-between;
   gap: 8px;
   border-top: 1px solid #f0f2ef;
-}
-
-.order-tracking-steps {
-  margin: 14px 0 3px;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  list-style: none;
-}
-
-.order-tracking-steps li {
-  min-width: 0;
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  color: #a0aaa1;
-  text-align: center;
-}
-
-.order-tracking-steps li:not(:last-child)::after {
-  height: 2px;
-  position: absolute;
-  top: 9px;
-  left: calc(50% + 10px);
-  right: calc(-50% + 10px);
-  content: "";
-  background: #e8ede7;
-}
-
-.order-tracking-steps li.is-complete:not(:last-child)::after {
-  background: #8eaf91;
-}
-
-.order-tracking-steps li > span {
-  width: 19px;
-  height: 19px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  border: 1px solid #e1e7e0;
-  border-radius: 50%;
-  background: #fff;
-  font-size: 8px;
-  font-weight: 700;
-}
-
-.order-tracking-steps li.is-complete > span {
-  border-color: #65936b;
-  background: #65936b;
-  color: #fff;
-}
-
-.order-tracking-steps li > small {
-  max-width: 66px;
-  font-size: 7px;
-  line-height: 1.25;
-}
-
-.order-tracking-steps li.is-complete > small {
-  color: #4f7253;
-  font-weight: 650;
 }
 
 .buyer-order-product strong {
@@ -289,13 +212,6 @@
   text-align: center;
 }
 
-@media (max-width: 420px) {
-  .order-tracking-steps li > small {
-    max-width: 52px;
-    font-size: 8px;
-  }
-}
-
 @media (max-width: 680px) {
   .buyer-order-details dt,
   .buyer-order-footer,
@@ -303,8 +219,7 @@
     font-size: 10px;
   }
 
-  .buyer-order-details dd,
-  .order-tracking-steps li > small {
+  .buyer-order-details dd {
     font-size: 9px;
   }
 }

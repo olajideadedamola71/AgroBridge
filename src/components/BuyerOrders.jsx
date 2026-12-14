@@ -1,22 +1,14 @@
 import { useEffect, useState } from "react";
 import {
-  demoOrderProgress,
+  demoOrdersKey,
   markBuyerResponsesRead,
+  orderStatuses,
   readDemoOrders,
 } from "../data/demoOrders.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import OrderStatusTimeline from "./OrderStatusTimeline.jsx";
 import "./BuyerOrders.css";
-
-const statusLabels = {
-  pending: "Pending",
-  accepted: "Confirmed",
-  confirmed: "Confirmed",
-  preparing: "Preparing",
-  ready: "Ready for Pickup",
-  completed: "Completed",
-  rejected: "Rejected",
-};
 
 function formatDate(value) {
   const date = new Date(value);
@@ -37,7 +29,7 @@ function BuyerOrders({ buyerEmail, onBack }) {
     (order) => order.buyerEmail === buyerEmail,
   );
   const unreadCount = buyerOrders.filter(
-    (order) => order.status !== "pending" && !order.buyerReadAt,
+    (order) => order.status !== "requested" && !order.buyerReadAt,
   ).length;
 
   useEffect(() => {
@@ -54,7 +46,7 @@ function BuyerOrders({ buyerEmail, onBack }) {
 
   useEffect(() => {
     function refreshResponses(event) {
-      if (event.key !== "agroBridge.demoOrders" && event.key !== null) return;
+      if (event.key !== demoOrdersKey && event.key !== null) return;
 
       const result = markBuyerResponsesRead(buyerEmail);
       if (result.error) {
@@ -97,10 +89,8 @@ function BuyerOrders({ buyerEmail, onBack }) {
             const fulfillment = fulfillmentOptions.find(
               (option) => option.value === order.fulfillment,
             );
-            const trackingStatus =
-              order.status === "accepted" ? "confirmed" : order.status;
-            const trackingIndex = demoOrderProgress.findIndex(
-              (item) => item.value === trackingStatus,
+            const currentStatus = orderStatuses.find(
+              (item) => item.value === order.status,
             );
 
             return (
@@ -111,26 +101,11 @@ function BuyerOrders({ buyerEmail, onBack }) {
                     <h3>{order.farmerName}</h3>
                   </div>
                   <span className={`buyer-order-status status-${order.status}`}>
-                    {statusLabels[order.status]}
+                    {currentStatus.label}
                   </span>
                 </div>
 
-                {order.status !== "rejected" && (
-                  <ol
-                    className="order-tracking-steps"
-                    aria-label={`Order progress: ${statusLabels[trackingStatus]}`}
-                  >
-                    {demoOrderProgress.map((step, index) => (
-                      <li
-                        className={index <= trackingIndex ? "is-complete" : ""}
-                        key={step.value}
-                      >
-                        <span aria-hidden="true">{index < trackingIndex ? "✓" : index + 1}</span>
-                        <small>{step.label}</small>
-                      </li>
-                    ))}
-                  </ol>
-                )}
+                <OrderStatusTimeline status={order.status} />
 
                 <div className="buyer-order-product">
                   <strong>{order.product}</strong>
@@ -169,7 +144,7 @@ function BuyerOrders({ buyerEmail, onBack }) {
       ) : (
         <div className="buyer-orders-empty">
           <span aria-hidden="true">⌕</span>
-          <h3>No order requests yet</h3>
+          <h3>No requests yet</h3>
           <p>Requests you send from the marketplace will appear here.</p>
         </div>
       )}

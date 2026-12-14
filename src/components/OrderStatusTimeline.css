@@ -1,0 +1,111 @@
+.order-status-timeline {
+  margin: 14px 0 3px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+}
+
+.order-status-timeline li {
+  min-width: 0;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: #a0aaa1;
+  text-align: center;
+}
+
+.order-status-timeline li:not(:last-child)::after {
+  height: 2px;
+  position: absolute;
+  top: 9px;
+  left: calc(50% + 10px);
+  right: calc(-50% + 10px);
+  content: "";
+  background: #e8ede7;
+}
+
+.order-status-timeline li.is-complete:not(:last-child)::after {
+  background: #8eaf91;
+}
+
+.order-status-timeline li > span {
+  width: 19px;
+  height: 19px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e1e7e0;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.order-status-timeline li.is-complete > span {
+  border-color: #65936b;
+  background: #65936b;
+  color: #fff;
+}
+
+.order-status-timeline li.is-current > span {
+  border-color: #4a80a8;
+  background: #e8f1f8;
+  color: #35678d;
+  box-shadow: 0 0 0 3px rgba(74, 128, 168, 0.12);
+}
+
+.order-status-timeline li > small {
+  max-width: 66px;
+  font-size: 8px;
+  line-height: 1.25;
+}
+
+.order-status-timeline li.is-complete > small {
+  color: #4f7253;
+  font-weight: 650;
+}
+
+.order-status-timeline li.is-current > small {
+  color: #35678d;
+  font-weight: 700;
+}
+
+.order-status-timeline li.is-future > small {
+  color: #a0aaa1;
+}
+
+@media (max-width: 680px) {
+  .order-status-timeline {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .order-status-timeline li {
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .order-status-timeline li:not(:last-child)::after {
+    width: 2px;
+    height: auto;
+    top: 25px;
+    right: auto;
+    bottom: -16px;
+    left: 9px;
+  }
+
+  .order-status-timeline li > span {
+    position: relative;
+    flex: 0 0 19px;
+  }
+
+  .order-status-timeline li > small {
+    max-width: none;
+    font-size: 9px;
+  }
+}

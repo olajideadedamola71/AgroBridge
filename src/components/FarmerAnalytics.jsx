@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { demoOrderProgress, demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
+import { orderStatuses, demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
 import { demoListingsKey, readDemoListings } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerAnalytics.css";
@@ -40,17 +40,9 @@ function FarmerAnalytics({ farmerEmail, onBack }) {
     (total, order) => total + order.estimatedTotal,
     0,
   );
-  const chartStatuses = [
-    ...demoOrderProgress,
-    { value: "rejected", label: "Rejected" },
-  ];
-  const orderCounts = chartStatuses.map((status) => ({
+  const orderCounts = orderStatuses.map((status) => ({
     ...status,
-    count: farmerOrders.filter((order) =>
-      status.value === "confirmed"
-        ? order.status === "confirmed" || order.status === "accepted"
-        : order.status === status.value,
-    ).length,
+    count: farmerOrders.filter((order) => order.status === status.value).length,
   }));
   const largestCount = Math.max(1, ...orderCounts.map((status) => status.count));
 

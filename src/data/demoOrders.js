@@ -8,22 +8,23 @@ import { productCategories, unitsByCategory } from "./productCatalog.js";
 
 export const demoOrdersKey = "agroBridge.demoOrders";
 
-const orderStatuses = [
-  "pending",
-  "accepted",
-  "confirmed",
-  "preparing",
-  "ready",
-  "completed",
-  "rejected",
-];
-export const demoOrderProgress = [
-  { value: "pending", label: "Pending" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "preparing", label: "Preparing" },
-  { value: "ready", label: "Ready for Pickup" },
+export const orderStatuses = [
+  { value: "requested", label: "Requested" },
+  { value: "accepted", label: "Accepted" },
+  { value: "ready", label: "Ready" },
   { value: "completed", label: "Completed" },
 ];
+
+const legacyOrderStatuses = {
+  pending: "requested",
+  confirmed: "accepted",
+  preparing: "ready",
+  rejected: "requested",
+};
+
+function normalizeOrderStatus(status) {
+  return legacyOrderStatuses[status] || status;
+}
 
 function isValidDemoOrder(order) {
   return (
@@ -45,7 +46,7 @@ function isValidDemoOrder(order) {
     order.estimatedTotal > 0 &&
     lagosAreas.includes(order.location) &&
     fulfillmentOptions.some((option) => option.value === order.fulfillment) &&
-    orderStatuses.includes(order.status) &&
+    orderStatuses.some((status) => status.value === order.status) &&
     typeof order.createdAt === "string" &&
     (order.respondedAt === undefined ||
       typeof order.respondedAt === "string") &&
@@ -58,12 +59,38 @@ export function readDemoOrders() {
     const savedOrders = window.localStorage.getItem(demoOrdersKey);
     if (!savedOrders) return { orders: [], error: "" };
 
-    const orders = JSON.parse(savedOrders);
-    if (!Array.isArray(orders) || !orders.every(isValidDemoOrder)) {
+    const savedOrdersList = JSON.parse(savedOrders);
+    if (!Array.isArray(savedOrdersList)) {
       return {
         orders: [],
         error: "Saved demo order requests could not be read. Clear the AgroBridge demo orders and try again.",
       };
+    }
+
+    const orders = savedOrdersList.map((order) =>
+      order && typeof order === "object"
+        ? { ...order, status: normalizeOrderStatus(order.status) }
+        : order,
+    );
+    if (!orders.every(isValidDemoOrder)) {
+      return {
+        orders: [],
+        error: "Saved demo order requests could not be read. Clear the AgroBridge demo orders and try again.",
+      };
+    }
+
+    const needsMigration = orders.some(
+      (order, index) => order.status !== savedOrdersList[index].status,
+    );
+    if (needsMigration) {
+      try {
+        window.localStorage.setItem(demoOrdersKey, JSON.stringify(orders));
+      } catch {
+        return {
+          orders: [],
+          error: "Saved order statuses could not be updated. Check browser storage and try again.",
+        };
+      }
     }
 
     return { orders, error: "" };
@@ -76,7 +103,7 @@ export function readDemoOrders() {
 }
 
 export function updateDemoOrderStatus(orderId, farmerEmail, status) {
-  if (!orderStatuses.includes(status) || status === "accepted" || status === "pending") {
+  if (!orderStatuses.some((item) => item.value === status)) {
     return { orders: null, error: "Choose a valid next order status." };
   }
 
@@ -87,20 +114,16 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
   if (!order || order.farmerEmail !== farmerEmail) {
     return { orders: null, error: "This order request could not be found." };
   }
-  const currentStatus = order.status === "accepted" ? "confirmed" : order.status;
-  const currentIndex = demoOrderProgress.findIndex(
-    (item) => item.value === currentStatus,
+  const currentIndex = orderStatuses.findIndex(
+    (item) => item.value === order.status,
   );
-  const nextStatus = status === "rejected" ? "" : demoOrderProgress[currentIndex + 1]?.value;
-  if (status === "rejected" && currentStatus !== "pending") {
-    return { orders: null, error: "Only pending requests can be rejected." };
-  }
-  if (status !== "rejected" && status !== nextStatus) {
+  const nextStatus = orderStatuses[currentIndex + 1]?.value;
+  if (status !== nextStatus) {
     return { orders: null, error: "Orders must move through each tracking stage in order." };
   }
 
   let previousListings = null;
-  if (status === "confirmed" && currentStatus === "pending") {
+  if (status === "accepted" && order.status === "requested") {
     const listingData = readDemoListings();
     if (listingData.error) return listingData;
 
@@ -116,7 +139,7 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
     if (listing.quantity < order.quantity) {
       return {
         orders: null,
-        error: `Only ${listing.quantity} ${listing.unit} remains. Reject this request and ask the buyer to send a new request for an available quantity.`,
+        error: `Only ${listing.quantity} ${listing.unit} remains, so this request cannot be accepted at its current quantity.`,
       };
     }
 
@@ -184,7 +207,7 @@ export function markBuyerResponsesRead(buyerEmail) {
   const updatedOrders = savedData.orders.map((order) => {
     if (
       order.buyerEmail === buyerEmail &&
-      order.status !== "pending" &&
+      order.status !== "requested" &&
       !order.buyerReadAt
     ) {
       hasUnreadResponses = true;

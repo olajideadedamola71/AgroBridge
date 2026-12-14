@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  demoOrderProgress,
+  orderStatuses,
   readDemoOrders,
   updateDemoOrderStatus,
 } from "../data/demoOrders.js";
@@ -8,29 +8,21 @@ import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerOrders.css";
 
-const statusLabels = {
-  pending: "Pending",
-  accepted: "Confirmed",
-  confirmed: "Confirmed",
-  preparing: "Preparing",
-  ready: "Ready for Pickup",
-  completed: "Completed",
-  rejected: "Rejected",
-};
-
 function FarmerOrders({ farmerEmail, onBack }) {
   const [savedData] = useState(readDemoOrders);
   const [orders, setOrders] = useState(savedData.orders);
   const [error, setError] = useState(savedData.error);
+  const [confirmation, setConfirmation] = useState("");
   const farmerOrders = orders.filter(
     (order) => order.farmerEmail === farmerEmail,
   );
-  const pendingCount = farmerOrders.filter(
-    (order) => order.status === "pending",
+  const requestedCount = farmerOrders.filter(
+    (order) => order.status === "requested",
   ).length;
 
   function respondToRequest(orderId, status) {
     setError("");
+    setConfirmation("");
     const result = updateDemoOrderStatus(orderId, farmerEmail, status);
     if (result.error) {
       setError(result.error);
@@ -38,6 +30,10 @@ function FarmerOrders({ farmerEmail, onBack }) {
     }
 
     setOrders(result.orders);
+    const updatedStatus = orderStatuses.find(
+      (item) => item.value === status,
+    );
+    setConfirmation(`Order marked as ${updatedStatus.label}.`);
   }
 
   return (
@@ -53,10 +49,15 @@ function FarmerOrders({ farmerEmail, onBack }) {
       </header>
 
       {error && <p className="orders-error" role="alert">{error}</p>}
+      {confirmation && (
+        <p className="orders-confirmation" role="status">
+          {confirmation}
+        </p>
+      )}
 
       {farmerOrders.length > 0 && (
         <p className="orders-count" aria-live="polite">
-          {pendingCount} pending {pendingCount === 1 ? "request" : "requests"}
+          {requestedCount} awaiting acceptance
         </p>
       )}
 
@@ -70,6 +71,13 @@ function FarmerOrders({ farmerEmail, onBack }) {
               "en-NG",
               { day: "numeric", month: "short", year: "numeric" },
             );
+            const currentStatus = orderStatuses.find(
+              (item) => item.value === order.status,
+            );
+            const statusIndex = orderStatuses.findIndex(
+              (item) => item.value === order.status,
+            );
+            const nextStatus = orderStatuses[statusIndex + 1];
 
             return (
               <article className="farmer-order-card" key={order.id}>
@@ -80,7 +88,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
                     <p className="buyer-email">{order.buyerEmail}</p>
                   </div>
                   <span className={`order-status-pill status-${order.status}`}>
-                    {statusLabels[order.status]}
+                    {currentStatus.label}
                   </span>
                 </div>
 
@@ -108,57 +116,23 @@ function FarmerOrders({ farmerEmail, onBack }) {
                   </div>
                 </dl>
 
-                {order.status === "pending" ? (
+                {nextStatus ? (
                   <div className="farmer-order-actions">
-                    <button
-                      className="reject-order-button"
-                      type="button"
-                      onClick={() => respondToRequest(order.id, "rejected")}
-                    >
-                      Reject
-                    </button>
                     <button
                       className="accept-order-button"
                       type="button"
-                      onClick={() => respondToRequest(order.id, "confirmed")}
+                      onClick={() =>
+                        respondToRequest(order.id, nextStatus.value)
+                      }
                     >
-                      Accept request
-                    </button>
-                  </div>
-                ) : order.status !== "rejected" &&
-                  order.status !== "completed" ? (
-                  <div className="farmer-order-actions">
-                    <span className="order-progress-hint">
-                      Update this order as it moves through fulfillment.
-                    </span>
-                    <button
-                      className="accept-order-button"
-                      type="button"
-                      onClick={() => {
-                        const currentStatus =
-                          order.status === "accepted"
-                            ? "confirmed"
-                            : order.status;
-                        const currentIndex = demoOrderProgress.findIndex(
-                          (item) => item.value === currentStatus,
-                        );
-                        const nextStatus =
-                          demoOrderProgress[currentIndex + 1]?.value;
-                        if (nextStatus) respondToRequest(order.id, nextStatus);
-                      }}
-                    >
-                      {order.status === "accepted" || order.status === "confirmed"
-                        ? "Mark preparing"
-                        : order.status === "preparing"
-                          ? "Ready for pickup"
-                          : "Mark completed"}
+                      {order.status === "requested"
+                        ? "Accept request"
+                        : `Mark as ${nextStatus.label.toLowerCase()}`}
                     </button>
                   </div>
                 ) : (
                   <p className={`order-response status-${order.status}`} role="status">
-                    {order.status === "rejected"
-                      ? "You rejected this request."
-                      : "This order is complete."}
+                    This order is complete.
                   </p>
                 )}
               </article>
@@ -168,13 +142,13 @@ function FarmerOrders({ farmerEmail, onBack }) {
       ) : (
         <div className="orders-empty">
           <span aria-hidden="true">↗</span>
-          <h3>No order requests yet</h3>
+          <h3>No requests yet</h3>
           <p>Buyer requests for your listings will appear here.</p>
         </div>
       )}
 
       <p className="orders-note">
-        Demo only. Accepting or rejecting a request does not process payment.
+        Demo only. Advancing an order does not process payment.
       </p>
     </div>
   );

@@ -20,8 +20,7 @@
 }
 
 .orders-back:focus-visible,
-.accept-order-button:focus-visible,
-.reject-order-button:focus-visible {
+.accept-order-button:focus-visible {
   outline: 3px solid rgba(46, 105, 73, 0.2);
   outline-offset: 3px;
 }
@@ -99,39 +98,25 @@
   white-space: nowrap;
 }
 
-.status-pending {
+.order-status-pill.status-requested {
   background: #f7f1df;
   color: #907536;
 }
 
-.status-accepted {
-  background: #eaf3e9;
-  color: #46734c;
+.order-status-pill.status-accepted {
+  background: #e8f1f8;
+  color: #35678d;
 }
 
-.status-confirmed {
-  background: #eaf3e9;
-  color: #46734c;
-}
-
-.status-preparing {
-  background: #eef4e6;
-  color: #647d43;
-}
-
-.status-ready {
+.order-status-pill.status-ready {
   background: #e8f4ef;
   color: #3c7960;
 }
 
-.status-completed {
-  background: #e2f0e5;
-  color: #326d41;
-}
-
-.status-rejected {
-  background: #f8ece8;
-  color: #a45e50;
+.order-status-pill.status-completed,
+.order-response.status-completed {
+  background: #eef0ef;
+  color: #6b756d;
 }
 
 .farmer-order-product {
@@ -189,14 +174,7 @@
   border-top: 1px solid #f0f2ef;
 }
 
-.order-progress-hint {
-  margin-right: auto;
-  color: #89938b;
-  font-size: 8px;
-}
-
-.accept-order-button,
-.reject-order-button {
+.accept-order-button {
   min-height: 35px;
   padding: 0 11px;
   border-radius: 7px;
@@ -212,17 +190,6 @@
 
 .accept-order-button:hover {
   background: var(--green-dark);
-}
-
-.reject-order-button {
-  border: 1px solid #e5eae4;
-  background: #fff;
-  color: #8b5f53;
-}
-
-.reject-order-button:hover {
-  border-color: #d7b6ac;
-  background: #fff9f7;
 }
 
 .order-response {
@@ -267,6 +234,16 @@
   line-height: 1.5;
 }
 
+.orders-confirmation {
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  background: #eaf3e9;
+  color: #46734c;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .orders-note {
   margin: 13px 0 0;
   color: #969f97;
@@ -277,7 +254,6 @@
 
 @media (max-width: 680px) {
   .farmer-order-details dt,
-  .order-progress-hint,
   .orders-note {
     font-size: 10px;
   }

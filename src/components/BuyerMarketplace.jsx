@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
-import { demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
+import {
+  demoOrdersKey,
+  orderStatuses,
+  readDemoOrders,
+} from "../data/demoOrders.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
@@ -12,6 +16,10 @@ import "./BuyerMarketplace.css";
 
 const demoCartKey = "agroBridge.demoCart";
 const demoSavedProductsKey = "agroBridge.demoSavedProducts";
+
+function getOrderStatusLabel(status) {
+  return orderStatuses.find((item) => item.value === status).label;
+}
 
 function readSavedProductIds() {
   try {
@@ -160,7 +168,7 @@ function BuyerMarketplace({
     (order) => order.buyerEmail === buyerEmail,
   );
   const unreadResponses = buyerOrders.filter(
-    (order) => order.status !== "pending" && !order.buyerReadAt,
+    (order) => order.status !== "requested" && !order.buyerReadAt,
   );
   const searchTerm = filters.search.trim().toLowerCase();
   const visibleListings = listings.filter((listing) => {
@@ -381,7 +389,7 @@ function BuyerMarketplace({
       estimatedTotal: quantity * listing.price,
       location: listing.location,
       fulfillment: listing.fulfillment,
-      status: "pending",
+      status: "requested",
       createdAt,
       checkoutId,
     }));
@@ -468,7 +476,6 @@ function BuyerMarketplace({
         (order) =>
           order.listingId === listing.id &&
           order.buyerEmail === buyerEmail &&
-          order.status !== "rejected" &&
           order.status !== "completed",
       );
       if (existingRequest) {
@@ -492,7 +499,7 @@ function BuyerMarketplace({
         estimatedTotal: quantity * listing.price,
         location: listing.location,
         fulfillment: listing.fulfillment,
-        status: "pending",
+        status: "requested",
         createdAt: new Date().toISOString(),
       };
       const updatedOrders = [order, ...currentData.orders];
@@ -580,7 +587,7 @@ function BuyerMarketplace({
                 <ul>
                   {unreadResponses.slice(0, 2).map((order) => (
                     <li key={order.id}>
-                      {order.product} request {order.status}
+                      {order.product} request {getOrderStatusLabel(order.status)}
                     </li>
                   ))}
                 </ul>
@@ -592,53 +599,59 @@ function BuyerMarketplace({
           )}
 
           <div className="marketplace-filters" aria-label="Filter listings">
-            <label className="marketplace-search">
-              <span className="visually-hidden">Search by product</span>
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" strokeWidth="1.5" />
-                <path d="m13.2 13.2 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-              <input
-                autoComplete="off"
-                name="search"
-                onChange={updateFilter}
-                placeholder="Search produce, seller, or location"
-                type="search"
-                value={filters.search}
-              />
+            <label className="marketplace-filter-field marketplace-search-field">
+              <span className="marketplace-filter-label">Search</span>
+              <span className="marketplace-search">
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                  <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="m13.2 13.2 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                <input
+                  autoComplete="off"
+                  name="search"
+                  onChange={updateFilter}
+                  placeholder="Search produce, seller, or location"
+                  type="search"
+                  value={filters.search}
+                />
+              </span>
             </label>
 
-            <label className="marketplace-filter">
-              <span className="visually-hidden">Filter by category</span>
-              <select
-                name="category"
-                onChange={updateFilter}
-                value={filters.category}
-              >
-                <option value="">All categories</option>
-                {productCategories.map((category) => (
-                  <option key={category.value} value={category.value}>
-                    {category.label}
-                  </option>
-                ))}
-              </select>
+            <label className="marketplace-filter-field">
+              <span className="marketplace-filter-label">Category</span>
+              <span className="marketplace-filter">
+                <select
+                  name="category"
+                  onChange={updateFilter}
+                  value={filters.category}
+                >
+                  <option value="">All categories</option>
+                  {productCategories.map((category) => (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </label>
 
-            <label className="marketplace-filter">
-              <span className="visually-hidden">Filter by Lagos location</span>
-              <select
-                name="location"
-                onChange={updateFilter}
-                value={filters.location}
-              >
-                <option value="">All Lagos locations</option>
-                {lagosAreas.map((area) => (
-                  <option key={area} value={area}>{area}</option>
-                ))}
-              </select>
+            <label className="marketplace-filter-field">
+              <span className="marketplace-filter-label">Location</span>
+              <span className="marketplace-filter">
+                <select
+                  name="location"
+                  onChange={updateFilter}
+                  value={filters.location}
+                >
+                  <option value="">All Lagos locations</option>
+                  {lagosAreas.map((area) => (
+                    <option key={area} value={area}>{area}</option>
+                  ))}
+                </select>
+              </span>
             </label>
             <label className="marketplace-advanced-filter">
-              <span>Min price (₦)</span>
+              <span className="marketplace-filter-label">Min price (₦)</span>
               <input
                 min="0"
                 name="minPrice"
@@ -649,7 +662,7 @@ function BuyerMarketplace({
               />
             </label>
             <label className="marketplace-advanced-filter">
-              <span>Max price (₦)</span>
+              <span className="marketplace-filter-label">Max price (₦)</span>
               <input
                 min="0"
                 name="maxPrice"
@@ -660,7 +673,7 @@ function BuyerMarketplace({
               />
             </label>
             <label className="marketplace-advanced-filter">
-              <span>Sort by</span>
+              <span className="marketplace-filter-label">Sort by</span>
               <select name="sort" onChange={updateFilter} value={filters.sort}>
                 <option value="recommended">Recommended</option>
                 <option value="price-low">Price: low to high</option>
@@ -852,7 +865,7 @@ function BuyerMarketplace({
                   (order) => order.listingId === listing.id,
                 );
                 const existingRequest = listingRequests.find(
-                  (order) => order.status === "pending",
+                  (order) => order.status !== "completed",
                 );
                 const latestRequest = listingRequests.reduce(
                   (latest, request) =>
@@ -903,198 +916,202 @@ function BuyerMarketplace({
                         alt={listing.product}
                       />
                     )}
-                    <div className="marketplace-listing-top">
-                      <span className="marketplace-category">
-                        {category.label}
-                      </span>
-                      <span className="marketplace-availability">
-                        {getAvailabilityLabel(listing)}
-                      </span>
-                    </div>
-                    <h3>{listing.product}</h3>
-                    {listing.productForm && (
-                      <p className="marketplace-product-form">
-                        Product form: {listing.productForm}
-                      </p>
-                    )}
-                    <p className="marketplace-farmer">
-                      <span className="seller-avatar" aria-hidden="true">
-                        {listing.farmerName.slice(0, 1)}
-                      </span>
-                      <span>Listed by <strong>{listing.farmerName}</strong></span>
-                    </p>
-                    <div className="marketplace-price">
-                      <strong>{formatNaira(listing.price)}</strong>
-                      <span>per {listing.unit}</span>
-                    </div>
-                    <dl className="marketplace-details">
-                      <div>
-                        <dt>Available</dt>
-                        <dd>{listing.quantity} {listing.unit}</dd>
-                      </div>
-                      <div>
-                        <dt>Location</dt>
-                        <dd>{listing.location}, Lagos</dd>
-                      </div>
-                      {harvestInformation && (
-                        <div>
-                          <dt>Freshness</dt>
-                          <dd>{harvestInformation.freshnessLabel}</dd>
-                        </div>
-                      )}
-                    </dl>
-                    <div className="marketplace-listing-footer">
-                      <span>{fulfillment.label}</span>
-                    </div>
-                    {sameProductListings.length > 1 && (
-                      <p className="price-comparison-note">
-                        {sameProductListings.length} farmer offers available
-                        {listing.price === bestPrice && (
-                          <strong> · Best price</strong>
-                        )}
-                      </p>
-                    )}
-                    {sameProductListings.length > 1 && (
-                      <button
-                        className="listing-compare-button"
-                        type="button"
-                        onClick={() => setComparisonGroup(listingComparisonGroup)}
-                      >
-                        Compare {sameProductListings.length} farmer offers
-                      </button>
-                    )}
-                    <div className="listing-card-actions">
-                      <button
-                        className={`listing-save-button ${isSaved ? "is-saved" : ""}`}
-                        type="button"
-                        aria-pressed={isSaved}
-                        onClick={() => toggleSavedProduct(listing.id)}
-                      >
-                        {isSaved ? "♥ Saved" : "♡ Save"}
-                      </button>
-                      <button
-                        className="listing-details-button"
-                        type="button"
-                        onClick={() =>
-                          setDetailListingId((current) =>
-                            current === listing.id ? "" : listing.id,
-                          )
-                        }
-                      >
-                        {detailListingId === listing.id ? "Hide details" : "Details"}
-                      </button>
-                      <button
-                        className="listing-add-cart"
-                        disabled={listing.quantity < 1}
-                        type="button"
-                        onClick={() => addToCart(listing)}
-                      >
-                        Add to cart
-                      </button>
-                    </div>
-                    {detailListingId === listing.id && (
-                      <div className="listing-extra-details">
-                        <p>
-                          <strong>{listing.farmerName}</strong> · {listing.location}, Lagos
-                        </p>
-                        <dl className="listing-quality-details">
-                          <div><dt>Available quantity</dt><dd>{listing.quantity} {listing.unit}</dd></div>
-                          {harvestInformation && (
-                            <>
-                              <div><dt>Harvest date</dt><dd>{harvestInformation.dateLabel}</dd></div>
-                              <div><dt>Freshness</dt><dd>{harvestInformation.freshnessLabel}</dd></div>
-                            </>
-                          )}
-                          {listing.grade && (
-                            <div><dt>Product grade</dt><dd>{listing.grade}</dd></div>
-                          )}
-                          <div><dt>Farmer location</dt><dd>{listing.location}, Lagos</dd></div>
-                        </dl>
-                      </div>
-                    )}
-                    {existingRequest ? (
-                      <p
-                        className={`order-request-status status-${existingRequest.status}`}
-                        role="status"
-                      >
-                        Request {existingRequest.status} ·{" "}
-                        {existingRequest.quantity} {existingRequest.unit} requested
-                      </p>
-                    ) : requestingListingId === listing.id ? (
-                      <form
-                        className="order-request-form"
-                        onSubmit={(event) => submitOrderRequest(event, listing)}
-                      >
-                        <label htmlFor={`request-quantity-${listing.id}`}>
-                          Quantity to request
-                        </label>
-                        <div className="order-quantity-control">
-                          <input
-                            id={`request-quantity-${listing.id}`}
-                            inputMode="decimal"
-                            max={listing.quantity}
-                            min={isWholeUnit ? "1" : "0.01"}
-                            onChange={(event) => {
-                              setRequestQuantity(event.target.value);
-                              setRequestError("");
-                            }}
-                            required
-                            step={isWholeUnit ? "1" : "0.01"}
-                            type="number"
-                            value={requestQuantity}
-                          />
-                          <span>{listing.unit}</span>
-                        </div>
-                        <span className="order-quantity-hint">
-                          Up to {listing.quantity} {listing.unit} available
+                    <div className="marketplace-listing-content">
+                      <div className="marketplace-listing-top">
+                        <span className="marketplace-category">
+                          {category.label}
                         </span>
-                        {estimatedTotal > 0 && (
-                          <p className="order-estimate">
-                            Estimated total <strong>{formatNaira(estimatedTotal)}</strong>
-                          </p>
+                        <span className="marketplace-availability">
+                          {getAvailabilityLabel(listing)}
+                        </span>
+                      </div>
+                      <h3>{listing.product}</h3>
+                      {listing.productForm && (
+                        <p className="marketplace-product-form">
+                          Product form: {listing.productForm}
+                        </p>
+                      )}
+                      <p className="marketplace-farmer">
+                        <span className="seller-avatar" aria-hidden="true">
+                          {listing.farmerName.slice(0, 1)}
+                        </span>
+                        <span>Listed by <strong>{listing.farmerName}</strong></span>
+                      </p>
+                      <div className="marketplace-price">
+                        <strong>{formatNaira(listing.price)}</strong>
+                        <span>per {listing.unit}</span>
+                      </div>
+                      <dl className="marketplace-details">
+                        <div>
+                          <dt>Available</dt>
+                          <dd>{listing.quantity} {listing.unit}</dd>
+                        </div>
+                        <div>
+                          <dt>Location</dt>
+                          <dd>{listing.location}, Lagos</dd>
+                        </div>
+                        {harvestInformation && (
+                          <div>
+                            <dt>Freshness</dt>
+                            <dd>{harvestInformation.freshnessLabel}</dd>
+                          </div>
                         )}
-                        {requestError && (
-                          <p className="marketplace-error" role="alert">
-                            {requestError}
-                          </p>
-                        )}
-                        <div className="order-request-actions">
+                      </dl>
+                      <div className="marketplace-listing-footer">
+                        <span>{fulfillment.label}</span>
+                      </div>
+                      {sameProductListings.length > 1 && (
+                        <p className="price-comparison-note">
+                          {sameProductListings.length} farmer offers available
+                          {listing.price === bestPrice && (
+                            <strong> · Best price</strong>
+                          )}
+                        </p>
+                      )}
+                      {sameProductListings.length > 1 && (
+                        <button
+                          className="listing-compare-button"
+                          type="button"
+                          onClick={() => setComparisonGroup(listingComparisonGroup)}
+                        >
+                          Compare {sameProductListings.length} farmer offers
+                        </button>
+                      )}
+                      <div className="marketplace-listing-actions">
+                        <div className="listing-card-actions">
                           <button
-                            className="order-request-cancel"
+                            className={`listing-save-button ${isSaved ? "is-saved" : ""}`}
                             type="button"
-                            onClick={cancelOrderRequest}
+                            aria-pressed={isSaved}
+                            onClick={() => toggleSavedProduct(listing.id)}
                           >
-                            Cancel
+                            {isSaved ? "♥ Saved" : "♡ Save"}
                           </button>
                           <button
-                            className="order-request-submit"
-                            disabled={Boolean(orderStorageError)}
-                            type="submit"
+                            className="listing-details-button"
+                            type="button"
+                            onClick={() =>
+                              setDetailListingId((current) =>
+                                current === listing.id ? "" : listing.id,
+                              )
+                            }
                           >
-                            Send request
+                            {detailListingId === listing.id ? "Hide details" : "Details"}
+                          </button>
+                          <button
+                            className="listing-add-cart"
+                            disabled={listing.quantity < 1}
+                            type="button"
+                            onClick={() => addToCart(listing)}
+                          >
+                            Add to cart
                           </button>
                         </div>
-                      </form>
-                    ) : (
-                      <>
-                        <button
-                          className="order-request-open"
-                          disabled={Boolean(orderStorageError) || isGuest}
-                          type="button"
-                          onClick={() => startOrderRequest(listing.id)}
-                        >
-                          {isGuest ? "Join to request produce" : "Request produce"}
-                        </button>
-                        {latestRequest && (
+                        {detailListingId === listing.id && (
+                          <div className="listing-extra-details">
+                            <p>
+                              <strong>{listing.farmerName}</strong> · {listing.location}, Lagos
+                            </p>
+                            <dl className="listing-quality-details">
+                              <div><dt>Available quantity</dt><dd>{listing.quantity} {listing.unit}</dd></div>
+                              {harvestInformation && (
+                                <>
+                                  <div><dt>Harvest date</dt><dd>{harvestInformation.dateLabel}</dd></div>
+                                  <div><dt>Freshness</dt><dd>{harvestInformation.freshnessLabel}</dd></div>
+                                </>
+                              )}
+                              {listing.grade && (
+                                <div><dt>Product grade</dt><dd>{listing.grade}</dd></div>
+                              )}
+                              <div><dt>Farmer location</dt><dd>{listing.location}, Lagos</dd></div>
+                            </dl>
+                          </div>
+                        )}
+                        {existingRequest ? (
                           <p
-                            className={`order-request-status status-${latestRequest.status}`}
+                            className={`order-request-status status-${existingRequest.status}`}
                             role="status"
                           >
-                            Previous request {latestRequest.status}. You can send a new request.
+                            Request {getOrderStatusLabel(existingRequest.status)} ·{" "}
+                            {existingRequest.quantity} {existingRequest.unit} requested
                           </p>
+                        ) : requestingListingId === listing.id ? (
+                          <form
+                            className="order-request-form"
+                            onSubmit={(event) => submitOrderRequest(event, listing)}
+                          >
+                            <label htmlFor={`request-quantity-${listing.id}`}>
+                              Quantity to request
+                            </label>
+                            <div className="order-quantity-control">
+                              <input
+                                id={`request-quantity-${listing.id}`}
+                                inputMode="decimal"
+                                max={listing.quantity}
+                                min={isWholeUnit ? "1" : "0.01"}
+                                onChange={(event) => {
+                                  setRequestQuantity(event.target.value);
+                                  setRequestError("");
+                                }}
+                                required
+                                step={isWholeUnit ? "1" : "0.01"}
+                                type="number"
+                                value={requestQuantity}
+                              />
+                              <span>{listing.unit}</span>
+                            </div>
+                            <span className="order-quantity-hint">
+                              Up to {listing.quantity} {listing.unit} available
+                            </span>
+                            {estimatedTotal > 0 && (
+                              <p className="order-estimate">
+                                Estimated total <strong>{formatNaira(estimatedTotal)}</strong>
+                              </p>
+                            )}
+                            {requestError && (
+                              <p className="marketplace-error" role="alert">
+                                {requestError}
+                              </p>
+                            )}
+                            <div className="order-request-actions">
+                              <button
+                                className="order-request-cancel"
+                                type="button"
+                                onClick={cancelOrderRequest}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                className="order-request-submit"
+                                disabled={Boolean(orderStorageError)}
+                                type="submit"
+                              >
+                                Send request
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <>
+                            <button
+                              className="order-request-open"
+                              disabled={Boolean(orderStorageError) || isGuest}
+                              type="button"
+                              onClick={() => startOrderRequest(listing.id)}
+                            >
+                              {isGuest ? "Join to request produce" : "Request produce"}
+                            </button>
+                            {latestRequest && (
+                              <p
+                                className={`order-request-status status-${latestRequest.status}`}
+                                role="status"
+                              >
+                                Previous request {getOrderStatusLabel(latestRequest.status)}. You can send a new request.
+                              </p>
+                            )}
+                          </>
                         )}
-                      </>
-                    )}
+                      </div>
+                    </div>
                   </article>
                 );
               })}
