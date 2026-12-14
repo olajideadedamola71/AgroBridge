@@ -8,7 +8,22 @@ import { productCategories, unitsByCategory } from "./productCatalog.js";
 
 export const demoOrdersKey = "agroBridge.demoOrders";
 
-const orderStatuses = ["pending", "accepted", "rejected"];
+const orderStatuses = [
+  "pending",
+  "accepted",
+  "confirmed",
+  "preparing",
+  "ready",
+  "completed",
+  "rejected",
+];
+export const demoOrderProgress = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "preparing", label: "Preparing" },
+  { value: "ready", label: "Ready for Pickup" },
+  { value: "completed", label: "Completed" },
+];
 
 function isValidDemoOrder(order) {
   return (
@@ -61,8 +76,8 @@ export function readDemoOrders() {
 }
 
 export function updateDemoOrderStatus(orderId, farmerEmail, status) {
-  if (status !== "accepted" && status !== "rejected") {
-    return { orders: null, error: "Choose accept or reject for this request." };
+  if (!orderStatuses.includes(status) || status === "accepted" || status === "pending") {
+    return { orders: null, error: "Choose a valid next order status." };
   }
 
   const savedData = readDemoOrders();
@@ -72,11 +87,20 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
   if (!order || order.farmerEmail !== farmerEmail) {
     return { orders: null, error: "This order request could not be found." };
   }
-  if (order.status !== "pending") {
-    return { orders: null, error: "This request has already been answered." };
+  const currentStatus = order.status === "accepted" ? "confirmed" : order.status;
+  const currentIndex = demoOrderProgress.findIndex(
+    (item) => item.value === currentStatus,
+  );
+  const nextStatus = status === "rejected" ? "" : demoOrderProgress[currentIndex + 1]?.value;
+  if (status === "rejected" && currentStatus !== "pending") {
+    return { orders: null, error: "Only pending requests can be rejected." };
+  }
+  if (status !== "rejected" && status !== nextStatus) {
+    return { orders: null, error: "Orders must move through each tracking stage in order." };
   }
 
-  if (status === "accepted") {
+  let previousListings = null;
+  if (status === "confirmed" && currentStatus === "pending") {
     const listingData = readDemoListings();
     if (listingData.error) return listingData;
 
@@ -92,7 +116,7 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
     if (listing.quantity < order.quantity) {
       return {
         orders: null,
-        error: `Only ${listing.quantity} ${listing.unit} remains. Accept a smaller quantity or reject this request.`,
+        error: `Only ${listing.quantity} ${listing.unit} remains. Reject this request and ask the buyer to send a new request for an available quantity.`,
       };
     }
 
@@ -101,6 +125,7 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
         ? { ...item, quantity: item.quantity - order.quantity }
         : item,
     );
+    previousListings = listingData.listings;
     try {
       window.localStorage.setItem(
         demoListingsKey,
@@ -129,6 +154,20 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
     window.localStorage.setItem(demoOrdersKey, JSON.stringify(updatedOrders));
     return { orders: updatedOrders, error: "" };
   } catch {
+    if (previousListings) {
+      try {
+        window.localStorage.setItem(
+          demoListingsKey,
+          JSON.stringify(previousListings),
+        );
+      } catch {
+        return {
+          orders: null,
+          error: "Your response could not be saved and inventory could not be restored. Check browser storage before continuing.",
+        };
+      }
+    }
+
     return {
       orders: null,
       error: "Your response could not be saved. Check browser storage and try again.",

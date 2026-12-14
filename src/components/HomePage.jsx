@@ -1,32 +1,8 @@
+import { useEffect, useState } from "react";
 import "./HomePage.css";
 import { productCategories } from "../data/productCatalog.js";
-
-const featuredProducts = [
-  {
-    name: "Fresh tomatoes",
-    category: "crops",
-    price: "From ₦22,000",
-    unit: "per basket",
-    image:
-      "/images/fresh-tomatoes.jpg",
-  },
-  {
-    name: "Sweet yellow corn",
-    category: "crops",
-    price: "From ₦1,200",
-    unit: "per kg",
-    image:
-      "/images/sweet-yellow-corn.jpg",
-  },
-  {
-    name: "Ripe plantain",
-    category: "crops",
-    price: "From ₦8,500",
-    unit: "per bunch",
-    image:
-      "/images/ripe-plantain.jpg",
-  },
-];
+import { demoListingsKey, readDemoListings } from "../data/listingData.js";
+import { formatNaira } from "../utils/formatNaira.js";
 
 const benefits = [
   {
@@ -62,6 +38,36 @@ const steps = [
 ];
 
 function HomePage({ onExplore, onJoin }) {
+  const [listingData, setListingData] = useState(readDemoListings);
+  const featuredProducts = listingData.listings
+    .filter((listing) => listing.quantity > 0)
+    .reduce((featured, listing) => {
+      const group = listing.comparisonGroup || listing.product.toLowerCase();
+      const existingIndex = featured.findIndex(
+        (item) =>
+          (item.comparisonGroup || item.product.toLowerCase()) === group,
+      );
+
+      if (existingIndex === -1) {
+        featured.push(listing);
+      } else if (listing.price < featured[existingIndex].price) {
+        featured[existingIndex] = listing;
+      }
+
+      return featured;
+    }, [])
+    .slice(0, 3);
+
+  useEffect(() => {
+    function refreshListings(event) {
+      if (event.key !== demoListingsKey && event.key !== null) return;
+      setListingData(readDemoListings());
+    }
+
+    window.addEventListener("storage", refreshListings);
+    return () => window.removeEventListener("storage", refreshListings);
+  }, []);
+
   return (
     <div className="home-page">
       <section className="home-hero">
@@ -98,34 +104,51 @@ function HomePage({ onExplore, onJoin }) {
         <div className="section-heading">
           <div>
             <span className="home-section-kicker">FRESH FROM THE MARKET</span>
-            <h2>Explore what’s in season</h2>
+            <h2>Available from local farmers</h2>
           </div>
           <button className="home-link-button" onClick={() => onExplore()} type="button">
             Browse all produce <span aria-hidden="true">→</span>
           </button>
         </div>
-        <div className="home-product-grid">
-          {featuredProducts.map((product) => (
-            <button
-              className="home-product-card"
-              key={product.name}
-              onClick={() => onExplore(product.category)}
-              type="button"
-            >
-              <span className="home-product-image" style={{ backgroundImage: `url("${product.image}")` }} />
-              <span className="home-product-info">
-                <small>
-                  {productCategories.find(
-                    (category) => category.value === product.category,
-                  ).label}
-                </small>
-                <strong>{product.name}</strong>
-                <span><b>{product.price}</b> {product.unit}</span>
-              </span>
-              <span className="product-arrow" aria-hidden="true">↗</span>
-            </button>
-          ))}
-        </div>
+        {listingData.error ? (
+          <p className="home-featured-empty" role="alert">{listingData.error}</p>
+        ) : featuredProducts.length ? (
+          <div className="home-product-grid">
+            {featuredProducts.map((product) => (
+              <button
+                className="home-product-card"
+                key={product.id}
+                aria-label={`Browse ${product.product} listings`}
+                onClick={() => onExplore(product.category, product.product)}
+                type="button"
+              >
+                <span
+                  className="home-product-image"
+                  style={{
+                    backgroundImage:
+                      product.imageData || product.imageUrl
+                        ? `url("${product.imageData || product.imageUrl}")`
+                        : undefined,
+                  }}
+                />
+                <span className="home-product-info">
+                  <small>
+                    {productCategories.find(
+                      (category) => category.value === product.category,
+                    ).label}
+                  </small>
+                  <strong>{product.product}</strong>
+                  <span><b>{formatNaira(product.price)}</b> per {product.unit}</span>
+                </span>
+                <span className="product-arrow" aria-hidden="true">↗</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="home-featured-empty">
+            No active listings are available right now. Browse the marketplace to see all produce.
+          </p>
+        )}
         <div className="home-popular-categories">
           <strong>Popular categories</strong>
           <div>

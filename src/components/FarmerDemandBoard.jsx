@@ -22,6 +22,13 @@ function formatDate(value) {
   });
 }
 
+function todayAsDateInput() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
 function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
   const [savedData] = useState(readDemoDemands);
   const [savedOfferData] = useState(readDemoOffers);
@@ -33,6 +40,9 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
     getUnreadFarmerOfferResponses(savedOfferData.offers, farmerEmail),
   );
   const [activeOfferDemandId, setActiveOfferDemandId] = useState("");
+  const openDemands = demands.filter(
+    (demand) => demand.dateNeeded >= todayAsDateInput(),
+  );
 
   useEffect(() => {
     const readResult = markFarmerOfferResponsesRead(farmerEmail);
@@ -119,16 +129,16 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
         </section>
       )}
 
-      {!error && demands.length > 0 && (
+      {!error && openDemands.length > 0 && (
         <p className="demands-count" aria-live="polite">
-          {demands.length} buyer{" "}
-          {demands.length === 1 ? "request" : "requests"}
+          {openDemands.length} open buyer{" "}
+          {openDemands.length === 1 ? "request" : "requests"}
         </p>
       )}
 
-      {!error && demands.length > 0 ? (
+      {!error && openDemands.length > 0 ? (
         <div className="demands-list">
-          {demands.map((demand) => {
+          {openDemands.map((demand) => {
             const category = productCategories.find(
               (item) => item.value === demand.category,
             );
@@ -218,8 +228,16 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
       ) : !error ? (
         <div className="demands-empty">
           <span aria-hidden="true">↗</span>
-          <h3>No buyer requests yet</h3>
-          <p>Requests buyers save in this demo will appear here.</p>
+          <h3>
+            {demands.length > 0
+              ? "No open buyer requests"
+              : "No buyer requests yet"}
+          </h3>
+          <p>
+            {demands.length > 0
+              ? "Requests past their needed-by date are hidden from this board."
+              : "Requests buyers save in this demo will appear here."}
+          </p>
         </div>
       ) : null}
 

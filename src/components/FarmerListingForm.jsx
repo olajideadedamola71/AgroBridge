@@ -3,6 +3,7 @@ import { lagosAreas } from "../data/lagosAreas.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
+  productGrades,
   readDemoListings,
 } from "../data/listingData.js";
 import {
@@ -23,6 +24,8 @@ function createEmptyForm() {
     quantity: "",
     unit: "",
     price: "",
+    harvestDate: "",
+    grade: "",
     location: "",
     availability: "",
     availabilityDate: "",
@@ -99,7 +102,10 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
   const acceptedOrderValue = savedOrderData.orders
     .filter(
       (order) =>
-        order.farmerEmail === farmerEmail && order.status === "accepted",
+        order.farmerEmail === farmerEmail &&
+        ["accepted", "confirmed", "preparing", "ready", "completed"].includes(
+          order.status,
+        ),
     )
     .reduce((total, order) => total + order.estimatedTotal, 0);
 
@@ -207,6 +213,8 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       quantity,
       unit: form.unit,
       price,
+      harvestDate: form.harvestDate,
+      grade: form.grade,
       location: form.location,
       availability: form.availability,
       availabilityDate: form.availability === "date" ? form.availabilityDate : "",
@@ -271,6 +279,8 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       quantity: String(listing.quantity),
       unit: listing.unit,
       price: String(listing.price),
+      harvestDate: listing.harvestDate || "",
+      grade: listing.grade || "",
       location: listing.location,
       availability: listing.availability,
       availabilityDate: listing.availabilityDate,
@@ -565,6 +575,34 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               )}
             </div>
 
+            <div className="listing-row">
+              <div className="listing-field">
+                <label htmlFor="listing-harvest-date">Harvest date <em>Optional</em></label>
+                <input
+                  id="listing-harvest-date"
+                  max={todayAsDateInput()}
+                  name="harvestDate"
+                  onChange={updateField}
+                  type="date"
+                  value={form.harvestDate}
+                />
+              </div>
+              <div className="listing-field">
+                <label htmlFor="listing-grade">Product grade <em>Optional</em></label>
+                <select
+                  id="listing-grade"
+                  name="grade"
+                  onChange={updateField}
+                  value={form.grade}
+                >
+                  <option value="">Not specified</option>
+                  {productGrades.map((grade) => (
+                    <option key={grade} value={grade}>{grade}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <fieldset className="listing-fulfillment">
               <legend>Pickup or delivery</legend>
               <div className="fulfillment-options">
@@ -631,7 +669,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           <div><strong>{farmerListings.length}</strong><span>Active listings</span></div>
           <div><strong>{farmerListings.filter((listing) => listing.quantity > 0).length}</strong><span>In stock</span></div>
           <div><strong>{pendingOrderCount}</strong><span>Pending requests</span></div>
-          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Accepted demo value</span></div>
+          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Confirmed demo value</span></div>
         </div>
         {managementMessage && (
           <p className="listing-management-message" role="status">{managementMessage}</p>

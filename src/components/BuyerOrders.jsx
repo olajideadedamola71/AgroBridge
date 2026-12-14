@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  demoOrderProgress,
   markBuyerResponsesRead,
   readDemoOrders,
 } from "../data/demoOrders.js";
@@ -9,7 +10,11 @@ import "./BuyerOrders.css";
 
 const statusLabels = {
   pending: "Pending",
-  accepted: "Accepted",
+  accepted: "Confirmed",
+  confirmed: "Confirmed",
+  preparing: "Preparing",
+  ready: "Ready for Pickup",
+  completed: "Completed",
   rejected: "Rejected",
 };
 
@@ -92,6 +97,11 @@ function BuyerOrders({ buyerEmail, onBack }) {
             const fulfillment = fulfillmentOptions.find(
               (option) => option.value === order.fulfillment,
             );
+            const trackingStatus =
+              order.status === "accepted" ? "confirmed" : order.status;
+            const trackingIndex = demoOrderProgress.findIndex(
+              (item) => item.value === trackingStatus,
+            );
 
             return (
               <article className="buyer-order-card" key={order.id}>
@@ -104,6 +114,23 @@ function BuyerOrders({ buyerEmail, onBack }) {
                     {statusLabels[order.status]}
                   </span>
                 </div>
+
+                {order.status !== "rejected" && (
+                  <ol
+                    className="order-tracking-steps"
+                    aria-label={`Order progress: ${statusLabels[trackingStatus]}`}
+                  >
+                    {demoOrderProgress.map((step, index) => (
+                      <li
+                        className={index <= trackingIndex ? "is-complete" : ""}
+                        key={step.value}
+                      >
+                        <span aria-hidden="true">{index < trackingIndex ? "✓" : index + 1}</span>
+                        <small>{step.label}</small>
+                      </li>
+                    ))}
+                  </ol>
+                )}
 
                 <div className="buyer-order-product">
                   <strong>{order.product}</strong>

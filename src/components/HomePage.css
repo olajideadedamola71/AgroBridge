@@ -305,6 +305,17 @@
   gap: 16px;
 }
 
+.home-featured-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #e8ede7;
+  border-radius: 10px;
+  background: #fff;
+  color: #64746a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .home-product-card {
   position: relative;
   min-width: 0;

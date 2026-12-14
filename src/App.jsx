@@ -6,6 +6,7 @@ import BuyerOffers from "./components/BuyerOffers.jsx";
 import BuyerOrders from "./components/BuyerOrders.jsx";
 import FarmerDemandBoard from "./components/FarmerDemandBoard.jsx";
 import FarmerHarvestCalendar from "./components/FarmerHarvestCalendar.jsx";
+import FarmerAnalytics from "./components/FarmerAnalytics.jsx";
 import FarmerListingForm from "./components/FarmerListingForm.jsx";
 import FarmerOrders from "./components/FarmerOrders.jsx";
 import AgroBridgeAssistant from "./components/AgroBridgeAssistant.jsx";
@@ -26,6 +27,26 @@ const buyerTypes = [
   "Other",
 ];
 
+const validViews = new Set([
+  "home",
+  "marketplace",
+  "buyerHarvests",
+  "buyerDemand",
+  "buyerOffers",
+  "buyerOrders",
+  "farmerOrders",
+  "farmerAnalytics",
+  "farmerDemands",
+  "farmerHarvest",
+  "listingForm",
+  "profile",
+]);
+
+function getViewFromHash() {
+  const view = window.location.hash.slice(1);
+  return validViews.has(view) ? view : "home";
+}
+
 function isDemoProfile(profile) {
   return (
     profile &&
@@ -37,21 +58,12 @@ function isDemoProfile(profile) {
 
 function AgroBridgeMark() {
   return (
-    <svg
+    <img
       aria-hidden="true"
       className="brand-mark"
-      viewBox="0 0 36 36"
-      fill="none"
-    >
-      <rect width="36" height="36" rx="12" fill="currentColor" />
-      <path
-        d="M11 23.5c0-7.5 5.2-12 14-12-.2 8.8-4.5 14-12 14M12 25l10-10"
-        stroke="white"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      src="/agrobridge-logo.jpeg"
+      alt=""
+    />
   );
 }
 
@@ -96,10 +108,8 @@ function App() {
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [error, setError] = useState(savedDemo.error);
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
-  const [activeView, setActiveView] = useState(() => {
-    const view = window.location.hash.slice(1);
-    return view || "home";
-  });
+  const [marketplaceSearch, setMarketplaceSearch] = useState("");
+  const [activeView, setActiveView] = useState(getViewFromHash);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -126,16 +136,17 @@ function App() {
 
   useEffect(() => {
     function syncViewFromHash() {
-      setActiveView(window.location.hash.slice(1) || "home");
+      setActiveView(getViewFromHash());
     }
 
     window.addEventListener("hashchange", syncViewFromHash);
     return () => window.removeEventListener("hashchange", syncViewFromHash);
   }, []);
 
-  function navigate(view, category = "") {
+  function navigate(view, category = "", search = "") {
     if (view === "marketplace") {
       setMarketplaceCategory(category);
+      setMarketplaceSearch(search);
     }
 
     setActiveView(view);
@@ -224,6 +235,11 @@ function App() {
       description: "Respond to buyers interested in your produce.",
       regionLabel: "Farmer order requests",
     },
+    farmerAnalytics: {
+      heading: "Know how your farm is performing.",
+      description: "Review demo sales activity, revenue estimates, and available stock.",
+      regionLabel: "Farmer sales analytics",
+    },
     farmerDemands: {
       heading: "See what buyers need.",
       description: "Explore produce requests from buyers across Lagos.",
@@ -269,7 +285,6 @@ function App() {
           aria-label="AgroBridge home"
         >
           <AgroBridgeMark />
-          <span>AgroBridge</span>
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
           <a
@@ -307,7 +322,9 @@ function App() {
       <div className={`content ${activeView === "home" ? "content-home" : ""}`}>
         {activeView === "home" ? (
           <HomePage
-            onExplore={(category) => navigate("marketplace", category)}
+            onExplore={(category, search) =>
+              navigate("marketplace", category, search)
+            }
             onJoin={() => navigate("profile")}
           />
         ) : (
@@ -331,6 +348,7 @@ function App() {
               buyerEmail={profile?.email || "guest@demo.agrobridge"}
               buyerName={profile?.name || "Demo buyer"}
               initialCategory={marketplaceCategory}
+              initialSearch={marketplaceSearch}
               onBack={() => navigate(profile ? "profile" : "home")}
               onOrders={() =>
                 profile ? navigate("buyerOrders") : navigate("profile")
@@ -359,6 +377,11 @@ function App() {
               />
             ) : activeView === "farmerOrders" && profile.role === "farmer" ? (
               <FarmerOrders
+                farmerEmail={profile.email}
+                onBack={() => navigate("profile")}
+              />
+            ) : activeView === "farmerAnalytics" && profile.role === "farmer" ? (
+              <FarmerAnalytics
                 farmerEmail={profile.email}
                 onBack={() => navigate("profile")}
               />
@@ -420,6 +443,13 @@ function App() {
                       onClick={() => navigate("farmerOrders")}
                     >
                       View order requests
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => navigate("farmerAnalytics")}
+                    >
+                      View sales analytics
                     </button>
                     <button
                       className="text-button"
@@ -679,7 +709,6 @@ function App() {
               aria-label="AgroBridge home"
             >
               <AgroBridgeMark />
-              <span>AgroBridge</span>
             </a>
             <p>Growing connections, locally.</p>
             <p className="site-footer-description">

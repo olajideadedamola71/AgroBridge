@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  demoOrderProgress,
   readDemoOrders,
   updateDemoOrderStatus,
 } from "../data/demoOrders.js";
@@ -9,7 +10,11 @@ import "./FarmerOrders.css";
 
 const statusLabels = {
   pending: "Pending",
-  accepted: "Accepted",
+  accepted: "Confirmed",
+  confirmed: "Confirmed",
+  preparing: "Preparing",
+  ready: "Ready for Pickup",
+  completed: "Completed",
   rejected: "Rejected",
 };
 
@@ -115,14 +120,45 @@ function FarmerOrders({ farmerEmail, onBack }) {
                     <button
                       className="accept-order-button"
                       type="button"
-                      onClick={() => respondToRequest(order.id, "accepted")}
+                      onClick={() => respondToRequest(order.id, "confirmed")}
                     >
                       Accept request
                     </button>
                   </div>
+                ) : order.status !== "rejected" &&
+                  order.status !== "completed" ? (
+                  <div className="farmer-order-actions">
+                    <span className="order-progress-hint">
+                      Update this order as it moves through fulfillment.
+                    </span>
+                    <button
+                      className="accept-order-button"
+                      type="button"
+                      onClick={() => {
+                        const currentStatus =
+                          order.status === "accepted"
+                            ? "confirmed"
+                            : order.status;
+                        const currentIndex = demoOrderProgress.findIndex(
+                          (item) => item.value === currentStatus,
+                        );
+                        const nextStatus =
+                          demoOrderProgress[currentIndex + 1]?.value;
+                        if (nextStatus) respondToRequest(order.id, nextStatus);
+                      }}
+                    >
+                      {order.status === "accepted" || order.status === "confirmed"
+                        ? "Mark preparing"
+                        : order.status === "preparing"
+                          ? "Ready for pickup"
+                          : "Mark completed"}
+                    </button>
+                  </div>
                 ) : (
                   <p className={`order-response status-${order.status}`} role="status">
-                    You {order.status} this request.
+                    {order.status === "rejected"
+                      ? "You rejected this request."
+                      : "This order is complete."}
                   </p>
                 )}
               </article>

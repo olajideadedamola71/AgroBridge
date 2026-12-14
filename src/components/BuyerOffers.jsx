@@ -26,7 +26,14 @@ function formatDate(value) {
   });
 }
 
-function BuyerOfferCard({ offer, remainingQuantity, onRespond }) {
+function todayAsDateInput() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
+function BuyerOfferCard({ offer, remainingQuantity, isExpired, onRespond }) {
   const maxAcceptableQuantity = Math.min(offer.quantity, remainingQuantity);
   const isWholeUnit = offer.unit !== "kg" && offer.unit !== "tonne";
   const [acceptedQuantity, setAcceptedQuantity] = useState(
@@ -110,6 +117,20 @@ function BuyerOfferCard({ offer, remainingQuantity, onRespond }) {
         <p className="buyer-offer-response" role="status">
           You rejected this offer.
         </p>
+      ) : isExpired ? (
+        <div className="buyer-offer-actions">
+          <p className="buyer-no-quantity">
+            This request's needed-by date has passed, so this offer can no longer be accepted.
+          </p>
+          <button
+            className="buyer-reject-offer"
+            type="button"
+            onClick={rejectOffer}
+          >
+            Reject
+          </button>
+          {error && <p className="buyer-offer-error" role="alert">{error}</p>}
+        </div>
       ) : remainingQuantity > 0 ? (
         <form className="buyer-offer-actions" onSubmit={acceptOffer}>
           <label htmlFor={`accept-quantity-${offer.id}`}>
@@ -259,6 +280,7 @@ function BuyerOffers({ buyerEmail, onBack }) {
       {!demandError && buyerDemands.length > 0 ? (
         <div className="buyer-demand-list">
           {buyerDemands.map((demand) => {
+            const isExpired = demand.dateNeeded < todayAsDateInput();
             const category = productCategories.find(
               (item) => item.value === demand.category,
             );
@@ -321,6 +343,7 @@ function BuyerOffers({ buyerEmail, onBack }) {
                           key={offer.id}
                           offer={offer}
                           remainingQuantity={remainingQuantity}
+                          isExpired={isExpired}
                           onRespond={(status, quantity, reportError) =>
                             respondToOffer(
                               offer,

@@ -133,8 +133,8 @@ function BuyerDemandForm({ buyerEmail, buyerName, onBack }) {
           <span className="demand-eyebrow">REQUEST SAVED</span>
           <h2>Your produce request is ready.</h2>
           <p>
-            Demo request saved in this browser. Farmers can respond when the
-            demand board is added.
+            Demo request saved in this browser. Farmers can review it on the
+            demand board and send offers.
           </p>
           <div className="demand-summary">
             <strong>{lastSaved.product}</strong>

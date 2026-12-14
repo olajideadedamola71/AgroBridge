@@ -11,7 +11,65 @@ import { formatNaira } from "../utils/formatNaira.js";
 import "./BuyerMarketplace.css";
 
 const demoCartKey = "agroBridge.demoCart";
+const demoSavedProductsKey = "agroBridge.demoSavedProducts";
 
+function readSavedProductIds() {
+  try {
+    const savedIds = window.localStorage.getItem(demoSavedProductsKey);
+    if (!savedIds) return { ids: [], error: "" };
+
+    const ids = JSON.parse(savedIds);
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+      return {
+        ids: [],
+        error: "Saved products could not be read. Clear the AgroBridge saved products and try again.",
+      };
+    }
+
+    return { ids, error: "" };
+  } catch {
+    return {
+      ids: [],
+      error: "Browser storage is unavailable. Saved products cannot be loaded.",
+    };
+  }
+}
+
+function getComparisonGroup(listing) {
+  return listing.comparisonGroup || listing.product.toLowerCase();
+}
+
+function getHarvestInformation(listing) {
+  const harvestDate = listing.harvestDate || listing.createdAt?.slice(0, 10) || "";
+  if (!harvestDate) {
+    return { dateLabel: "Not provided", freshnessLabel: "Not specified" };
+  }
+
+  const date = new Date(`${harvestDate}T00:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return { dateLabel: "Not provided", freshnessLabel: "Not specified" };
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const daysSinceHarvest = Math.max(
+    0,
+    Math.floor((today.getTime() - date.getTime()) / 86400000),
+  );
+  const freshnessLabel =
+    daysSinceHarvest === 0
+      ? "Harvested today"
+      : `Harvested ${daysSinceHarvest} day${daysSinceHarvest === 1 ? "" : "s"} ago`;
+
+  return {
+    dateLabel: date.toLocaleDateString("en-NG", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+    freshnessLabel,
+  };
+}
 function readDemoCart() {
   try {
     const savedCart = window.localStorage.getItem(demoCartKey);
@@ -58,6 +116,7 @@ function BuyerMarketplace({
   buyerEmail,
   buyerName,
   initialCategory = "",
+  initialSearch = "",
   onBack,
   onOrders,
 }) {
@@ -67,13 +126,18 @@ function BuyerMarketplace({
   const [orders, setOrders] = useState(savedOrderData.orders);
   const [savedCartData] = useState(readDemoCart);
   const [cart, setCart] = useState(savedCartData.cart);
+  const [savedProductData] = useState(readSavedProductIds);
+  const [savedProductIds, setSavedProductIds] = useState(savedProductData.ids);
+  const [savedProductError, setSavedProductError] = useState(savedProductData.error);
+  const [activeSection, setActiveSection] = useState("marketplace");
+  const [comparisonGroup, setComparisonGroup] = useState("");
   const [cartError, setCartError] = useState(savedCartData.error);
   const [quantityDrafts, setQuantityDrafts] = useState({});
   const [cartOpen, setCartOpen] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
   const [detailListingId, setDetailListingId] = useState("");
   const [filters, setFilters] = useState(() => ({
-    search: "",
+    search: initialSearch,
     category: initialCategory,
     location: "",
     minPrice: "",
@@ -120,6 +184,22 @@ function BuyerMarketplace({
     if (filters.sort === "price-high") return second.price - first.price;
     return first.product.localeCompare(second.product);
   });
+  const savedListings = listings.filter((listing) =>
+    savedProductIds.includes(listing.id),
+  );
+  const displayedListings =
+    activeSection === "saved"
+      ? visibleListings.filter((listing) => savedProductIds.includes(listing.id))
+      : visibleListings;
+  const comparisonListings = comparisonGroup
+    ? listings
+        .filter(
+          (listing) =>
+            listing.quantity > 0 &&
+            getComparisonGroup(listing) === comparisonGroup,
+        )
+        .sort((first, second) => first.price - second.price)
+    : [];
   const cartListings = cart
     .map((item) => ({
       ...item,
@@ -130,7 +210,7 @@ function BuyerMarketplace({
     (total, item) => total + item.quantity * item.listing.price,
     0,
   );
-  const cartCount = cartListings.reduce((total, item) => total + item.quantity, 0);
+  const cartCount = cartListings.length;
 
   useEffect(() => {
     function refreshOrders(event) {
@@ -147,6 +227,11 @@ function BuyerMarketplace({
         const currentCart = readDemoCart();
         setCart(currentCart.cart);
         setCartError(currentCart.error);
+      }
+      if (event.key === demoSavedProductsKey || event.key === null) {
+        const currentSavedProducts = readSavedProductIds();
+        setSavedProductIds(currentSavedProducts.ids);
+        setSavedProductError(currentSavedProducts.error);
       }
     }
 
@@ -168,6 +253,24 @@ function BuyerMarketplace({
       maxPrice: "",
       sort: "recommended",
     });
+  }
+
+  function toggleSavedProduct(listingId) {
+    setSavedProductError("");
+    const nextIds = savedProductIds.includes(listingId)
+      ? savedProductIds.filter((id) => id !== listingId)
+      : [...savedProductIds, listingId];
+    try {
+      window.localStorage.setItem(
+        demoSavedProductsKey,
+        JSON.stringify(nextIds),
+      );
+      setSavedProductIds(nextIds);
+    } catch {
+      setSavedProductError(
+        "Your saved products could not be updated. Check browser storage and try again.",
+      );
+    }
   }
 
   function saveCart(updatedCart) {
@@ -276,21 +379,43 @@ function BuyerMarketplace({
       checkoutId,
     }));
 
+    const updatedOrders = [...newOrders, ...currentData.orders];
     try {
-      const updatedOrders = [...newOrders, ...currentData.orders];
       window.localStorage.setItem(demoOrdersKey, JSON.stringify(updatedOrders));
-      window.localStorage.setItem(demoCartKey, JSON.stringify([]));
-      setOrders(updatedOrders);
-      setCart([]);
-      setQuantityDrafts({});
-      setCartMessage("Demo order placed. No payment was collected.");
-      setOrderStorageError("");
-      setCartError("");
     } catch {
       setOrderStorageError(
         "Your demo order could not be saved. Check your browser storage settings and try again.",
       );
+      return;
     }
+
+    try {
+      window.localStorage.setItem(demoCartKey, JSON.stringify([]));
+    } catch {
+      try {
+        window.localStorage.setItem(
+          demoOrdersKey,
+          JSON.stringify(currentData.orders),
+        );
+      } catch {
+        setOrderStorageError(
+          "The cart could not be cleared and the order may have been saved. Check My Orders before trying again.",
+        );
+        return;
+      }
+
+      setOrderStorageError(
+        "The cart could not be cleared, so the order was not placed. Your cart is unchanged; check browser storage and try again.",
+      );
+      return;
+    }
+
+    setOrders(updatedOrders);
+    setCart([]);
+    setQuantityDrafts({});
+    setCartMessage("Demo order placed. No payment was collected.");
+    setOrderStorageError("");
+    setCartError("");
   }
 
   function startOrderRequest(listingId) {
@@ -336,7 +461,8 @@ function BuyerMarketplace({
         (order) =>
           order.listingId === listing.id &&
           order.buyerEmail === buyerEmail &&
-          order.status === "pending",
+          order.status !== "rejected" &&
+          order.status !== "completed",
       );
       if (existingRequest) {
         setOrders(currentData.orders);
@@ -392,6 +518,17 @@ function BuyerMarketplace({
         </header>
         <div className="marketplace-header-actions">
           <button
+            className={`marketplace-saved-button ${activeSection === "saved" ? "is-active" : ""}`}
+            type="button"
+            onClick={() =>
+              setActiveSection((section) =>
+                section === "saved" ? "marketplace" : "saved",
+              )
+            }
+          >
+            Saved products <span>{savedListings.length}</span>
+          </button>
+          <button
             className="marketplace-cart-button"
             type="button"
             onClick={() => setCartOpen((open) => !open)}
@@ -419,6 +556,9 @@ function BuyerMarketplace({
         <p className="marketplace-error" role="alert">{savedData.error}</p>
       ) : (
         <>
+          {savedProductError && (
+            <p className="marketplace-error" role="alert">{savedProductError}</p>
+          )}
           {unreadResponses.length > 0 && (
             <section
               className="farmer-response-notice"
@@ -491,6 +631,63 @@ function BuyerMarketplace({
               </select>
             </label>
           </div>
+
+          {activeSection === "saved" && (
+            <section className="saved-products-heading">
+              <div>
+                <span className="marketplace-eyebrow">YOUR SHORTLIST</span>
+                <h3>Saved products</h3>
+                <p>Keep track of produce you may want to order.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSection("marketplace")}
+              >
+                Back to all listings
+              </button>
+            </section>
+          )}
+
+          {comparisonListings.length > 1 && (
+            <section className="product-comparison" aria-label="Product price comparison">
+              <div className="product-comparison-heading">
+                <div>
+                  <span className="marketplace-eyebrow">FARMER OFFERS</span>
+                  <h3>Compare {comparisonListings[0].product}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setComparisonGroup("")}
+                  aria-label="Close product comparison"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="comparison-table-wrap">
+                <table className="comparison-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Farmer</th>
+                      <th scope="col">Quantity</th>
+                      <th scope="col">Price / unit</th>
+                      <th scope="col">Location</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparisonListings.map((offer) => (
+                      <tr key={offer.id}>
+                        <th scope="row">{offer.farmerName}</th>
+                        <td>{offer.quantity} {offer.unit}</td>
+                        <td className="comparison-price">{formatNaira(offer.price)} / {offer.unit}</td>
+                        <td>{offer.location}, Lagos</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>Prices are shown per selling unit. Check each listing for harvest and quality details.</p>
+            </section>
+          )}
 
           <div className="marketplace-advanced-filters">
             <label>
@@ -612,8 +809,8 @@ function BuyerMarketplace({
 
           <div className="marketplace-results-heading" aria-live="polite">
             <strong>
-              {visibleListings.length}{" "}
-              {visibleListings.length === 1 ? "listing" : "listings"}
+              {displayedListings.length}{" "}
+              {displayedListings.length === 1 ? "listing" : "listings"}
             </strong>
             {(filters.search || filters.category || filters.location || filters.minPrice || filters.maxPrice) && (
               <button
@@ -630,32 +827,43 @@ function BuyerMarketplace({
             <p className="marketplace-error" role="alert">{orderStorageError}</p>
           )}
 
-          {visibleListings.length > 0 ? (
+          {displayedListings.length > 0 ? (
             <div className="marketplace-listings">
-              {visibleListings.map((listing) => {
+              {displayedListings.map((listing) => {
                 const category = productCategories.find(
                   (item) => item.value === listing.category,
                 );
                 const fulfillment = fulfillmentOptions.find(
                   (item) => item.value === listing.fulfillment,
                 );
-                const existingRequest = buyerOrders.find(
+                const listingRequests = buyerOrders.filter(
                   (order) => order.listingId === listing.id,
+                );
+                const existingRequest = listingRequests.find(
+                  (order) => order.status === "pending",
+                );
+                const latestRequest = listingRequests.reduce(
+                  (latest, request) =>
+                    !latest || request.createdAt > latest.createdAt
+                      ? request
+                      : latest,
+                  null,
                 );
                 const isWholeUnit =
                   listing.unit !== "kg" && listing.unit !== "tonne";
                 const estimatedTotal =
                   Number(requestQuantity) * listing.price;
-                const comparisonGroup =
-                  listing.comparisonGroup || listing.product.toLowerCase();
-                const comparisonListings = listings.filter(
+                const listingComparisonGroup = getComparisonGroup(listing);
+                const sameProductListings = listings.filter(
                   (item) =>
-                    (item.comparisonGroup || item.product.toLowerCase()) ===
-                    comparisonGroup,
+                    item.quantity > 0 &&
+                    getComparisonGroup(item) === listingComparisonGroup,
                 );
                 const bestPrice = Math.min(
-                  ...comparisonListings.map((item) => item.price),
+                  ...sameProductListings.map((item) => item.price),
                 );
+                const harvestInformation = getHarvestInformation(listing);
+                const isSaved = savedProductIds.includes(listing.id);
 
                 return (
                   <article className="marketplace-listing" key={listing.id}>
@@ -699,19 +907,31 @@ function BuyerMarketplace({
                         <dt>Location</dt>
                         <dd>{listing.location}, Lagos</dd>
                       </div>
+                      <div>
+                        <dt>Freshness</dt>
+                        <dd>{harvestInformation.freshnessLabel}</dd>
+                      </div>
                     </dl>
                     <div className="marketplace-listing-footer">
                       <span>{fulfillment.label}</span>
                     </div>
-                    {comparisonListings.length > 1 && (
+                    {sameProductListings.length > 1 && (
                       <p className="price-comparison-note">
-                        Compare {comparisonListings.length} farmer offers
+                        {sameProductListings.length} farmer offers available
                         {listing.price === bestPrice && (
                           <strong> · Best price</strong>
                         )}
                       </p>
                     )}
                     <div className="listing-card-actions">
+                      <button
+                        className={`listing-save-button ${isSaved ? "is-saved" : ""}`}
+                        type="button"
+                        aria-pressed={isSaved}
+                        onClick={() => toggleSavedProduct(listing.id)}
+                      >
+                        {isSaved ? "♥ Saved" : "♡ Save"}
+                      </button>
                       <button
                         className="listing-details-button"
                         type="button"
@@ -732,27 +952,27 @@ function BuyerMarketplace({
                         Add to cart
                       </button>
                     </div>
+                    {sameProductListings.length > 1 && (
+                      <button
+                        className="listing-compare-button"
+                        type="button"
+                        onClick={() => setComparisonGroup(listingComparisonGroup)}
+                      >
+                        Compare {sameProductListings.length} farmer offers
+                      </button>
+                    )}
                     {detailListingId === listing.id && (
                       <div className="listing-extra-details">
                         <p>
                           <strong>{listing.farmerName}</strong> · {listing.location}, Lagos
                         </p>
-                        <p>
-                          {listing.quantity} {listing.unit} available at{" "}
-                          {formatNaira(listing.price)} per {listing.unit}.
-                        </p>
-                        {comparisonListings.length > 1 && (
-                          <ul>
-                            {comparisonListings
-                              .slice()
-                              .sort((first, second) => first.price - second.price)
-                              .map((offer) => (
-                                <li key={offer.id}>
-                                  {offer.farmerName} — {formatNaira(offer.price)} / {offer.unit}
-                                </li>
-                              ))}
-                          </ul>
-                        )}
+                        <dl className="listing-quality-details">
+                          <div><dt>Available quantity</dt><dd>{listing.quantity} {listing.unit}</dd></div>
+                          <div><dt>Harvest date</dt><dd>{harvestInformation.dateLabel}</dd></div>
+                          <div><dt>Freshness</dt><dd>{harvestInformation.freshnessLabel}</dd></div>
+                          <div><dt>Product grade</dt><dd>{listing.grade || "Not specified"}</dd></div>
+                          <div><dt>Farmer location</dt><dd>{listing.location}, Lagos</dd></div>
+                        </dl>
                       </div>
                     )}
                     {existingRequest ? (
@@ -819,14 +1039,24 @@ function BuyerMarketplace({
                         </div>
                       </form>
                     ) : (
-                      <button
-                        className="order-request-open"
-                        disabled={Boolean(orderStorageError) || isGuest}
-                        type="button"
-                        onClick={() => startOrderRequest(listing.id)}
-                      >
-                        {isGuest ? "Join to request produce" : "Request produce"}
-                      </button>
+                      <>
+                        <button
+                          className="order-request-open"
+                          disabled={Boolean(orderStorageError) || isGuest}
+                          type="button"
+                          onClick={() => startOrderRequest(listing.id)}
+                        >
+                          {isGuest ? "Join to request produce" : "Request produce"}
+                        </button>
+                        {latestRequest && (
+                          <p
+                            className={`order-request-status status-${latestRequest.status}`}
+                            role="status"
+                          >
+                            Previous request {latestRequest.status}. You can send a new request.
+                          </p>
+                        )}
+                      </>
                     )}
                   </article>
                 );
@@ -836,12 +1066,18 @@ function BuyerMarketplace({
             <div className="marketplace-empty">
               <span className="marketplace-empty-icon" aria-hidden="true">⌕</span>
               <h3>
-                {listings.length === 0
+                {activeSection === "saved"
+                  ? savedProductIds.length === 0
+                    ? "No saved products yet"
+                    : "No saved listings match your filters"
+                  : listings.length === 0
                   ? "No farmer listings yet"
                   : "No listings match your filters"}
               </h3>
               <p>
-                {listings.length === 0
+                {activeSection === "saved"
+                  ? "Save products from the marketplace and they will appear here."
+                  : listings.length === 0
                   ? "Listings farmers save in this demo will appear here."
                   : "Try another product, category, or location."}
               </p>

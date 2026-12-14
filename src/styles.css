@@ -99,7 +99,7 @@ select {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
   color: var(--ink);
   text-decoration: none;
   font-family: "Segoe UI", system-ui, sans-serif;
@@ -109,9 +109,13 @@ select {
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  color: var(--green-dark);
+  width: 60px;
+  height: 60px;
+  border: 1px solid rgba(22, 75, 53, 0.12);
+  border-radius: 50%;
+  object-fit: contain;
+  clip-path: circle(50% at 50% 50%);
+  filter: drop-shadow(0 5px 11px rgba(22, 75, 53, 0.22));
 }
 
 .topbar-note {
@@ -523,7 +527,7 @@ select {
 .site-footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
   color: #fff;
   font-size: 19px;
   font-weight: 750;
@@ -532,20 +536,21 @@ select {
 }
 
 .site-footer-brand .brand-mark {
-  width: 32px;
-  height: 32px;
-  color: var(--green);
+  width: 72px;
+  height: 72px;
+  border-color: rgba(255, 255, 255, 0.35);
+  filter: drop-shadow(0 4px 9px rgba(0, 0, 0, 0.18));
 }
 
 .site-footer-identity p {
-  margin: 9px 0 0 42px;
+  margin: 9px 0 0;
   color: rgba(255, 255, 255, 0.82);
   font-size: 13px;
 }
 
 .site-footer-identity .site-footer-description {
   max-width: 500px;
-  margin-top: 12px;
+  margin: 12px 0 0;
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   line-height: 1.65;
@@ -653,6 +658,11 @@ select {
     justify-content: space-between;
     gap: 8px 18px;
     padding: 12px 0;
+  }
+
+  .brand-mark {
+    width: 48px;
+    height: 48px;
   }
 
   .primary-nav {

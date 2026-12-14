@@ -13,12 +13,17 @@ The project demonstrates:
 - Product image uploads
 - Buyer marketplace search and filters
 - Multiple farmer offers for the same crop and price comparison
+- Buyer saved products and side-by-side farmer offer comparison
+- Harvest date, freshness, product grade, stock, and location in product details
 - Saved shopping cart and simulated demo checkout
 - Produce availability and pricing
+- Homepage highlights and prices are read from active browser-local listings
 - Buyer demand requests
 - Farmer offers
 - Harvest calendars
 - Order-request lifecycle
+- Buyer order tracking through confirmation, preparation, pickup, and completion
+- Farmer sales analytics using browser-local demo activity
 - Responsive desktop and mobile layouts
 - Browser-friendly navigation
 
@@ -33,31 +38,35 @@ The project demonstrates:
 - Records expected harvests
 - Reviews buyer demand
 - Sends offers on buyer requests
-- Accepts or rejects buyer order requests
+- Confirms or rejects buyer requests and advances orders through fulfillment
 - Tracks inventory after accepted orders
+- Reviews sample sales, estimated revenue, active listings, and available stock
 
 ### Buyer
 
 - Creates a demo profile
 - Searches and filters marketplace listings
 - Compares offers from different farmers for the same crop
+- Saves favourite listings in a browser-local Saved Products section
 - Saves a cart and places simulated demo orders without payment
 - Requests a quantity from an available listing
 - Posts produce demands
 - Reviews and responds to farmer offers
-- Tracks accepted or rejected order requests
+- Follows order progress from pending through completion
 
 ## Business Rules
 
 - A profile must have a valid name and email address.
-- Listing quantity and price must be greater than zero.
+- New listings require a quantity and price greater than zero. A sold-out listing can retain zero stock in browser storage and is hidden from buyers.
 - Count-based units such as crates, baskets, birds, and animals require whole-number quantities.
 - A kilogram or tonne can use decimal quantities.
 - A buyer cannot request more than the listing's remaining quantity.
-- Duplicate pending requests for the same listing and buyer are prevented.
-- A farmer can respond to a pending request only once.
-- Accepting an order reduces the listing's remaining inventory.
+- Duplicate requests are prevented while a buyer's request is pending or in progress; another request is available after rejection or completion.
+- A farmer can confirm or reject a pending request.
+- Confirming an order reduces the listing's remaining inventory.
+- Confirmed orders progress through preparation, ready for pickup, and completion.
 - A listing with zero remaining quantity leaves the marketplace.
+- Buyer demands disappear from the farmer board after their needed-by date, and expired offers cannot be accepted.
 - Demand and harvest dates must be valid dates.
 - All data is simulated and stored only in the current browser.
 
@@ -113,14 +122,15 @@ The generated site is written to `dist/`.
 1. Start without browser demo data or clear the AgroBridge keys in browser storage.
 2. Create a buyer profile.
 3. Browse seeded marketplace listings.
-4. Compare the three tomato offers and open their details.
+4. Compare the three tomato offers, save favourites, and open product quality details.
 5. Add produce to the cart, adjust quantities, and place a demo order.
 6. Open buyer order history and review the pending order.
 7. Switch to a farmer profile and open order requests.
-8. Accept or reject a buyer request/order.
-9. Switch back to the buyer and verify the response.
-10. Create, edit, or delete a product listing with an uploaded image.
-11. Demonstrate buyer demand and harvest features.
+8. Confirm a buyer request, then advance it through preparation, ready for pickup, and completion.
+9. Open farmer sales analytics and inspect the sample activity.
+10. Switch back to the buyer and follow the order tracking progress.
+11. Create, edit, or delete a product listing with an uploaded image, harvest date, and grade.
+12. Demonstrate buyer demand and harvest features.
 
 Use browser tabs or separate demo profiles to simulate farmer and buyer interaction. Since data is browser-local, keep both personas in the same browser profile.
 

@@ -1055,3 +1055,273 @@
     grid-column: 1 / -1;
   }
 }
+
+.marketplace-saved-button {
+  min-height: 34px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e5eae4;
+  border-radius: 7px;
+  background: #fff;
+  color: #4b5a4f;
+  font-size: 9px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.marketplace-saved-button:hover,
+.marketplace-saved-button.is-active {
+  border-color: #b7c8b7;
+  background: #f3f7f0;
+  color: #315d3d;
+}
+
+.marketplace-saved-button span {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #edf3e8;
+  color: #4c7049;
+  font-size: 8px;
+}
+
+.saved-products-heading {
+  margin: 0 0 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #e7ede3;
+  border-radius: 9px;
+  background: #f8faf6;
+}
+
+.saved-products-heading h3,
+.product-comparison-heading h3 {
+  margin: 5px 0 3px;
+  color: #35453a;
+  font-size: 13px;
+}
+
+.saved-products-heading p,
+.product-comparison > p {
+  margin: 0;
+  color: #849087;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.saved-products-heading > button,
+.product-comparison-heading > button {
+  min-height: 31px;
+  padding: 0 9px;
+  flex: 0 0 auto;
+  border: 1px solid #e0e8de;
+  border-radius: 6px;
+  background: #fff;
+  color: #54705a;
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.product-comparison {
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid #dfe9dc;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #f8fbf6, #fff);
+}
+
+.product-comparison-heading {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.product-comparison-heading > button {
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.comparison-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e8ede7;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.comparison-table {
+  width: 100%;
+  min-width: 470px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f0f2ef;
+  color: #657267;
+  font-size: 8px;
+}
+
+.comparison-table thead th {
+  background: #f7f9f6;
+  color: #818c82;
+  font-weight: 600;
+}
+
+.comparison-table tbody th {
+  color: #35453a;
+  font-weight: 650;
+}
+
+.comparison-table tbody tr:last-child th,
+.comparison-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.comparison-table .comparison-price {
+  color: #32633e;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.product-comparison > p {
+  margin-top: 8px;
+}
+
+.listing-card-actions {
+  display: flex;
+  align-items: center;
+}
+
+.listing-details-button,
+.listing-add-cart {
+  flex: 1;
+}
+
+.listing-save-button,
+.listing-compare-button {
+  min-height: 33px;
+  padding: 0 9px;
+  border: 1px solid #e2e9df;
+  border-radius: 6px;
+  background: #fff;
+  color: #536b57;
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.listing-save-button.is-saved {
+  border-color: #e6d9d4;
+  background: #fff8f5;
+  color: #a45e50;
+}
+
+.listing-compare-button {
+  width: 100%;
+  margin-top: 7px;
+  background: #f7faf5;
+  color: #3f6b46;
+}
+
+.listing-quality-details {
+  margin: 8px 0 0;
+  padding-top: 9px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  border-top: 1px solid #e8ede7;
+}
+
+.listing-quality-details div {
+  min-width: 0;
+}
+
+.listing-quality-details dt {
+  color: #89938b;
+  font-size: 8px;
+}
+
+.listing-quality-details dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  color: #4b5a4f;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.order-request-status.status-confirmed,
+.buyer-order-status.status-confirmed,
+.buyer-order-status.status-accepted {
+  background: #eaf3e9;
+  color: #46734c;
+}
+
+.order-request-status.status-preparing,
+.buyer-order-status.status-preparing {
+  background: #eef4e6;
+  color: #647d43;
+}
+
+.order-request-status.status-ready,
+.buyer-order-status.status-ready {
+  background: #e8f4ef;
+  color: #3c7960;
+}
+
+.order-request-status.status-completed,
+.buyer-order-status.status-completed {
+  background: #e2f0e5;
+  color: #326d41;
+}
+
+@media (max-width: 520px) {
+  .saved-products-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .saved-products-heading > button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .marketplace-listing p,
+  .marketplace-listing-footer,
+  .marketplace-details dt,
+  .listing-quality-details dt,
+  .order-quantity-hint,
+  .order-request-status,
+  .price-comparison-note,
+  .comparison-table th,
+  .comparison-table td {
+    font-size: 10px;
+  }
+
+  .marketplace-details dd,
+  .listing-quality-details dd {
+    font-size: 11px;
+  }
+
+  .listing-card-actions button,
+  .listing-compare-button,
+  .order-request-open,
+  .order-request-submit,
+  .order-request-cancel {
+    font-size: 10px;
+  }
+}

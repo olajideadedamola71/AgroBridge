@@ -12,6 +12,7 @@ export const fulfillmentOptions = [
   { value: "delivery", label: "Delivery available" },
   { value: "both", label: "Pickup and delivery" },
 ];
+export const productGrades = ["Grade A", "Grade B", "Grade C"];
 
 function isDateOnly(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -57,7 +58,7 @@ export function isValidDemoListing(listing) {
     listing.product.trim().length > 0 &&
     productCategories.some((category) => category.value === listing.category) &&
     Number.isFinite(listing.quantity) &&
-    listing.quantity > 0 &&
+    listing.quantity >= 0 &&
     (unitsByCategory[listing.category] || []).includes(listing.unit) &&
     isValidProductForm(listing) &&
     Number.isFinite(listing.price) &&
@@ -69,6 +70,12 @@ export function isValidDemoListing(listing) {
     fulfillmentOptions.some((option) => option.value === listing.fulfillment) &&
     typeof listing.farmerName === "string" &&
     typeof listing.farmerEmail === "string" &&
+    (listing.harvestDate === undefined ||
+      listing.harvestDate === "" ||
+      isDateOnly(listing.harvestDate)) &&
+    (listing.grade === undefined ||
+      listing.grade === "" ||
+      productGrades.includes(listing.grade)) &&
     (listing.imageData === undefined ||
       (typeof listing.imageData === "string" &&
         (listing.imageData === "" ||
@@ -340,7 +347,11 @@ function createSeedListings() {
         "/images/ripe-plantain.jpg",
       createdAt,
     },
-  ];
+  ].map((listing) => ({
+    ...listing,
+    harvestDate: createdAt.slice(0, 10),
+    grade: "Grade A",
+  }));
 }
 
 export function readDemoListings() {

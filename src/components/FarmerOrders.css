@@ -109,6 +109,26 @@
   color: #46734c;
 }
 
+.status-confirmed {
+  background: #eaf3e9;
+  color: #46734c;
+}
+
+.status-preparing {
+  background: #eef4e6;
+  color: #647d43;
+}
+
+.status-ready {
+  background: #e8f4ef;
+  color: #3c7960;
+}
+
+.status-completed {
+  background: #e2f0e5;
+  color: #326d41;
+}
+
 .status-rejected {
   background: #f8ece8;
   color: #a45e50;
@@ -161,10 +181,18 @@
 
 .farmer-order-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid #f0f2ef;
+}
+
+.order-progress-hint {
+  margin-right: auto;
+  color: #89938b;
+  font-size: 8px;
 }
 
 .accept-order-button,
@@ -245,4 +273,17 @@
   font-size: 8px;
   line-height: 1.5;
   text-align: center;
+}
+
+@media (max-width: 680px) {
+  .farmer-order-details dt,
+  .order-progress-hint,
+  .orders-note {
+    font-size: 10px;
+  }
+
+  .farmer-order-details dd,
+  .order-status-pill {
+    font-size: 10px;
+  }
 }

@@ -239,3 +239,17 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+@media (max-width: 680px) {
+  .demand-details dt,
+  .demands-note,
+  .farmer-offer-notice {
+    font-size: 10px;
+  }
+
+  .demand-details dd,
+  .demand-offer-button,
+  .demand-offer-sent {
+    font-size: 11px;
+  }
+}
