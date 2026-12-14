@@ -16,6 +16,12 @@ import {
   getUnreadFarmerOfferResponses,
   readDemoOffers,
 } from "./data/demoOffers.js";
+import {
+  activateDemoProfile,
+  addDemoProfile,
+  readDemoProfiles,
+  resetDemoData,
+} from "./data/demoProfiles.js";
 import { lagosAreas } from "./data/lagosAreas.js";
 
 const buyerTypes = [
@@ -47,15 +53,6 @@ function getViewFromHash() {
   return validViews.has(view) ? view : "home";
 }
 
-function isDemoProfile(profile) {
-  return (
-    profile &&
-    typeof profile.name === "string" &&
-    typeof profile.email === "string" &&
-    (profile.role === "farmer" || profile.role === "buyer")
-  );
-}
-
 function AgroBridgeMark() {
   return (
     <img
@@ -65,28 +62,6 @@ function AgroBridgeMark() {
       alt=""
     />
   );
-}
-
-function readSavedProfile() {
-  try {
-    const savedProfile = window.localStorage.getItem("agroBridge.demoProfile");
-    if (!savedProfile) return { profile: null, error: "" };
-
-    const profile = JSON.parse(savedProfile);
-    if (!isDemoProfile(profile)) {
-      return {
-        profile: null,
-        error: "The saved demo profile could not be read. Please clear it and register again.",
-      };
-    }
-
-    return { profile, error: "" };
-  } catch {
-    return {
-      profile: null,
-      error: "Browser storage is unavailable. Your demo profile cannot be loaded.",
-    };
-  }
 }
 
 function countUnreadFarmerOfferResponses(profile) {
@@ -103,8 +78,9 @@ function countUnreadFarmerOfferResponses(profile) {
 
 function App() {
   const [role, setRole] = useState("farmer");
-  const [savedDemo] = useState(readSavedProfile);
-  const [profile, setProfile] = useState(savedDemo.profile);
+  const [savedDemo] = useState(readDemoProfiles);
+  const [profiles, setProfiles] = useState(savedDemo.profiles);
+  const [profile, setProfile] = useState(savedDemo.activeProfile);
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [error, setError] = useState(savedDemo.error);
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
@@ -168,40 +144,79 @@ function App() {
       createdAt: new Date().toISOString(),
     };
 
-    try {
-      window.localStorage.setItem(
-        "agroBridge.demoProfile",
-        JSON.stringify(demoProfile),
-      );
-      setProfile(demoProfile);
-    } catch {
-      setError(
-        "We could not save this demo profile in your browser. Check your browser storage settings and try again.",
-      );
+    const result = addDemoProfile(demoProfile);
+    if (result.error) {
+      setError(result.error);
+      return;
     }
+
+    setProfiles(result.profiles);
+    setProfile(result.activeProfile);
+    navigate(result.activeProfile.role === "farmer" ? "farmerOrders" : "profile");
   }
 
   function startAnotherProfile() {
-    try {
-      window.localStorage.removeItem("agroBridge.demoProfile");
-      setProfile(null);
-      navigate("profile");
-      setError("");
-      setForm({
-        name: "",
-        email: "",
-        phone: "",
-        area: "",
-        farmName: "",
-        buyerType: "",
-        businessName: "",
-      });
-      setRole("farmer");
-    } catch {
-      setError(
-        "The saved demo profile could not be cleared. Check your browser storage settings and try again.",
-      );
+    setProfile(null);
+    navigate("profile");
+    setError("");
+    setForm({
+      name: "",
+      email: "",
+      phone: "",
+      area: "",
+      farmName: "",
+      buyerType: "",
+      businessName: "",
+    });
+    setRole("farmer");
+  }
+
+  function switchProfile(profileId) {
+    const result = activateDemoProfile(profileId);
+    if (result.error) {
+      setError(result.error);
+      return;
     }
+
+    setProfiles(result.profiles);
+    setProfile(result.activeProfile);
+    setError("");
+    navigate(result.activeProfile.role === "farmer" ? "farmerOrders" : "profile");
+  }
+
+  function handleResetDemoData(event) {
+    if (
+      !window.confirm(
+        "Reset all AgroBridge demo data in this browser? This will remove saved profiles, listings, orders, requests, and cart data.",
+      )
+    ) {
+      return;
+    }
+
+    const result = resetDemoData();
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+
+    event.currentTarget.closest("details")?.removeAttribute("open");
+    setProfiles([]);
+    setProfile(null);
+    setFarmerOfferUnreadCount(0);
+    setMarketplaceCategory("");
+    setMarketplaceSearch("");
+    setForm({
+      name: "",
+      email: "",
+      phone: "",
+      area: "",
+      farmName: "",
+      buyerType: "",
+      businessName: "",
+    });
+    setRole("farmer");
+    setError("");
+    navigate("profile");
   }
 
   const pageContent = {
@@ -271,6 +286,9 @@ function App() {
       ? "farmerDemands"
       : "buyerDemand"
     : "profile";
+  const profileOptions = profile
+    ? profiles.filter((savedProfile) => savedProfile.id !== profile.id)
+    : profiles;
 
   return (
     <main className="page-shell">
@@ -316,7 +334,64 @@ function App() {
             Dashboard
           </a>
         </nav>
-        <span className="topbar-note">A marketplace for local agriculture</span>
+        <details className="profile-switcher">
+          <summary>
+            <span>
+              {profile
+                ? `${profile.name} · ${profile.role === "farmer" ? "Farmer" : "Buyer"}`
+                : "Demo profiles"}
+            </span>
+            <span className="profile-switcher-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div className="profile-switcher-menu">
+            <span className="profile-switcher-heading">
+              {profile ? "SWITCH PROFILE" : "SAVED PROFILES"}
+            </span>
+            {error && <p className="profile-switcher-error" role="alert">{error}</p>}
+            {profileOptions.length > 0 ? (
+              profileOptions.map((savedProfile) => (
+                <button
+                  className="profile-switcher-option"
+                  key={savedProfile.id}
+                  type="button"
+                  onClick={(event) => {
+                    switchProfile(savedProfile.id);
+                    event.currentTarget.closest("details")?.removeAttribute("open");
+                  }}
+                >
+                  {savedProfile.name} ·{" "}
+                  {savedProfile.role === "farmer" ? "Farmer" : "Buyer"}
+                </button>
+              ))
+            ) : (
+              <p className="profile-switcher-empty">
+                {profile ? "No other profiles saved yet." : "No profiles saved yet."}
+              </p>
+            )}
+            {profile && profileOptions.length === 0 && (
+              <p className="profile-switcher-empty">
+                Add a Buyer or Farmer profile to try both sides.
+              </p>
+            )}
+            <button
+              className="profile-switcher-option"
+              type="button"
+              onClick={(event) => {
+                startAnotherProfile();
+                event.currentTarget.closest("details")?.removeAttribute("open");
+              }}
+            >
+              + Add profile
+            </button>
+            <button
+              className="profile-switcher-reset"
+              type="button"
+              onClick={handleResetDemoData}
+            >
+              Reset demo data
+            </button>
+          </div>
+        </details>
       </header>
 
       <div

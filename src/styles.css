@@ -118,13 +118,101 @@ select {
   filter: drop-shadow(0 5px 11px rgba(22, 75, 53, 0.22));
 }
 
-.topbar-note {
-  color: #849087;
-  font-size: 11px;
+.profile-switcher {
+  position: relative;
+  margin-left: auto;
+  flex: 0 1 auto;
+  z-index: 20;
 }
 
-.topbar-note {
-  margin-left: auto;
+.profile-switcher summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 9px 12px;
+  border: 1px solid rgba(22, 75, 53, 0.14);
+  border-radius: 12px;
+  color: var(--green-dark);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.profile-switcher summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-switcher summary > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-switcher-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.profile-switcher-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 8px;
+  width: min(280px, calc(100vw - 40px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(22, 75, 53, 0.16);
+  z-index: 30;
+}
+
+.profile-switcher-heading {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.profile-switcher-option,
+.profile-switcher-reset {
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
+  background: #f5f8f4;
+  font-size: 12px;
+  text-align: left;
+}
+
+.profile-switcher-option:hover,
+.profile-switcher-reset:hover {
+  background: var(--green-soft);
+}
+
+.profile-switcher-empty,
+.profile-switcher-error {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.profile-switcher-error {
+  color: #a23b32;
+}
+
+.profile-switcher-reset {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 9px 9px;
+  color: #8d392f;
+  background: #fff;
 }
 
 .content {
@@ -693,8 +781,20 @@ select {
     font-size: 12px;
   }
 
-  .topbar-note {
-    display: none;
+  .brand {
+    order: 1;
+  }
+
+  .profile-switcher {
+    order: 2;
+  }
+
+  .profile-switcher summary {
+    max-width: min(230px, calc(100vw - 120px));
+  }
+
+  .primary-nav {
+    order: 3;
   }
 
   .primary-nav .primary-nav-start {
