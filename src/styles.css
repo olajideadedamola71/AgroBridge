@@ -141,6 +141,20 @@ select {
   padding: 0;
 }
 
+@media (min-width: 681px) {
+  .content-marketplace {
+    display: block;
+  }
+
+  .content-marketplace .marketplace-form-card {
+    padding: 0;
+    border: 0;
+    box-shadow:
+      0 18px 52px rgba(44, 65, 47, 0.075),
+      inset 0 0 0 1px rgba(231, 236, 229, 0.95);
+  }
+}
+
 .intro {
   padding-bottom: 12px;
 }

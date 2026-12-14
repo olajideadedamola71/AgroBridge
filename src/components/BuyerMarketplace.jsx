@@ -835,7 +835,15 @@ function BuyerMarketplace({
           )}
 
           {displayedListings.length > 0 ? (
-            <div className="marketplace-listings">
+            <div
+              className={`marketplace-listings ${
+                displayedListings.some(
+                  (listing) => listing.id === detailListingId,
+                )
+                  ? "has-expanded-card"
+                  : ""
+              }`}
+            >
               {displayedListings.map((listing) => {
                 const category = productCategories.find(
                   (item) => item.value === listing.category,
@@ -885,7 +893,12 @@ function BuyerMarketplace({
                 const isSaved = savedProductIds.includes(listing.id);
 
                 return (
-                  <article className="marketplace-listing" key={listing.id}>
+                  <article
+                    className={`marketplace-listing ${
+                      detailListingId === listing.id ? "is-expanded" : ""
+                    }`}
+                    key={listing.id}
+                  >
                     {listingImage && (
                       <img
                         className="marketplace-listing-image"
@@ -944,6 +957,15 @@ function BuyerMarketplace({
                         )}
                       </p>
                     )}
+                    {sameProductListings.length > 1 && (
+                      <button
+                        className="listing-compare-button"
+                        type="button"
+                        onClick={() => setComparisonGroup(listingComparisonGroup)}
+                      >
+                        Compare {sameProductListings.length} farmer offers
+                      </button>
+                    )}
                     <div className="listing-card-actions">
                       <button
                         className={`listing-save-button ${isSaved ? "is-saved" : ""}`}
@@ -973,15 +995,6 @@ function BuyerMarketplace({
                         Add to cart
                       </button>
                     </div>
-                    {sameProductListings.length > 1 && (
-                      <button
-                        className="listing-compare-button"
-                        type="button"
-                        onClick={() => setComparisonGroup(listingComparisonGroup)}
-                      >
-                        Compare {sameProductListings.length} farmer offers
-                      </button>
-                    )}
                     {detailListingId === listing.id && (
                       <div className="listing-extra-details">
                         <p>

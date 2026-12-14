@@ -319,7 +319,15 @@ function App() {
         <span className="topbar-note">A marketplace for local agriculture</span>
       </header>
 
-      <div className={`content ${activeView === "home" ? "content-home" : ""}`}>
+      <div
+        className={`content ${
+          activeView === "home"
+            ? "content-home"
+            : activeView === "marketplace"
+              ? "content-marketplace"
+              : ""
+        }`}
+      >
         {activeView === "home" ? (
           <HomePage
             onExplore={(category, search) =>
@@ -340,7 +348,9 @@ function App() {
         </section>
 
         <section
-          className="form-card"
+          className={`form-card ${
+            activeView === "marketplace" ? "marketplace-form-card" : ""
+          }`}
           aria-label={pageContent.regionLabel}
         >
           {activeView === "marketplace" ? (

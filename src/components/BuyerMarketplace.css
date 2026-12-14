@@ -220,21 +220,34 @@
 
 .marketplace-listings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-items: stretch;
+  gap: 24px;
+}
+
+.marketplace-listings.has-expanded-card {
+  align-items: start;
 }
 
 .marketplace-listing {
   min-width: 0;
+  height: 100%;
   padding: 14px;
+  display: flex;
+  flex-direction: column;
   border: 1px solid #e8ede7;
   border-radius: 10px;
   background: #fff;
 }
 
+.marketplace-listings.has-expanded-card .marketplace-listing:not(.is-expanded) {
+  height: auto;
+}
+
 .marketplace-listing-image {
   width: calc(100% + 28px);
-  height: 150px;
+  height: auto;
+  aspect-ratio: 4 / 3;
   margin: -14px -14px 12px;
   display: block;
   object-fit: cover;
@@ -678,11 +691,6 @@
   font-size: 11px;
 }
 
-.marketplace-listings {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
-  gap: 14px;
-}
-
 .marketplace-listing {
   padding: 15px;
   border-color: #e6e9e1;
@@ -698,7 +706,8 @@
 
 .marketplace-listing-image {
   width: calc(100% + 30px);
-  height: 170px;
+  height: auto;
+  aspect-ratio: 4 / 3;
   margin: -15px -15px 13px;
 }
 
@@ -781,7 +790,8 @@
 }
 
 .listing-card-actions {
-  margin-top: 12px;
+  margin-top: auto;
+  padding-top: 12px;
   display: grid;
   grid-template-columns: .75fr 1.25fr;
   gap: 7px;
@@ -1009,6 +1019,11 @@
 }
 
 @media (max-width: 700px) {
+  .marketplace-listings {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 14px;
+  }
+
   .marketplace-filters {
     grid-template-columns: 1fr 1fr;
   }
