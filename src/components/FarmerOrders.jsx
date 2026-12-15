@@ -4,12 +4,19 @@ import {
   readDemoOrders,
   updateDemoOrderStatus,
 } from "../data/demoOrders.js";
+import { readDemoProfiles } from "../data/demoProfiles.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerOrders.css";
 
+const requestedOrderStatus = orderStatuses[0].value;
+const contactUnlockedStatuses = new Set(
+  orderStatuses.slice(1).map((status) => status.value),
+);
+
 function FarmerOrders({ farmerEmail, onBack }) {
   const [savedData] = useState(readDemoOrders);
+  const [profileData] = useState(readDemoProfiles);
   const [orders, setOrders] = useState(savedData.orders);
   const [error, setError] = useState(savedData.error);
   const [confirmation, setConfirmation] = useState("");
@@ -17,7 +24,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
     (order) => order.farmerEmail === farmerEmail,
   );
   const requestedCount = farmerOrders.filter(
-    (order) => order.status === "requested",
+    (order) => order.status === requestedOrderStatus,
   ).length;
 
   function respondToRequest(orderId, status) {
@@ -49,6 +56,9 @@ function FarmerOrders({ farmerEmail, onBack }) {
       </header>
 
       {error && <p className="orders-error" role="alert">{error}</p>}
+      {profileData.error && (
+        <p className="orders-error" role="alert">{profileData.error}</p>
+      )}
       {confirmation && (
         <p className="orders-confirmation" role="status">
           {confirmation}
@@ -78,14 +88,34 @@ function FarmerOrders({ farmerEmail, onBack }) {
               (item) => item.value === order.status,
             );
             const nextStatus = orderStatuses[statusIndex + 1];
+            const contactUnlocked = contactUnlockedStatuses.has(order.status);
+            const buyerProfile = profileData.profiles.find(
+              (profile) =>
+                profile.email.trim().toLowerCase() ===
+                order.buyerEmail.trim().toLowerCase(),
+            );
+            const buyerFirstName =
+              order.buyerName.trim().split(/\s+/)[0] || order.buyerName;
 
             return (
               <article className="farmer-order-card" key={order.id}>
                 <div className="farmer-order-top">
                   <div>
                     <span className="orders-eyebrow">REQUEST FROM</span>
-                    <h3>{order.buyerName}</h3>
-                    <p className="buyer-email">{order.buyerEmail}</p>
+                    <h3>{contactUnlocked ? order.buyerName : buyerFirstName}</h3>
+                    {contactUnlocked ? (
+                      <div className="order-contact-details">
+                        <span className="buyer-email">{order.buyerEmail}</span>
+                        <span className="buyer-email">
+                          {buyerProfile?.phone || "Phone number unavailable"}
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="order-contact-locked">
+                        <span aria-hidden="true">🔒</span>
+                        Contact details unlock when you accept this request
+                      </p>
+                    )}
                   </div>
                   <span className={`order-status-pill status-${order.status}`}>
                     {currentStatus.label}
@@ -125,7 +155,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
                         respondToRequest(order.id, nextStatus.value)
                       }
                     >
-                      {order.status === "requested"
+                      {order.status === requestedOrderStatus
                         ? "Accept request"
                         : `Mark as ${nextStatus.label.toLowerCase()}`}
                     </button>

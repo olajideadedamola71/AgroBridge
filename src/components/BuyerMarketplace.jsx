@@ -909,11 +909,16 @@ function BuyerMarketplace({
                     }`}
                     key={listing.id}
                   >
-                    {listingImage && (
+                    {listingImage ? (
                       <img
                         className="marketplace-listing-image"
                         src={listingImage}
                         alt={listing.product}
+                      />
+                    ) : (
+                      <div
+                        className="marketplace-listing-image marketplace-listing-image-placeholder"
+                        aria-hidden="true"
                       />
                     )}
                     <div className="marketplace-listing-content">

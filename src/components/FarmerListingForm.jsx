@@ -53,23 +53,64 @@ function readAndResizeImage(file) {
     reader.onload = () => {
       const image = new Image();
       image.onerror = () => reject(new Error("The selected file is not a valid image."));
-      image.onload = () => {
-        const maxDimension = 900;
-        const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext("2d");
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve({
-          imageData: canvas.toDataURL("image/jpeg", 0.82),
-          imageName: file.name,
-        });
+      image.onload = async () => {
+        try {
+          const maxBytes = 200 * 1024;
+          let scale = Math.min(1, 800 / image.width);
+          let quality = 0.75;
+          const canvas = document.createElement("canvas");
+          let blob;
+
+          while (true) {
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const context = canvas.getContext("2d");
+            if (!context) {
+              throw new Error("The selected image could not be processed.");
+            }
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            blob = await new Promise((resolveBlob) => {
+              canvas.toBlob(resolveBlob, "image/jpeg", quality);
+            });
+            if (!blob) {
+              throw new Error("The selected image could not be compressed.");
+            }
+            if (blob.size <= maxBytes) break;
+
+            if (quality > 0.45) {
+              quality = Math.max(0.45, quality - 0.1);
+            } else {
+              scale *= 0.85;
+              quality = 0.75;
+            }
+          }
+
+          const resizedReader = new FileReader();
+          resizedReader.onerror = () =>
+            reject(new Error("The resized image could not be read."));
+          resizedReader.onload = () =>
+            resolve({
+              imageData: resizedReader.result,
+              imageName: file.name,
+            });
+          resizedReader.readAsDataURL(blob);
+        } catch (error) {
+          reject(error);
+        }
       };
       image.src = reader.result;
     };
     reader.readAsDataURL(file);
   });
+}
+
+function isStorageQuotaError(error) {
+  return (
+    error?.name === "QuotaExceededError" ||
+    error?.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+    error?.code === 22 ||
+    error?.code === 1014
+  );
 }
 
 function todayAsDateInput() {
@@ -239,18 +280,43 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         return;
       }
 
-      const updatedListings = editingListingId
+      let listingToSave = listing;
+      let updatedListings = editingListingId
         ? currentData.listings.map((item) =>
-            item.id === editingListingId ? listing : item,
+            item.id === editingListingId ? listingToSave : item,
           )
-        : [listing, ...currentData.listings];
-      window.localStorage.setItem(
-        demoListingsKey,
-        JSON.stringify(updatedListings),
-      );
+        : [listingToSave, ...currentData.listings];
+      try {
+        window.localStorage.setItem(
+          demoListingsKey,
+          JSON.stringify(updatedListings),
+        );
+      } catch (error) {
+        if (!listing.imageData || !isStorageQuotaError(error)) throw error;
+
+        listingToSave = {
+          ...listing,
+          imageData: "",
+          imageUrl: "",
+          imageName: "",
+        };
+        updatedListings = editingListingId
+          ? currentData.listings.map((item) =>
+              item.id === editingListingId ? listingToSave : item,
+            )
+          : [listingToSave, ...currentData.listings];
+        window.localStorage.setItem(
+          demoListingsKey,
+          JSON.stringify(updatedListings),
+        );
+        setSaveError(
+          "Image too large, please choose a smaller photo. Your listing was saved without it.",
+        );
+      }
+
       setListings(updatedListings);
       setStorageError("");
-      setLastSaved(listing);
+      setLastSaved(listingToSave);
       setLastSavedAction(editingListingId ? "updated" : "created");
       setForm(createEmptyForm());
       setEditingListingId("");
@@ -349,6 +415,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           </span>
           <h2>{lastSavedAction === "updated" ? "Your listing is updated." : "Your produce is listed."}</h2>
           <p>Demo listing saved in this browser. You can add another one anytime.</p>
+          {saveError && (
+            <p className="listing-error" role="alert">{saveError}</p>
+          )}
           <div className="listing-summary">
             {(lastSaved.imageData || lastSaved.imageUrl) && (
               <img
@@ -472,7 +541,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                   <span>{form.imageName || "Current listing image"}</span>
                 </div>
               ) : (
-                <p className="listing-image-hint">JPG, PNG, or WebP. Maximum 8 MB.</p>
+                <p className="listing-image-hint">
+                  JPG, PNG, or WebP. Original up to 8 MB; saved image compressed to under 200 KB.
+                </p>
               )}
             </div>
 

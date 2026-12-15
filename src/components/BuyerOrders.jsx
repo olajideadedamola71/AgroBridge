@@ -5,6 +5,7 @@ import {
   orderStatuses,
   readDemoOrders,
 } from "../data/demoOrders.js";
+import { readDemoProfiles } from "../data/demoProfiles.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OrderStatusTimeline from "./OrderStatusTimeline.jsx";
@@ -23,13 +24,14 @@ function formatDate(value) {
 
 function BuyerOrders({ buyerEmail, onBack }) {
   const [savedData] = useState(readDemoOrders);
+  const [profileData] = useState(readDemoProfiles);
   const [orders, setOrders] = useState(savedData.orders);
   const [error, setError] = useState(savedData.error);
   const buyerOrders = orders.filter(
     (order) => order.buyerEmail === buyerEmail,
   );
   const unreadCount = buyerOrders.filter(
-    (order) => order.status !== "requested" && !order.buyerReadAt,
+    (order) => order.status !== orderStatuses[0].value && !order.buyerReadAt,
   ).length;
 
   useEffect(() => {
@@ -75,6 +77,9 @@ function BuyerOrders({ buyerEmail, onBack }) {
       </header>
 
       {error && <p className="buyer-orders-error" role="alert">{error}</p>}
+      {profileData.error && (
+        <p className="buyer-orders-error" role="alert">{profileData.error}</p>
+      )}
 
       {unreadCount > 0 && (
         <p className="buyer-orders-read-note" role="status">
@@ -92,6 +97,14 @@ function BuyerOrders({ buyerEmail, onBack }) {
             const currentStatus = orderStatuses.find(
               (item) => item.value === order.status,
             );
+            const contactUnlocked = orderStatuses
+              .slice(1)
+              .some((status) => status.value === order.status);
+            const farmerProfile = profileData.profiles.find(
+              (profile) =>
+                profile.email.trim().toLowerCase() ===
+                order.farmerEmail.trim().toLowerCase(),
+            );
 
             return (
               <article className="buyer-order-card" key={order.id}>
@@ -99,6 +112,19 @@ function BuyerOrders({ buyerEmail, onBack }) {
                   <div>
                     <span className="buyer-orders-eyebrow">FARMER</span>
                     <h3>{order.farmerName}</h3>
+                    {contactUnlocked ? (
+                      <div className="order-contact-details">
+                        <span>{order.farmerEmail}</span>
+                        <span>
+                          {farmerProfile?.phone || "Phone number unavailable"}
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="order-contact-locked">
+                        <span aria-hidden="true">🔒</span>
+                        Contact details unlock when the farmer accepts this request
+                      </p>
+                    )}
                   </div>
                   <span className={`buyer-order-status status-${order.status}`}>
                     {currentStatus.label}

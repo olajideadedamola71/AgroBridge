@@ -726,6 +726,10 @@
   object-fit: cover;
 }
 
+.marketplace-listing-image-placeholder {
+  background: #eef2ec;
+}
+
 .marketplace-listing-content {
   min-width: 0;
   flex: 1;
