@@ -79,7 +79,9 @@ function FarmerAnalytics({ farmerEmail, onBack }) {
         <article className="analytics-summary-card">
           <span className="analytics-card-icon" aria-hidden="true">₦</span>
           <span className="analytics-card-label">Estimated revenue</span>
-          <strong>{formatNaira(estimatedRevenue)}</strong>
+          <strong className="analytics-revenue">
+            {formatNaira(estimatedRevenue)}
+          </strong>
           <small>Completed orders only · demo estimate</small>
         </article>
         <article className="analytics-summary-card">

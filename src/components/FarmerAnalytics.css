@@ -122,6 +122,11 @@
   overflow-wrap: anywhere;
 }
 
+.analytics-summary-card .analytics-revenue {
+  font-size: clamp(12px, 1.8vw, 18px);
+  white-space: nowrap;
+}
+
 .analytics-summary-card small {
   margin-top: 4px;
   color: #99a199;

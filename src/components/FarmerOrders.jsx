@@ -6,6 +6,7 @@ import {
 } from "../data/demoOrders.js";
 import { readDemoProfiles } from "../data/demoProfiles.js";
 import { fulfillmentOptions } from "../data/listingData.js";
+import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerOrders.css";
 
@@ -89,6 +90,9 @@ function FarmerOrders({ farmerEmail, onBack }) {
             );
             const nextStatus = orderStatuses[statusIndex + 1];
             const contactUnlocked = contactUnlockedStatuses.has(order.status);
+            const category = productCategories.find(
+              (item) => item.value === order.category,
+            );
             const buyerProfile = profileData.profiles.find(
               (profile) =>
                 profile.email.trim().toLowerCase() ===
@@ -124,7 +128,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
 
                 <div className="farmer-order-product">
                   <strong>{order.product}</strong>
-                  <span>{order.category}</span>
+                  <span>{category?.label || order.category}</span>
                 </div>
 
                 <dl className="farmer-order-details">
