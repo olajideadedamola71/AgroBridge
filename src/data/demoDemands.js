@@ -36,6 +36,19 @@ function isValidDemoDemand(demand) {
   );
 }
 
+function correctLegacyDemandCategory(demand) {
+  if (
+    demand &&
+    typeof demand.product === "string" &&
+    demand.product.trim().toLowerCase() === "chicken" &&
+    demand.category === "fishery"
+  ) {
+    return { ...demand, category: "poultry" };
+  }
+
+  return demand;
+}
+
 export function readDemoDemands() {
   try {
     const savedDemands = window.localStorage.getItem(demoDemandsKey);
@@ -73,12 +86,19 @@ export function readDemoDemands() {
       return { demands: seededDemands, error: "" };
     }
 
-    const demands = JSON.parse(savedDemands);
+    const storedDemands = JSON.parse(savedDemands);
+    const demands = Array.isArray(storedDemands)
+      ? storedDemands.map(correctLegacyDemandCategory)
+      : storedDemands;
     if (!Array.isArray(demands) || !demands.every(isValidDemoDemand)) {
       return {
         demands: [],
         error: "Saved buyer requests could not be read. Clear the AgroBridge demo requests and try again.",
       };
+    }
+
+    if (JSON.stringify(demands) !== JSON.stringify(storedDemands)) {
+      window.localStorage.setItem(demoDemandsKey, JSON.stringify(demands));
     }
 
     return { demands, error: "" };
