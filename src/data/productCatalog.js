@@ -93,7 +93,7 @@ export const unitsByCategory = {
   poultry: ["bird", "egg tray", "dozen", "crate", "kg", "tray"],
   livestock: ["animal", "kg"],
   fishery: ["kg", "fish", "basket", "box"],
-  processed: ["kg", "pack", "carton", "box", "crate"],
+  processed: ["kg", "pack", "carton", "box", "crate", "bottle"],
 };
 
 export function findProductDefinition(category, productName) {

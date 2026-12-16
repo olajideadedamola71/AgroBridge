@@ -10,6 +10,7 @@ export const lagosAreas = [
   "Ibeju-Lekki",
   "Ifako-Ijaiye",
   "Ikeja",
+  "Ijede",
   "Ikorodu",
   "Kosofe",
   "Lagos Island",

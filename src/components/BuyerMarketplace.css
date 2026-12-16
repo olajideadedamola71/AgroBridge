@@ -414,11 +414,6 @@
   margin-top: 12px;
 }
 
-.order-request-open:hover,
-.order-request-submit:hover:not(:disabled) {
-  background: var(--green-dark);
-}
-
 .order-request-open:disabled,
 .order-request-submit:disabled {
   cursor: not-allowed;
@@ -722,13 +717,8 @@
   border-color: #e6e9e1;
   border-radius: 9px;
   box-shadow: 0 3px 12px rgba(35, 57, 39, .025);
-  transition: transform 240ms ease;
+  transition: transform 200ms ease, box-shadow 200ms ease;
   animation: agrobridge-reveal 300ms ease-out both;
-}
-
-.marketplace-listing:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 25px rgba(35, 57, 39, .09);
 }
 
 .marketplace-listing:nth-child(2) {
@@ -876,18 +866,10 @@
   color: #42634a;
 }
 
-.listing-details-button:hover {
-  background: #f5f8f3;
-}
-
 .listing-add-cart {
   border: 0;
   background: #25834a;
   color: #fff;
-}
-
-.listing-add-cart:hover {
-  background: #164b35;
 }
 
 .listing-extra-details {
@@ -1342,6 +1324,15 @@
   color: #3f6b46;
 }
 
+.listing-details-button,
+.listing-save-button,
+.listing-compare-button,
+.listing-add-cart,
+.order-request-open,
+.order-request-submit {
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
 .listing-quality-details {
   margin: 8px 0 0;
   padding-top: 9px;
@@ -1403,5 +1394,36 @@
   .order-request-submit,
   .order-request-cancel {
     font-size: 10px;
+  }
+}
+
+@media (hover: hover) {
+  .marketplace-listing:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 25px rgba(35, 57, 39, .09);
+  }
+
+  .listing-compare-button:hover {
+    border-color: #bdcfb8;
+    background-color: #edf4e9;
+  }
+
+  .listing-details-button:hover {
+    background-color: #f1f5ef;
+  }
+
+  .listing-save-button:not(.is-saved):hover {
+    background-color: #f1f5ef;
+  }
+
+  .listing-save-button.is-saved:hover {
+    background-color: #fff1ec;
+  }
+
+  .listing-add-cart:hover:not(:disabled),
+  .order-request-open:hover:not(:disabled),
+  .order-request-submit:hover:not(:disabled) {
+    background-color: #164b35;
+    color: #fff;
   }
 }

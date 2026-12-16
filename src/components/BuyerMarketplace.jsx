@@ -51,6 +51,7 @@ function getComparisonGroup(listing) {
 function shouldHideHarvestInformation(listing) {
   return (
     listing.category?.toLowerCase() === "poultry" ||
+    listing.category?.toLowerCase() === "processed" ||
     /\b(chicken|turkey|eggs?|catfish)\b/i.test(listing.product)
   );
 }

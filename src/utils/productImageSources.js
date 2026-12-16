@@ -5,6 +5,8 @@ const webpImageSources = {
   "/images/ayoade-farms.jpg": "/images/ayoade-farms.webp",
   "/images/fresh-cassava.jpg": "/images/fresh-cassava.webp",
   "/images/fresh-tomatoes.jpg": "/images/fresh-tomatoes.webp",
+  "/images/honey-ijede.jpg": "/images/honey-ijede.webp",
+  "/images/honey-ojo.jpg": "/images/honey-ojo.webp",
   "/images/kolapo-turkey.jpg": "/images/kolapo-turkey.webp",
   "/images/large-fresh-eggs.jpg": "/images/large-fresh-eggs.webp",
   "/images/live-chicken.jpg": "/images/live-chicken.webp",
