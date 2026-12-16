@@ -56,6 +56,22 @@ img {
   background-color: #eef2ec;
 }
 
+.product-image-picture {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  background-color: #eef2ec;
+}
+
+.product-image-fade {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.product-image-fade.is-loaded {
+  opacity: 1;
+}
+
 @keyframes agrobridge-reveal {
   from {
     opacity: 0;

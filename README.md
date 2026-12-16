@@ -111,10 +111,12 @@ Open the address printed by Vite, usually `http://localhost:5173`.
 ## Production Build
 
 ```bash
+npm run optimize:images
 npm run build
 npm run preview
 ```
 
+The image optimization command creates resized WebP derivatives alongside the original product images. Existing image URLs remain available as fallbacks.
 The generated site is written to `dist/`.
 
 ## Recommended Demonstration Flow

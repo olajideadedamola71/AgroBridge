@@ -3,6 +3,7 @@ import "./HomePage.css";
 import { productCategories } from "../data/productCatalog.js";
 import { demoListingsKey, readDemoListings } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import OptimizedProductImage from "./OptimizedProductImage.jsx";
 
 const benefits = [
   {
@@ -146,10 +147,10 @@ function HomePage({ onExplore, onJoin }) {
               >
                 <span className="home-product-image">
                   {(product.imageData || product.imageUrl) && (
-                    <img
+                    <OptimizedProductImage
                       src={product.imageData || product.imageUrl}
                       alt=""
-                      loading="lazy"
+                      className="home-product-image-file"
                       width="800"
                       height="600"
                     />

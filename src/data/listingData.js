@@ -108,8 +108,7 @@ function createSeedListings() {
       fulfillment: "both",
       imageData: "",
       imageName: "",
-      imageUrl:
-        "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=900&q=85",
+      imageUrl: "/images/Adewale-farms-tomatoes.jpg",
       createdAt,
     },
     {

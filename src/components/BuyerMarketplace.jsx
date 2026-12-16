@@ -12,6 +12,7 @@ import {
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import "./BuyerMarketplace.css";
 
 const demoCartKey = "agroBridge.demoCart";
@@ -910,11 +911,10 @@ function BuyerMarketplace({
                     key={listing.id}
                   >
                     {listingImage ? (
-                      <img
-                        className="marketplace-listing-image"
+                      <OptimizedProductImage
                         src={listingImage}
                         alt={listing.product}
-                        loading="lazy"
+                        className="marketplace-listing-image"
                         width="800"
                         height="600"
                       />

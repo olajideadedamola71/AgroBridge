@@ -288,6 +288,16 @@
   background: #eef2ec;
 }
 
+.marketplace-listing-image-picture {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+.marketplace-listing-image-picture > .marketplace-listing-image {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
 .marketplace-listing-top {
   display: flex;
   align-items: flex-start;

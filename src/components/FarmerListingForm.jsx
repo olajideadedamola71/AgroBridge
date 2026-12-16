@@ -14,6 +14,7 @@ import {
 } from "../data/productCatalog.js";
 import { orderStatuses, readDemoOrders } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import "./FarmerListingForm.css";
 
 function createEmptyForm() {
@@ -420,11 +421,10 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           )}
           <div className="listing-summary">
             {(lastSaved.imageData || lastSaved.imageUrl) && (
-              <img
-                className="listing-success-image"
+              <OptimizedProductImage
                 src={lastSaved.imageData || lastSaved.imageUrl}
                 alt={lastSaved.product}
-                loading="lazy"
+                className="listing-success-image"
                 width="640"
                 height="480"
               />
@@ -540,10 +540,10 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               />
               {form.imageData || form.imageUrl ? (
                 <div className="listing-image-preview">
-                  <img
+                  <OptimizedProductImage
                     src={form.imageData || form.imageUrl}
                     alt="Product preview"
-                    loading="lazy"
+                    className="listing-preview-image"
                     width="72"
                     height="72"
                   />
@@ -773,10 +773,10 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
             {farmerListings.map((listing) => (
               <article className="farmer-managed-listing" key={listing.id}>
                 {(listing.imageData || listing.imageUrl) && (
-                  <img
+                  <OptimizedProductImage
                     src={listing.imageData || listing.imageUrl}
                     alt=""
-                    loading="lazy"
+                    className="farmer-managed-listing-image"
                     width="52"
                     height="48"
                   />
