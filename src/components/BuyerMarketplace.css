@@ -360,6 +360,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   border-top: 1px solid #f0f2ef;
+  animation: agrobridge-fade-in 200ms ease-out both;
 }
 
 .marketplace-details div {
@@ -711,12 +712,33 @@
   border-color: #e6e9e1;
   border-radius: 9px;
   box-shadow: 0 3px 12px rgba(35, 57, 39, .025);
-  transition: box-shadow 160ms ease, transform 160ms ease;
+  transition: transform 240ms ease;
+  animation: agrobridge-reveal 300ms ease-out both;
 }
 
 .marketplace-listing:hover {
-  transform: translateY(-2px);
+  transform: translateY(-4px);
   box-shadow: 0 12px 25px rgba(35, 57, 39, .09);
+}
+
+.marketplace-listing:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.marketplace-listing:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.marketplace-listing:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.marketplace-listing:nth-child(5) {
+  animation-delay: 160ms;
+}
+
+.marketplace-listing:nth-child(n + 6) {
+  animation-delay: 160ms;
 }
 
 .marketplace-listing-image {

@@ -914,6 +914,9 @@ function BuyerMarketplace({
                         className="marketplace-listing-image"
                         src={listingImage}
                         alt={listing.product}
+                        loading="lazy"
+                        width="800"
+                        height="600"
                       />
                     ) : (
                       <div

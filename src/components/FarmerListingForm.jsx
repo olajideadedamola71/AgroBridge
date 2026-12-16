@@ -424,6 +424,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                 className="listing-success-image"
                 src={lastSaved.imageData || lastSaved.imageUrl}
                 alt={lastSaved.product}
+                loading="lazy"
+                width="640"
+                height="480"
               />
             )}
             <strong>{lastSaved.product}</strong>
@@ -537,7 +540,13 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               />
               {form.imageData || form.imageUrl ? (
                 <div className="listing-image-preview">
-                  <img src={form.imageData || form.imageUrl} alt="Product preview" />
+                  <img
+                    src={form.imageData || form.imageUrl}
+                    alt="Product preview"
+                    loading="lazy"
+                    width="72"
+                    height="72"
+                  />
                   <span>{form.imageName || "Current listing image"}</span>
                 </div>
               ) : (
@@ -767,6 +776,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
                   <img
                     src={listing.imageData || listing.imageUrl}
                     alt=""
+                    loading="lazy"
+                    width="52"
+                    height="48"
                   />
                 )}
                 <div className="managed-listing-copy">

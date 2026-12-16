@@ -144,15 +144,17 @@ function HomePage({ onExplore, onJoin }) {
                 onClick={() => onExplore(product.category, product.product)}
                 type="button"
               >
-                <span
-                  className="home-product-image"
-                  style={{
-                    backgroundImage:
-                      product.imageData || product.imageUrl
-                        ? `url("${product.imageData || product.imageUrl}")`
-                        : undefined,
-                  }}
-                />
+                <span className="home-product-image">
+                  {(product.imageData || product.imageUrl) && (
+                    <img
+                      src={product.imageData || product.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      width="800"
+                      height="600"
+                    />
+                  )}
+                </span>
                 <span className="home-product-info">
                   <small>
                     {productCategories.find(

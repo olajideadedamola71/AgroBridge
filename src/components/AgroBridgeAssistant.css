@@ -11,6 +11,8 @@
 }
 
 .assistant-launcher {
+  position: relative;
+  isolation: isolate;
   min-width: 58px;
   min-height: 58px;
   padding: 0 17px;
@@ -24,11 +26,24 @@
   box-shadow: 0 9px 24px rgba(22, 75, 53, .28);
   color: #fff;
   cursor: pointer;
-  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  transition: transform 240ms ease;
+}
+
+.assistant-launcher:not(.open)::before {
+  position: absolute;
+  z-index: -1;
+  inset: -5px;
+  border-radius: inherit;
+  background: rgba(37, 131, 74, .3);
+  content: "";
+  filter: blur(8px);
+  opacity: .45;
+  pointer-events: none;
+  animation: assistant-launcher-glow 500ms ease-in-out infinite alternate;
 }
 
 .assistant-launcher:hover {
-  transform: translateY(-2px);
+  transform: scale(1.03);
   background: #25834a;
   box-shadow: 0 12px 26px rgba(22, 75, 53, .32);
 }
@@ -73,7 +88,7 @@
   background: #fff;
   box-shadow: 0 20px 60px rgba(26, 54, 35, .22);
   color: #26352c;
-  animation: assistant-panel-in 180ms ease-out;
+  animation: assistant-panel-in 200ms ease-out both;
 }
 
 .assistant-header {
@@ -223,7 +238,7 @@
   display: flex;
   align-items: flex-end;
   gap: 7px;
-  animation: assistant-message-in 160ms ease-out;
+  animation: assistant-message-in 200ms ease-out;
 }
 
 .assistant-message-row.user {
@@ -275,7 +290,7 @@
   height: 5px;
   border-radius: 50%;
   background: #6f8c72;
-  animation: assistant-dot 900ms ease-in-out infinite;
+  animation: assistant-dot 500ms ease-in-out infinite;
 }
 
 .assistant-typing i:nth-child(2) {
@@ -454,6 +469,15 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes assistant-launcher-glow {
+  from {
+    opacity: .35;
+  }
+  to {
+    opacity: .75;
   }
 }
 

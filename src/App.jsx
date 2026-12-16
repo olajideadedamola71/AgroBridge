@@ -60,6 +60,9 @@ function AgroBridgeMark() {
       className="brand-mark"
       src="/agrobridge-logo.jpeg"
       alt=""
+      loading="lazy"
+      width="60"
+      height="60"
     />
   );
 }
