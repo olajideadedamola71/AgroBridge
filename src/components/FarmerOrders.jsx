@@ -5,24 +5,52 @@ import {
   updateDemoOrderStatus,
 } from "../data/demoOrders.js";
 import { readDemoProfiles } from "../data/demoProfiles.js";
-import { fulfillmentOptions } from "../data/listingData.js";
+import {
+  fulfillmentOptions,
+  readDemoListings,
+} from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerOrders.css";
 
 const requestedOrderStatus = orderStatuses[0].value;
+const acceptedOrderStatus = orderStatuses[1].value;
 const contactUnlockedStatuses = new Set(
   orderStatuses.slice(1).map((status) => status.value),
 );
 
 function FarmerOrders({ farmerEmail, onBack }) {
   const [savedData] = useState(readDemoOrders);
+  const [listingData] = useState(readDemoListings);
   const [profileData] = useState(readDemoProfiles);
   const [orders, setOrders] = useState(savedData.orders);
   const [error, setError] = useState(savedData.error);
   const [confirmation, setConfirmation] = useState("");
+  const demoFarmersByEmail = new Map();
+  listingData.listings.forEach((listing) => {
+    demoFarmersByEmail.set(listing.farmerEmail, {
+      name: listing.farmerName,
+      email: listing.farmerEmail,
+    });
+  });
+  profileData.profiles
+    .filter((profile) => profile.role === "farmer")
+    .forEach((profile) => {
+      demoFarmersByEmail.set(profile.email, {
+        name: profile.farmName || profile.name,
+        email: profile.email,
+      });
+    });
+  const demoFarmers = [...demoFarmersByEmail.values()].sort((first, second) =>
+    first.name.localeCompare(second.name),
+  );
+  const [selectedFarmerEmail, setSelectedFarmerEmail] = useState(() =>
+    demoFarmers.some((farmer) => farmer.email === farmerEmail)
+      ? farmerEmail
+      : demoFarmers[0]?.email || farmerEmail,
+  );
   const farmerOrders = orders.filter(
-    (order) => order.farmerEmail === farmerEmail,
+    (order) => order.farmerEmail === selectedFarmerEmail,
   );
   const requestedCount = farmerOrders.filter(
     (order) => order.status === requestedOrderStatus,
@@ -31,7 +59,11 @@ function FarmerOrders({ farmerEmail, onBack }) {
   function respondToRequest(orderId, status) {
     setError("");
     setConfirmation("");
-    const result = updateDemoOrderStatus(orderId, farmerEmail, status);
+    const result = updateDemoOrderStatus(
+      orderId,
+      selectedFarmerEmail,
+      status,
+    );
     if (result.error) {
       setError(result.error);
       return;
@@ -42,6 +74,43 @@ function FarmerOrders({ farmerEmail, onBack }) {
       (item) => item.value === status,
     );
     setConfirmation(`Order marked as ${updatedStatus.label}.`);
+  }
+
+  function acceptAllRequests() {
+    setError("");
+    setConfirmation("");
+    let updatedOrders = orders;
+    let acceptedCount = 0;
+
+    for (const order of farmerOrders) {
+      if (order.status !== requestedOrderStatus) continue;
+
+      const result = updateDemoOrderStatus(
+        order.id,
+        selectedFarmerEmail,
+        acceptedOrderStatus,
+      );
+      if (result.error) {
+        const refreshedData = readDemoOrders();
+        if (!refreshedData.error) setOrders(refreshedData.orders);
+        setError(
+          refreshedData.error ||
+            (acceptedCount > 0
+              ? `${acceptedCount} request(s) were accepted. ${result.error}`
+              : result.error),
+        );
+        if (acceptedCount > 0) {
+          setConfirmation(`${acceptedCount} request(s) accepted.`);
+        }
+        return;
+      }
+
+      updatedOrders = result.orders;
+      acceptedCount += 1;
+    }
+
+    setOrders(updatedOrders);
+    setConfirmation(`${acceptedCount} request(s) accepted.`);
   }
 
   return (
@@ -56,9 +125,40 @@ function FarmerOrders({ farmerEmail, onBack }) {
         <p>Review requests from buyers and respond when you're ready.</p>
       </header>
 
+      <div className="farmer-demo-switcher">
+        <span className="farmer-demo-switcher-title">Switch farmer</span>
+        <label htmlFor="demo-farmer-select">Demo mode</label>
+        <select
+          id="demo-farmer-select"
+          value={selectedFarmerEmail}
+          onChange={(event) => {
+            setSelectedFarmerEmail(event.target.value);
+            setError("");
+            setConfirmation("");
+          }}
+        >
+          {demoFarmers.map((farmer) => (
+            <option key={farmer.email} value={farmer.email}>
+              {farmer.name}
+            </option>
+          ))}
+        </select>
+        <button
+          className="accept-order-button accept-all-requests-button"
+          type="button"
+          onClick={acceptAllRequests}
+          disabled={requestedCount === 0}
+        >
+          Accept all requests
+        </button>
+      </div>
+
       {error && <p className="orders-error" role="alert">{error}</p>}
       {profileData.error && (
         <p className="orders-error" role="alert">{profileData.error}</p>
+      )}
+      {listingData.error && (
+        <p className="orders-error" role="alert">{listingData.error}</p>
       )}
       {confirmation && (
         <p className="orders-confirmation" role="status">
@@ -160,7 +260,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
                       }
                     >
                       {order.status === requestedOrderStatus
-                        ? "Accept request"
+                        ? "Accept"
                         : `Mark as ${nextStatus.label.toLowerCase()}`}
                     </button>
                   </div>
