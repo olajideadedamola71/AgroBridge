@@ -11,6 +11,7 @@ import FarmerListingForm from "./components/FarmerListingForm.jsx";
 import FarmerOrders from "./components/FarmerOrders.jsx";
 import AgroBridgeAssistant from "./components/AgroBridgeAssistant.jsx";
 import HomePage from "./components/HomePage.jsx";
+import Login from "./components/Login.jsx"; 
 import {
   demoOffersKey,
   getUnreadFarmerOfferResponses,
@@ -846,6 +847,7 @@ function App() {
         </div>
       </footer>
       <AgroBridgeAssistant userRole={profile?.role || ""} />
+      <Login onDone={(p) => console.log("signed in", p)} />
     </main>
   );
 }
