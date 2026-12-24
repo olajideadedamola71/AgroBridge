@@ -12,6 +12,7 @@ import FarmerOrders from "./components/FarmerOrders.jsx";
 import AgroBridgeAssistant from "./components/AgroBridgeAssistant.jsx";
 import HomePage from "./components/HomePage.jsx";
 import Login from "./components/Login.jsx"; 
+import { supabase } from "./supabaseClient";
 import {
   demoOffersKey,
   getUnreadFarmerOfferResponses,
@@ -87,6 +88,9 @@ function App() {
   const [profile, setProfile] = useState(savedDemo.activeProfile);
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [error, setError] = useState(savedDemo.error);
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [signupNotice, setSignupNotice] = useState("");
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
   const [marketplaceSearch, setMarketplaceSearch] = useState("");
   const [activeView, setActiveView] = useState(getViewFromHash);
@@ -138,9 +142,44 @@ function App() {
     setForm((currentForm) => ({ ...currentForm, [name]: value }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setSignupNotice("");
+
+    let signUpData;
+    try {
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: form.email,
+        password,
+        options: {
+          data: {
+            ...form,
+            role,
+          },
+        },
+      });
+
+      if (signUpError) {
+        setError(signUpError.message);
+        return;
+      }
+
+      signUpData = data;
+    } catch (signUpError) {
+      setError(
+        signUpError instanceof Error
+          ? signUpError.message
+          : "Unable to create your account. Please try again.",
+      );
+      return;
+    }
+
+    setSignupNotice(
+      signUpData.session
+        ? "Sign up successful. You're now logged in."
+        : "Account created. Check your email to confirm it.",
+    );
 
     const demoProfile = {
       ...form,
@@ -156,6 +195,7 @@ function App() {
 
     setProfiles(result.profiles);
     setProfile(result.activeProfile);
+    setPassword("");
     navigate(result.activeProfile.role === "farmer" ? "farmerOrders" : "profile");
   }
 
@@ -163,6 +203,9 @@ function App() {
     setProfile(null);
     navigate("profile");
     setError("");
+    setPassword("");
+    setShowPassword(false);
+    setSignupNotice("");
     setForm({
       name: "",
       email: "",
@@ -185,6 +228,7 @@ function App() {
     setProfiles(result.profiles);
     setProfile(result.activeProfile);
     setError("");
+    setSignupNotice("");
     navigate(result.activeProfile.role === "farmer" ? "farmerOrders" : "profile");
   }
 
@@ -218,8 +262,11 @@ function App() {
       buyerType: "",
       businessName: "",
     });
+    setPassword("");
+    setShowPassword(false);
     setRole("farmer");
     setError("");
+    setSignupNotice("");
     navigate("profile");
   }
 
@@ -407,6 +454,9 @@ function App() {
               : ""
         }`}
       >
+        {signupNotice && (
+          <p className="error-message" role="status">{signupNotice}</p>
+        )}
         {activeView === "home" ? (
           <HomePage
             onExplore={(category, search) =>
@@ -691,6 +741,45 @@ function App() {
                       value={form.email}
                     />
                   </label>
+                </div>
+
+                <div className="field-row">
+                  <div className="field" style={{ position: "relative" }}>
+                    <span id="registration-password-label">Password</span>
+                    <input
+                      aria-labelledby="registration-password-label"
+                      autoComplete="new-password"
+                      id="registration-password"
+                      minLength={6}
+                      name="password"
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      style={{ paddingRight: "52px" }}
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                    />
+                    <button
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      style={{
+                        position: "absolute",
+                        right: "11px",
+                        bottom: "12px",
+                        padding: 0,
+                        border: 0,
+                        background: "transparent",
+                        color: "#35453a",
+                        fontFamily: "inherit",
+                        fontSize: "10px",
+                        lineHeight: 1,
+                        cursor: "pointer",
+                      }}
+                      type="button"
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="field-row">
