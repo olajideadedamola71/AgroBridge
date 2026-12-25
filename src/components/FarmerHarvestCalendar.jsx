@@ -261,8 +261,8 @@ function FarmerHarvestCalendar({ farmerEmail, farmerName, farmerLocation, onBack
           <span aria-hidden="true">→</span>
         </button>
         <p className="harvest-note">
-          Demo only. Buyers can browse these dates in this browser; entries are
-          not shared across devices.
+          Buyers can browse these dates in this browser; entries are not shared
+          across devices.
         </p>
       </form>
 

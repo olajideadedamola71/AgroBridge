@@ -3,9 +3,9 @@ import "./AgroBridgeAssistant.css";
 
 const roleGreetings = {
   farmer:
-    "Hello! I can help with listings, stock, buyer demands, and demo orders. What would you like to know?",
+    "Hello! I can help with listings, stock, buyer demands, and orders. What would you like to know?",
   buyer:
-    "Hello! I can help you find produce, compare farmers, use the cart, and understand demo orders. What would you like to know?",
+    "Hello! I can help you find produce, compare farmers, use the cart, and understand orders. What would you like to know?",
 };
 
 const suggestedQuestions = {
@@ -22,7 +22,7 @@ const suggestedQuestions = {
     "How can I compare farmer prices?",
     "How do I search and filter?",
     "How do I add items to my cart?",
-    "How do I place a demo order?",
+    "How do I place an order?",
     "How do I understand quantities?",
   ],
 };
@@ -32,7 +32,7 @@ const responses = {
     {
       keywords: ["register", "sign up", "create a profile", "join as a farmer"],
       answer:
-        "Choose Get started, select Farmer, and complete the demo profile form. Your profile is saved in this browser only; there is no password or online account.",
+        "Open your Dashboard, choose Sign in, and follow the prompts to create your account and profile.",
     },
     {
       keywords: [
@@ -45,7 +45,7 @@ const responses = {
         "add a listing",
       ],
       answer:
-        "Open Dashboard, choose Create a product listing, then enter the product, category, quantity, unit, price, location, and availability. You can optionally upload a product photo, then choose Save demo listing.",
+        "Open Dashboard, choose Create a product listing, then enter the product, category, quantity, unit, price, location, and availability. You can optionally upload a product photo, then save your listing.",
     },
     {
       keywords: [
@@ -63,12 +63,12 @@ const responses = {
     {
       keywords: ["stock", "inventory", "quantity", "available units"],
       answer:
-        "Use Edit beside your listing to update its available quantity. When you accept a demo order request, the requested quantity is deducted from that listing's stock.",
+        "Use Edit beside your listing to update its available quantity. When you accept an order request, the requested quantity is deducted from that listing's stock.",
     },
     {
       keywords: ["buyer demand", "demand board", "view demands", "buyer request"],
       answer:
-        "Open Dashboard and choose View buyer demand board to review requests. You can respond to a buyer demand with a demo offer from there.",
+        "Open Dashboard and choose View buyer demand board to review requests. You can respond to a buyer demand with an offer from there.",
     },
     {
       keywords: [
@@ -79,7 +79,7 @@ const responses = {
         "farmer orders",
       ],
       answer:
-        "Open Dashboard → View order requests. Review the buyer, quantity, and estimated total, then accept or reject the request. This is a demo flow; it does not collect payment.",
+        "Open Dashboard → View order requests. Review the buyer, quantity, and estimated total, then accept or reject the request.",
     },
     {
       keywords: [
@@ -119,12 +119,12 @@ const responses = {
     {
       keywords: ["add to cart", "shopping cart", "cart"],
       answer:
-        "Choose Add to cart on a listing. Open Cart to adjust quantities, remove items, and review the estimated total before placing a demo order.",
+        "Choose Add to cart on a listing. Open Cart to adjust quantities, remove items, and review the estimated total before placing an order.",
     },
     {
-      keywords: ["place an order", "demo order", "checkout", "order history"],
+      keywords: ["place an order", "checkout", "order history"],
       answer:
-        "Create a buyer demo profile, add produce to your cart, and choose Place demo order. You can follow the request in My orders. No payment is processed, and the order is stored only in this browser.",
+        "Sign in, add produce to your cart, and choose Place order. You can follow the request in My orders.",
     },
     {
       keywords: ["find farmer", "farmer name", "seller details", "who sells", "seller"],
@@ -161,7 +161,7 @@ function getResponse(message, role) {
 
   return role === "farmer"
     ? "I couldn't match that to a farmer topic yet. I can help with registration, product listings and prices, stock, buyer demands, incoming orders, or listing tips."
-    : "I couldn't match that to a buyer topic yet. I can help with finding produce, comparing prices, search and filters, the cart, demo orders, or product quantities.";
+    : "I couldn't match that to a buyer topic yet. I can help with finding produce, comparing prices, search and filters, the cart, orders, or product quantities.";
 }
 
 function AgroBridgeAssistant({ userRole = "" }) {
@@ -265,7 +265,7 @@ function AgroBridgeAssistant({ userRole = "" }) {
             </span>
             <div className="assistant-header-copy">
               <strong>AgroBridge Assistant</strong>
-              <span><i /> Rule-based demo assistant</span>
+              <span><i /> AgroBridge assistant</span>
             </div>
             <button
               className="assistant-icon-button"

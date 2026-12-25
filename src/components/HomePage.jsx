@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import "./HomePage.css";
 import { productCategories } from "../data/productCatalog.js";
-import { demoListingsKey, readDemoListings } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
+import {
+  cacheSupabaseListings,
+  loadSupabaseListings,
+} from "../data/supabaseListings.js";
 
 const benefits = [
   {
@@ -33,13 +36,18 @@ const benefits = [
 ];
 
 const steps = [
-  ["01", "Create your demo profile", "Join as a farmer or a buyer in just a few steps."],
+  ["01", "Create your profile", "Join as a farmer or a buyer in just a few steps."],
   ["02", "Find your match", "Browse produce, compare sellers, or share what you need."],
   ["03", "Connect with confidence", "Send a request and follow its status in your Dashboard."],
 ];
 
-function HomePage({ onExplore, onJoin }) {
-  const [listingData, setListingData] = useState(readDemoListings);
+function HomePage({ onExplore, onJoin, onAddListing }) {
+  const [listingData, setListingData] = useState({
+    listings: [],
+    loading: true,
+    error: "",
+    cacheError: "",
+  });
   const uniqueListings = listingData.listings
     .filter((listing) => listing.quantity > 0)
     .reduce((featured, listing) => {
@@ -82,13 +90,38 @@ function HomePage({ onExplore, onJoin }) {
   ].slice(0, 3);
 
   useEffect(() => {
-    function refreshListings(event) {
-      if (event.key !== demoListingsKey && event.key !== null) return;
-      setListingData(readDemoListings());
+    let active = true;
+
+    async function refreshListings() {
+      try {
+        const listings = await loadSupabaseListings();
+        if (!active) return;
+        setListingData({
+          listings,
+          loading: false,
+          error: "",
+          cacheError: cacheSupabaseListings(listings),
+        });
+      } catch (error) {
+        if (!active) return;
+        setListingData({
+          listings: [],
+          loading: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unable to load produce listings.",
+          cacheError: "",
+        });
+      }
     }
 
-    window.addEventListener("storage", refreshListings);
-    return () => window.removeEventListener("storage", refreshListings);
+    refreshListings();
+    window.addEventListener("agrobridge:listings-changed", refreshListings);
+    return () => {
+      active = false;
+      window.removeEventListener("agrobridge:listings-changed", refreshListings);
+    };
   }, []);
 
   return (
@@ -133,7 +166,9 @@ function HomePage({ onExplore, onJoin }) {
             Browse all produce <span aria-hidden="true">→</span>
           </button>
         </div>
-        {listingData.error ? (
+        {listingData.loading ? (
+          <p className="home-featured-empty" role="status">Loading produce…</p>
+        ) : listingData.error ? (
           <p className="home-featured-empty" role="alert">{listingData.error}</p>
         ) : featuredProducts.length ? (
           <div className="home-product-grid">
@@ -171,9 +206,19 @@ function HomePage({ onExplore, onJoin }) {
             ))}
           </div>
         ) : (
-          <p className="home-featured-empty">
-            No active listings are available right now. Browse the marketplace to see all produce.
-          </p>
+          <div className="home-featured-empty">
+            <p>No produce listed yet</p>
+            <button
+              className="home-link-button"
+              onClick={onAddListing || onJoin}
+              type="button"
+            >
+              {onAddListing ? "Add produce" : "Create farmer account"}
+            </button>
+          </div>
+        )}
+        {listingData.cacheError && (
+          <p className="home-featured-empty" role="status">{listingData.cacheError}</p>
         )}
         <div className="home-popular-categories">
           <strong>Popular categories</strong>
@@ -234,13 +279,10 @@ function HomePage({ onExplore, onJoin }) {
           <p>Join the local food community and find your place in the chain.</p>
         </div>
         <button className="home-button home-button-light" onClick={onJoin} type="button">
-          Create your demo profile <span aria-hidden="true">→</span>
+          Create your profile <span aria-hidden="true">→</span>
         </button>
         <span className="cta-leaf" aria-hidden="true">✳</span>
       </section>
-      <p className="home-demo-disclaimer">
-        Demo marketplace · Listings and activity are saved in this browser only.
-      </p>
     </div>
   );
 }

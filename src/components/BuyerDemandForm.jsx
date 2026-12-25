@@ -133,7 +133,7 @@ function BuyerDemandForm({ buyerEmail, buyerName, onBack }) {
           <span className="demand-eyebrow">REQUEST SAVED</span>
           <h2>Your produce request is ready.</h2>
           <p>
-            Demo request saved in this browser. Farmers can review it on the
+            Your request has been saved. Farmers can review it on the
             demand board and send offers.
           </p>
           <div className="demand-summary">
@@ -275,17 +275,17 @@ function BuyerDemandForm({ buyerEmail, buyerName, onBack }) {
               disabled={Boolean(storageError)}
               type="submit"
             >
-              Save demo request
+              Save request
               <span aria-hidden="true">→</span>
             </button>
             <p className="demand-note">
-              Demo only. This request is saved in this browser, not shared online.
+              This request is saved in this browser.
             </p>
           </form>
 
           {buyerDemands.length > 0 && (
             <p className="demand-count" aria-live="polite">
-              {buyerDemands.length} demo{" "}
+              {buyerDemands.length}{" "}
               {buyerDemands.length === 1 ? "request" : "requests"} saved in this browser.
             </p>
           )}

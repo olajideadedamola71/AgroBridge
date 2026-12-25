@@ -52,51 +52,25 @@ function correctLegacyDemandCategory(demand) {
 export function readDemoDemands() {
   try {
     const savedDemands = window.localStorage.getItem(demoDemandsKey);
-    if (!savedDemands) {
-      const seededDemands = [
-        {
-          id: "demo-demand-tomatoes",
-          buyerName: "Lagoon Kitchen",
-          buyerEmail: "lagoon@demo.agrobridge",
-          product: "Fresh tomatoes",
-          category: "crops",
-          quantity: 80,
-          unit: "kg",
-          location: "Lagos Mainland",
-          dateNeeded: "2027-01-20",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "demo-demand-eggs",
-          buyerName: "Mama T Food Store",
-          buyerEmail: "mamat@demo.agrobridge",
-          product: "Large eggs",
-          category: "poultry",
-          quantity: 25,
-          unit: "crate",
-          location: "Ikeja",
-          dateNeeded: "2027-01-18",
-          createdAt: new Date().toISOString(),
-        },
-      ];
-      window.localStorage.setItem(
-        demoDemandsKey,
-        JSON.stringify(seededDemands),
-      );
-      return { demands: seededDemands, error: "" };
-    }
+    if (!savedDemands) return { demands: [], error: "" };
 
     const storedDemands = JSON.parse(savedDemands);
-    const demands = Array.isArray(storedDemands)
+    const normalizedDemands = Array.isArray(storedDemands)
       ? storedDemands.map(correctLegacyDemandCategory)
       : storedDemands;
-    if (!Array.isArray(demands) || !demands.every(isValidDemoDemand)) {
+    if (
+      !Array.isArray(normalizedDemands) ||
+      !normalizedDemands.every(isValidDemoDemand)
+    ) {
       return {
         demands: [],
-        error: "Saved buyer requests could not be read. Clear the AgroBridge demo requests and try again.",
+        error: "Saved buyer requests could not be read. Clear the AgroBridge requests and try again.",
       };
     }
 
+    const demands = normalizedDemands.filter(
+      (demand) => !demand.id.startsWith("demo-demand-"),
+    );
     if (JSON.stringify(demands) !== JSON.stringify(storedDemands)) {
       window.localStorage.setItem(demoDemandsKey, JSON.stringify(demands));
     }

@@ -4,13 +4,13 @@ import {
   readDemoOrders,
   updateDemoOrderStatus,
 } from "../data/demoOrders.js";
-import { readDemoProfiles } from "../data/demoProfiles.js";
 import {
   fulfillmentOptions,
   readDemoListings,
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { supabase } from "../supabaseClient.js";
 import "./FarmerOrders.css";
 
 const requestedOrderStatus = orderStatuses[0].value;
@@ -19,50 +19,69 @@ const contactUnlockedStatuses = new Set(
   orderStatuses.slice(1).map((status) => status.value),
 );
 
-function FarmerOrders({ farmerEmail, onBack }) {
+function FarmerOrders({ farmerEmail, farmerId, onBack }) {
   const [savedData] = useState(readDemoOrders);
   const [listingData] = useState(readDemoListings);
-  const [profileData] = useState(readDemoProfiles);
   const [orders, setOrders] = useState(savedData.orders);
   const [error, setError] = useState(savedData.error);
   const [confirmation, setConfirmation] = useState("");
-  const demoFarmersByEmail = new Map();
-  listingData.listings.forEach((listing) => {
-    demoFarmersByEmail.set(listing.farmerEmail, {
-      name: listing.farmerName,
-      email: listing.farmerEmail,
-    });
-  });
-  profileData.profiles
-    .filter((profile) => profile.role === "farmer")
-    .forEach((profile) => {
-      demoFarmersByEmail.set(profile.email, {
-        name: profile.farmName || profile.name,
-        email: profile.email,
-      });
-    });
-  const demoFarmers = [...demoFarmersByEmail.values()].sort((first, second) =>
-    first.name.localeCompare(second.name),
-  );
-  const [selectedFarmerEmail, setSelectedFarmerEmail] = useState(() =>
-    demoFarmers.some((farmer) => farmer.email === farmerEmail)
-      ? farmerEmail
-      : demoFarmers[0]?.email || farmerEmail,
-  );
   const farmerOrders = orders.filter(
-    (order) => order.farmerEmail === selectedFarmerEmail,
+    (order) =>
+      order.farmerId === farmerId || order.farmerEmail === farmerEmail,
   );
   const requestedCount = farmerOrders.filter(
     (order) => order.status === requestedOrderStatus,
   ).length;
 
-  function respondToRequest(orderId, status) {
+  async function syncListingStock(order) {
+    if (!farmerId || !order.farmerId) return "";
+
+    try {
+      const { data: listing, error: readError } = await supabase
+        .from("listings")
+        .select("quantity_available")
+        .eq("id", order.listingId)
+        .eq("farmer_id", farmerId)
+        .single();
+      if (readError) {
+        return `online inventory could not be loaded: ${readError.message}`;
+      }
+
+      const quantity = Number(listing.quantity_available);
+      if (quantity < order.quantity) {
+        return "online inventory is lower than this request. Refresh and review it before accepting.";
+      }
+
+      const { data, error } = await supabase
+        .from("listings")
+        .update({ quantity_available: quantity - order.quantity })
+        .eq("id", order.listingId)
+        .eq("farmer_id", farmerId)
+        .eq("quantity_available", quantity)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        return `online inventory could not be updated: ${error.message}`;
+      }
+      if (!data) return "online inventory changed. Refresh and try again.";
+
+      window.dispatchEvent(new Event("agrobridge:listings-changed"));
+      return "";
+    } catch (error) {
+      return `online inventory could not be updated: ${
+        error instanceof Error ? error.message : "Please try again."
+      }`;
+    }
+  }
+
+  async function respondToRequest(orderId, status) {
     setError("");
     setConfirmation("");
     const result = updateDemoOrderStatus(
       orderId,
-      selectedFarmerEmail,
+      farmerEmail,
       status,
+      farmerId,
     );
     if (result.error) {
       setError(result.error);
@@ -70,13 +89,23 @@ function FarmerOrders({ farmerEmail, onBack }) {
     }
 
     setOrders(result.orders);
+    if (status === acceptedOrderStatus) {
+      const order = orders.find((item) => item.id === orderId);
+      if (order) {
+        const stockError = await syncListingStock(order);
+        if (stockError) {
+          setError(`The request was accepted locally, but ${stockError}`);
+          return;
+        }
+      }
+    }
     const updatedStatus = orderStatuses.find(
       (item) => item.value === status,
     );
     setConfirmation(`Order marked as ${updatedStatus.label}.`);
   }
 
-  function acceptAllRequests() {
+  async function acceptAllRequests() {
     setError("");
     setConfirmation("");
     let updatedOrders = orders;
@@ -87,8 +116,9 @@ function FarmerOrders({ farmerEmail, onBack }) {
 
       const result = updateDemoOrderStatus(
         order.id,
-        selectedFarmerEmail,
+        farmerEmail,
         acceptedOrderStatus,
+        farmerId,
       );
       if (result.error) {
         const refreshedData = readDemoOrders();
@@ -107,6 +137,15 @@ function FarmerOrders({ farmerEmail, onBack }) {
 
       updatedOrders = result.orders;
       acceptedCount += 1;
+      const stockError = await syncListingStock(order);
+      if (stockError) {
+        setOrders(updatedOrders);
+        setError(
+          `${acceptedCount} request(s) accepted locally, but ${stockError}`,
+        );
+        setConfirmation(`${acceptedCount} request(s) accepted.`);
+        return;
+      }
     }
 
     setOrders(updatedOrders);
@@ -125,38 +164,16 @@ function FarmerOrders({ farmerEmail, onBack }) {
         <p>Review requests from buyers and respond when you're ready.</p>
       </header>
 
-      <div className="farmer-demo-switcher">
-        <span className="farmer-demo-switcher-title">Switch farmer</span>
-        <label htmlFor="demo-farmer-select">Demo mode</label>
-        <select
-          id="demo-farmer-select"
-          value={selectedFarmerEmail}
-          onChange={(event) => {
-            setSelectedFarmerEmail(event.target.value);
-            setError("");
-            setConfirmation("");
-          }}
-        >
-          {demoFarmers.map((farmer) => (
-            <option key={farmer.email} value={farmer.email}>
-              {farmer.name}
-            </option>
-          ))}
-        </select>
-        <button
-          className="accept-order-button accept-all-requests-button"
-          type="button"
-          onClick={acceptAllRequests}
-          disabled={requestedCount === 0}
-        >
-          Accept all requests
-        </button>
-      </div>
+      <button
+        className="accept-order-button accept-all-requests-button"
+        type="button"
+        onClick={acceptAllRequests}
+        disabled={requestedCount === 0}
+      >
+        Accept all requests
+      </button>
 
       {error && <p className="orders-error" role="alert">{error}</p>}
-      {profileData.error && (
-        <p className="orders-error" role="alert">{profileData.error}</p>
-      )}
       {listingData.error && (
         <p className="orders-error" role="alert">{listingData.error}</p>
       )}
@@ -193,11 +210,6 @@ function FarmerOrders({ farmerEmail, onBack }) {
             const category = productCategories.find(
               (item) => item.value === order.category,
             );
-            const buyerProfile = profileData.profiles.find(
-              (profile) =>
-                profile.email.trim().toLowerCase() ===
-                order.buyerEmail.trim().toLowerCase(),
-            );
             const buyerFirstName =
               order.buyerName.trim().split(/\s+/)[0] || order.buyerName;
 
@@ -210,9 +222,6 @@ function FarmerOrders({ farmerEmail, onBack }) {
                     {contactUnlocked ? (
                       <div className="order-contact-details">
                         <span className="buyer-email">{order.buyerEmail}</span>
-                        <span className="buyer-email">
-                          {buyerProfile?.phone || "Phone number unavailable"}
-                        </span>
                       </div>
                     ) : (
                       <p className="order-contact-locked">
@@ -282,7 +291,7 @@ function FarmerOrders({ farmerEmail, onBack }) {
       )}
 
       <p className="orders-note">
-        Demo only. Advancing an order does not process payment.
+        Advancing an order does not process payment.
       </p>
     </div>
   );

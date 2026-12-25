@@ -213,8 +213,7 @@ function BuyerHarvests({ onBack }) {
       )}
 
       <p className="buyer-harvests-note">
-        These are expected harvests, not confirmed product listings. Demo entries
-        are stored in this browser and are not shared across devices.
+        Expected harvest dates are not confirmed product listings.
       </p>
     </div>
   );

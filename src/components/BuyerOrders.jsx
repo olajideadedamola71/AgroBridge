@@ -5,7 +5,6 @@ import {
   orderStatuses,
   readDemoOrders,
 } from "../data/demoOrders.js";
-import { readDemoProfiles } from "../data/demoProfiles.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OrderStatusTimeline from "./OrderStatusTimeline.jsx";
@@ -24,7 +23,6 @@ function formatDate(value) {
 
 function BuyerOrders({ buyerEmail, onBack }) {
   const [savedData] = useState(readDemoOrders);
-  const [profileData] = useState(readDemoProfiles);
   const [orders, setOrders] = useState(savedData.orders);
   const [error, setError] = useState(savedData.error);
   const buyerOrders = orders.filter(
@@ -77,10 +75,6 @@ function BuyerOrders({ buyerEmail, onBack }) {
       </header>
 
       {error && <p className="buyer-orders-error" role="alert">{error}</p>}
-      {profileData.error && (
-        <p className="buyer-orders-error" role="alert">{profileData.error}</p>
-      )}
-
       {unreadCount > 0 && (
         <p className="buyer-orders-read-note" role="status">
           You have {unreadCount} new farmer{" "}
@@ -100,12 +94,6 @@ function BuyerOrders({ buyerEmail, onBack }) {
             const contactUnlocked = orderStatuses
               .slice(1)
               .some((status) => status.value === order.status);
-            const farmerProfile = profileData.profiles.find(
-              (profile) =>
-                profile.email.trim().toLowerCase() ===
-                order.farmerEmail.trim().toLowerCase(),
-            );
-
             return (
               <article className="buyer-order-card" key={order.id}>
                 <div className="buyer-order-top">
@@ -114,10 +102,17 @@ function BuyerOrders({ buyerEmail, onBack }) {
                     <h3>{order.farmerName}</h3>
                     {contactUnlocked ? (
                       <div className="order-contact-details">
-                        <span>{order.farmerEmail}</span>
-                        <span>
-                          {farmerProfile?.phone || "Phone number unavailable"}
-                        </span>
+                        {order.farmerPhone ? (
+                          <a href={`tel:${order.farmerPhone}`}>
+                            {order.farmerPhone}
+                          </a>
+                        ) : order.farmerEmail ? (
+                          <a href={`mailto:${order.farmerEmail}`}>
+                            {order.farmerEmail}
+                          </a>
+                        ) : (
+                          <span>Contact details are unavailable.</span>
+                        )}
                       </div>
                     ) : (
                       <p className="order-contact-locked">
@@ -176,7 +171,7 @@ function BuyerOrders({ buyerEmail, onBack }) {
       )}
 
       <p className="buyer-orders-note">
-        This demo stores order updates in this browser. It does not send push notifications or process payments.
+        Order updates are stored in this browser. Push notifications and payments are not enabled.
       </p>
     </div>
   );

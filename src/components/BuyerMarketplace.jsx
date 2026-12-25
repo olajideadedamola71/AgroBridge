@@ -8,11 +8,14 @@ import {
 import {
   demoListingsKey,
   fulfillmentOptions,
-  readDemoListings,
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
+import {
+  cacheSupabaseListings,
+  loadSupabaseListings,
+} from "../data/supabaseListings.js";
 import "./BuyerMarketplace.css";
 
 const demoCartKey = "agroBridge.demoCart";
@@ -27,14 +30,23 @@ function readSavedProductIds() {
     const savedIds = window.localStorage.getItem(demoSavedProductsKey);
     if (!savedIds) return { ids: [], error: "" };
 
-    const ids = JSON.parse(savedIds);
-    if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+    const savedProductIds = JSON.parse(savedIds);
+    if (
+      !Array.isArray(savedProductIds) ||
+      !savedProductIds.every((id) => typeof id === "string")
+    ) {
       return {
         ids: [],
         error: "Saved products could not be read. Clear the AgroBridge saved products and try again.",
       };
     }
 
+    const ids = savedProductIds.filter(
+      (id) => !id.startsWith("demo-listing-"),
+    );
+    if (ids.length !== savedProductIds.length) {
+      window.localStorage.setItem(demoSavedProductsKey, JSON.stringify(ids));
+    }
     return { ids, error: "" };
   } catch {
     return {
@@ -92,10 +104,10 @@ function readDemoCart() {
     const savedCart = window.localStorage.getItem(demoCartKey);
     if (!savedCart) return { cart: [], error: "" };
 
-    const cart = JSON.parse(savedCart);
+    const savedItems = JSON.parse(savedCart);
     if (
-      !Array.isArray(cart) ||
-      !cart.every(
+      !Array.isArray(savedItems) ||
+      !savedItems.every(
         (item) =>
           item &&
           typeof item.listingId === "string" &&
@@ -105,15 +117,21 @@ function readDemoCart() {
     ) {
       return {
         cart: [],
-        error: "Saved demo cart could not be read. Clear the AgroBridge demo cart and try again.",
+        error: "Saved cart could not be read. Clear the AgroBridge cart and try again.",
       };
     }
 
+    const cart = savedItems.filter(
+      (item) => !item.listingId.startsWith("demo-listing-"),
+    );
+    if (cart.length !== savedItems.length) {
+      window.localStorage.setItem(demoCartKey, JSON.stringify(cart));
+    }
     return { cart, error: "" };
   } catch {
     return {
       cart: [],
-      error: "Browser storage is unavailable. Your demo cart cannot be loaded.",
+      error: "Browser storage is unavailable. Your cart cannot be loaded.",
     };
   }
 }
@@ -136,9 +154,13 @@ function BuyerMarketplace({
   initialSearch = "",
   onBack,
   onOrders,
+  onJoin,
+  onAddListing,
 }) {
-  const [savedData] = useState(readDemoListings);
-  const [listings, setListings] = useState(savedData.listings);
+  const [listings, setListings] = useState([]);
+  const [listingsLoading, setListingsLoading] = useState(true);
+  const [listingsError, setListingsError] = useState("");
+  const [listingCacheError, setListingCacheError] = useState("");
   const [savedOrderData] = useState(readDemoOrders);
   const [orders, setOrders] = useState(savedOrderData.orders);
   const [savedCartData] = useState(readDemoCart);
@@ -165,7 +187,7 @@ function BuyerMarketplace({
   const [requestQuantity, setRequestQuantity] = useState("");
   const [requestError, setRequestError] = useState("");
   const [orderStorageError, setOrderStorageError] = useState(savedOrderData.error);
-  const isGuest = buyerEmail === "guest@demo.agrobridge";
+  const isGuest = !buyerEmail;
   const buyerOrders = orders.filter(
     (order) => order.buyerEmail === buyerEmail,
   );
@@ -230,10 +252,33 @@ function BuyerMarketplace({
   const cartCount = cartListings.length;
 
   useEffect(() => {
+    let active = true;
+
+    async function refreshListings() {
+      setListingsLoading(true);
+      setListingCacheError("");
+      try {
+        const nextListings = await loadSupabaseListings();
+        if (!active) return;
+        setListings(nextListings);
+        setListingsError("");
+        setListingCacheError(cacheSupabaseListings(nextListings));
+      } catch (error) {
+        if (!active) return;
+        setListings([]);
+        setListingsError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load produce listings.",
+        );
+      } finally {
+        if (active) setListingsLoading(false);
+      }
+    }
+
     function refreshOrders(event) {
       if (event.key === demoListingsKey || event.key === null) {
-        const currentListings = readDemoListings();
-        setListings(currentListings.listings);
+        refreshListings();
       }
       if (event.key === demoOrdersKey || event.key === null) {
         const currentData = readDemoOrders();
@@ -252,8 +297,14 @@ function BuyerMarketplace({
       }
     }
 
+    refreshListings();
     window.addEventListener("storage", refreshOrders);
-    return () => window.removeEventListener("storage", refreshOrders);
+    window.addEventListener("agrobridge:listings-changed", refreshListings);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", refreshOrders);
+      window.removeEventListener("agrobridge:listings-changed", refreshListings);
+    };
   }, []);
 
   function updateFilter(event) {
@@ -299,7 +350,7 @@ function BuyerMarketplace({
       return true;
     } catch {
       setCartError(
-        "Your demo cart could not be saved. Check your browser storage settings and try again.",
+        "Your cart could not be saved. Check your browser storage settings and try again.",
       );
       return false;
     }
@@ -352,9 +403,9 @@ function BuyerMarketplace({
     saveCart(cart.filter((item) => item.listingId !== listingId));
   }
 
-  function placeDemoOrder() {
+  function placeOrder() {
     if (isGuest) {
-      setCartMessage("Create a buyer demo profile to place and track your order.");
+      setCartMessage("Sign in to place and track your order.");
       return;
     }
     if (!cartListings.length) return;
@@ -383,6 +434,7 @@ function BuyerMarketplace({
       buyerEmail,
       farmerName: listing.farmerName,
       farmerEmail: listing.farmerEmail,
+      farmerId: listing.farmerId || "",
       product: listing.product,
       category: listing.category,
       quantity,
@@ -401,7 +453,7 @@ function BuyerMarketplace({
       window.localStorage.setItem(demoOrdersKey, JSON.stringify(updatedOrders));
     } catch {
       setOrderStorageError(
-        "Your demo order could not be saved. Check your browser storage settings and try again.",
+        "Your order could not be saved. Check your browser storage settings and try again.",
       );
       return;
     }
@@ -430,7 +482,7 @@ function BuyerMarketplace({
     setOrders(updatedOrders);
     setCart([]);
     setQuantityDrafts({});
-    setCartMessage("Demo order placed. No payment was collected.");
+    setCartMessage("Order request placed. No payment was processed.");
     setOrderStorageError("");
     setCartError("");
   }
@@ -493,6 +545,7 @@ function BuyerMarketplace({
         buyerEmail,
         farmerName: listing.farmerName,
         farmerEmail: listing.farmerEmail,
+        farmerId: listing.farmerId || "",
         product: listing.product,
         category: listing.category,
         quantity,
@@ -568,13 +621,15 @@ function BuyerMarketplace({
         </div>
       </div>
 
-      {savedData.error ? (
-        <p className="marketplace-error" role="alert">{savedData.error}</p>
-      ) : (
-        <>
-          {savedProductError && (
-            <p className="marketplace-error" role="alert">{savedProductError}</p>
-          )}
+      {listingsError && (
+        <p className="marketplace-error" role="alert">{listingsError}</p>
+      )}
+      {listingCacheError && (
+        <p className="marketplace-error" role="alert">{listingCacheError}</p>
+      )}
+      {savedProductError && (
+        <p className="marketplace-error" role="alert">{savedProductError}</p>
+      )}
           {unreadResponses.length > 0 && (
             <section
               className="farmer-response-notice"
@@ -802,26 +857,26 @@ function BuyerMarketplace({
                     ))}
                   </div>
                   <div className="cart-total">
-                    <span>Estimated total <small>Demo checkout only</small></span>
+                    <span>Estimated total</span>
                     <strong>{formatNaira(cartTotal)}</strong>
                   </div>
                   {isGuest && (
                     <p className="cart-profile-hint">
-                      Sign in with a demo buyer profile to place and track this order.
+                      Sign in to place and track this order.
                     </p>
                   )}
                   {cartError && <p className="marketplace-error" role="alert">{cartError}</p>}
                   <button
                     className="checkout-button"
                     disabled={Boolean(orderStorageError || cartError)}
-                    onClick={isGuest ? onOrders : placeDemoOrder}
+                    onClick={isGuest ? onOrders : placeOrder}
                     type="button"
                   >
-                    {isGuest ? "Create buyer profile to checkout" : "Place demo order"}
+                    {isGuest ? "Sign in to checkout" : "Place order"}
                   </button>
                 </>
               ) : (
-                <p className="cart-empty">Your cart is empty. Add a listing to start a demo order.</p>
+                <p className="cart-empty">Your cart is empty. Add a listing to start an order.</p>
               )}
             </section>
           )}
@@ -846,7 +901,11 @@ function BuyerMarketplace({
             <p className="marketplace-error" role="alert">{orderStorageError}</p>
           )}
 
-          {displayedListings.length > 0 ? (
+          {listingsLoading ? (
+            <div className="marketplace-empty" role="status">
+              <p>Loading produce listings…</p>
+            </div>
+          ) : listingsError ? null : displayedListings.length > 0 ? (
             <div
               className={`marketplace-listings ${
                 displayedListings.some(
@@ -893,15 +952,7 @@ function BuyerMarketplace({
                   shouldHideHarvestInformation(listing)
                     ? null
                     : getHarvestInformation(listing);
-                const listingImage =
-                  listing.imageData ||
-                  listing.imageUrl ||
-                  (listing.category === "poultry" &&
-                  listing.farmerName.trim().toLowerCase() === "richard farms" &&
-                  listing.product.toLowerCase().includes("chicken") &&
-                  listing.productForm === "Live"
-                    ? "/images/richard-chicken.jpg"
-                    : "");
+                const listingImage = listing.imageData || listing.imageUrl || "";
                 const isSaved = savedProductIds.includes(listing.id);
 
                 return (
@@ -1134,16 +1185,25 @@ function BuyerMarketplace({
                     ? "No saved products yet"
                     : "No saved listings match your filters"
                   : listings.length === 0
-                  ? "No farmer listings yet"
+                  ? "No produce listed yet"
                   : "No listings match your filters"}
               </h3>
               <p>
                 {activeSection === "saved"
                   ? "Save products from the marketplace and they will appear here."
                   : listings.length === 0
-                  ? "Listings farmers save in this demo will appear here."
+                  ? "New produce listings will appear here."
                   : "Try another product, category, or location."}
               </p>
+              {listings.length === 0 && (
+                <button
+                  className="marketplace-clear"
+                  type="button"
+                  onClick={onAddListing || onJoin}
+                >
+                  {onAddListing ? "Add produce" : "Create farmer account"}
+                </button>
+              )}
               {listings.length > 0 && (
                 <button
                   className="marketplace-clear"
@@ -1155,14 +1215,9 @@ function BuyerMarketplace({
               )}
             </div>
           )}
-        </>
-      )}
       {cartMessage && !cartOpen && (
         <p className="cart-message" role="status">{cartMessage}</p>
       )}
-      <p className="marketplace-note">
-        Demo listings, cart and orders are stored only in this browser. No payment is collected.
-      </p>
     </div>
   );
 }

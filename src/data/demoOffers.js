@@ -62,14 +62,31 @@ export function readDemoOffers() {
     ) {
       return {
         offers: [],
-        error: "Saved farmer offers could not be read. Clear the AgroBridge demo offers and try again.",
+        error: "Saved farmer offers could not be read. Clear the AgroBridge offers and try again.",
       };
     }
 
-    const offers = savedOffersData.map((offer) => ({
+    const currentOffers = savedOffersData.filter(
+      (offer) =>
+        !offer.demandId.startsWith("demo-demand-") &&
+        !offer.id.startsWith("demo-offer-") &&
+        !offer.buyerEmail.toLowerCase().endsWith("@demo.agrobridge") &&
+        !offer.farmerEmail.toLowerCase().endsWith("@demo.agrobridge"),
+    );
+    const offers = currentOffers.map((offer) => ({
       ...offer,
       status: offer.status || "pending",
     }));
+    if (offers.length !== savedOffersData.length) {
+      try {
+        window.localStorage.setItem(demoOffersKey, JSON.stringify(offers));
+      } catch {
+        return {
+          offers: [],
+          error: "Legacy offers are hidden, but could not be removed from saved browser data.",
+        };
+      }
+    }
     return { offers, error: "" };
   } catch {
     return {

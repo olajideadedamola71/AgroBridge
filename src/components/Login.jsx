@@ -1,100 +1,305 @@
 import { useState } from "react";
-import { supabase } from "../supabaseClient";
+import { supabase } from "../supabaseClient.js";
 
-export default function Login({ onDone }) {
-  const [step, setStep] = useState("email");
-  const [email, setEmail] = useState("");
+export default function Login({ onDone, initialEmail = "" }) {
+  const [mode, setMode] = useState("choice");
+  const [step, setStep] = useState("details");
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState("buyer");
+  const [role, setRole] = useState("");
   const [location, setLocation] = useState("");
+  const [farmName, setFarmName] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
   const [msg, setMsg] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function sendCode(e) {
-    e.preventDefault();
-    setBusy(true); setMsg("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (error) setMsg(error.message);
-    else setStep("code");
+  function startSignIn() {
+    setMode("signin");
+    setStep("email");
+    setMsg("");
+    setNotice("");
   }
 
-  async function checkCode(e) {
-    e.preventDefault();
-    setBusy(true); setMsg("");
-    const { data, error } = await supabase.auth.verifyOtp({
-      email,
-      token: code.trim(),
-      type: "email",
-    });
-    if (error) { setBusy(false); setMsg(error.message); return; }
-    const { data: profile } = await supabase
-      .from("profiles").select("*").eq("id", data.user.id).maybeSingle();
-    setBusy(false);
-    if (profile) onDone(profile);
-    else setStep("profile");
+  function startCreateAccount() {
+    setMode("create");
+    setStep("details");
+    setEmailVerified(false);
+    setMsg("");
+    setNotice("");
   }
 
-  async function saveProfile(e) {
-    e.preventDefault();
-    setBusy(true); setMsg("");
-    const { data: { user } } = await supabase.auth.getUser();
+  async function sendCode(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMsg("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { shouldCreateUser: true },
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setStep("code");
+      setNotice(`We sent a verification code to ${email.trim()}.`);
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to send your code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveProfile(userId) {
+    const profileValues = {
+      id: userId,
+      full_name: fullName.trim(),
+      phone: phone.trim(),
+      role,
+      location: location.trim(),
+      farm_name: role === "farmer" ? farmName.trim() : null,
+    };
+
     const { data, error } = await supabase
       .from("profiles")
-      .insert({ id: user.id, full_name: fullName, phone, role, location })
-      .select().single();
-    setBusy(false);
-    if (error) setMsg(error.message);
-    else onDone(data);
+      .insert(profileValues)
+      .select("*")
+      .single();
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    onDone(data, { id: userId, email: email.trim() });
   }
 
-  const box = { maxWidth: 380, margin: "24px auto", padding: 16, display: "grid", gap: 10 };
+  async function verifyCode(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMsg("");
+    setNotice("");
+
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: code.trim(),
+        type: "email",
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      if (!data.user) {
+        setMsg("We couldn't verify the account. Please try again.");
+        return;
+      }
+
+      setEmailVerified(true);
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      if (profileError) {
+        setMsg(profileError.message);
+        return;
+      }
+      if (profile) {
+        onDone(profile, data.user);
+        return;
+      }
+
+      if (mode === "signin") {
+        setMode("create");
+        setStep("details");
+        setNotice("Complete your profile to finish setting up your account.");
+        return;
+      }
+
+      await saveProfile(data.user.id);
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to verify your code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitDetails(event) {
+    event.preventDefault();
+    if (emailVerified) {
+      setBusy(true);
+      setMsg("");
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error) {
+          setMsg(error.message);
+          return;
+        }
+        if (!user) {
+          setMsg("Please sign in again before saving your profile.");
+          return;
+        }
+        await saveProfile(user.id);
+      } catch (error) {
+        setMsg(error instanceof Error ? error.message : "Unable to save your profile.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    await sendCode(event);
+  }
 
   return (
-    <div style={box}>
-      {step === "email" && (
-        <form onSubmit={sendCode} style={{ display: "grid", gap: 10 }}>
+    <div className="login-card">
+      {mode === "choice" && (
+        <div className="login-choice">
+          <span className="profile-eyebrow">WELCOME TO AGROBRIDGE</span>
+          <h2>Join the community</h2>
+          <button onClick={startCreateAccount} type="button">
+            Create account
+          </button>
+          <button className="login-secondary-button" onClick={startSignIn} type="button">
+            Sign in
+          </button>
+        </div>
+      )}
+
+      {mode === "signin" && step === "email" && (
+        <form onSubmit={sendCode}>
           <h2>Sign in to AgroBridge</h2>
-          <input type="email" required placeholder="Your email"
-            value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button disabled={busy}>{busy ? "Sending..." : "Send me a code"}</button>
+          <label>
+            Email address
+            <input
+              autoComplete="email"
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              required
+              type="email"
+              value={email}
+            />
+          </label>
+          <button disabled={busy} type="submit">
+            {busy ? "Sending code..." : "Send me a code"}
+          </button>
+        </form>
+      )}
+
+      {mode === "create" && step === "details" && (
+        <form onSubmit={submitDetails}>
+          <h2>{emailVerified ? "Complete your profile" : "Create your account"}</h2>
+          <label>
+            Full name
+            <input
+              autoComplete="name"
+              onChange={(event) => setFullName(event.target.value)}
+              required
+              value={fullName}
+            />
+          </label>
+          <label>
+            Email address
+            <input
+              autoComplete="email"
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              type="email"
+              value={email}
+            />
+          </label>
+          <label>
+            Phone number
+            <input
+              autoComplete="tel"
+              inputMode="tel"
+              onChange={(event) => setPhone(event.target.value)}
+              required
+              type="tel"
+              value={phone}
+            />
+          </label>
+          <label>
+            Location
+            <input
+              autoComplete="address-level2"
+              onChange={(event) => setLocation(event.target.value)}
+              required
+              value={location}
+            />
+          </label>
+          <label>
+            Role
+            <select
+              onChange={(event) => setRole(event.target.value)}
+              required
+              value={role}
+            >
+              <option disabled value="">Choose your role</option>
+              <option value="buyer">Buyer</option>
+              <option value="farmer">Farmer</option>
+            </select>
+          </label>
+          {role === "farmer" && (
+            <label>
+              Farm name
+              <input
+                autoComplete="organization"
+                onChange={(event) => setFarmName(event.target.value)}
+                required
+                value={farmName}
+              />
+            </label>
+          )}
+          <button disabled={busy} type="submit">
+            {busy
+              ? emailVerified
+                ? "Saving profile..."
+                : "Sending code..."
+              : emailVerified
+                ? "Save profile"
+                : "Send verification code"}
+          </button>
         </form>
       )}
 
       {step === "code" && (
-        <form onSubmit={checkCode} style={{ display: "grid", gap: 10 }}>
-          <h2>Enter your code</h2>
-          <p>We sent a code to {email}</p>
-          <input required inputMode="numeric" placeholder="Code"
-            value={code} onChange={(e) => setCode(e.target.value)} />
-          <button disabled={busy}>{busy ? "Checking..." : "Verify"}</button>
-          <button type="button" onClick={() => setStep("email")}>Use another email</button>
+        <form onSubmit={verifyCode}>
+          <h2>Verify your email</h2>
+          <p>{notice || `Enter the code sent to ${email}.`}</p>
+          <label>
+            Verification code
+            <input
+              autoComplete="one-time-code"
+              onChange={(event) => setCode(event.target.value)}
+              required
+              value={code}
+            />
+          </label>
+          <button disabled={busy} type="submit">
+            {busy ? "Verifying..." : "Verify code"}
+          </button>
+          <button
+            className="login-secondary-button"
+            disabled={busy}
+            onClick={() => {
+              setStep(mode === "create" ? "details" : "email");
+              setMsg("");
+              setNotice("");
+            }}
+            type="button"
+          >
+            Back
+          </button>
         </form>
       )}
 
-      {step === "profile" && (
-        <form onSubmit={saveProfile} style={{ display: "grid", gap: 10 }}>
-          <h2>Finish your profile</h2>
-          <input required placeholder="Full name"
-            value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          <input placeholder="Phone number (e.g. +234...)"
-            value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="buyer">I am a buyer</option>
-            <option value="farmer">I am a farmer</option>
-          </select>
-          <input placeholder="Location (e.g. Ikorodu, Lagos)"
-            value={location} onChange={(e) => setLocation(e.target.value)} />
-          <button disabled={busy}>{busy ? "Saving..." : "Save and continue"}</button>
-        </form>
-      )}
-
-      {msg && <p style={{ color: "crimson" }}>{msg}</p>}
+      {notice && step !== "code" && <p className="login-notice" role="status">{notice}</p>}
+      {msg && <p className="login-error" role="alert">{msg}</p>}
     </div>
   );
 }

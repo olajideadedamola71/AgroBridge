@@ -39,46 +39,27 @@ function isValidDemoHarvest(harvest) {
 export function readDemoHarvests() {
   try {
     const savedHarvests = window.localStorage.getItem(demoHarvestsKey);
-    if (!savedHarvests) {
-      const seededHarvests = [
-        {
-          id: "demo-harvest-okra",
-          farmerName: "Adewale Farms",
-          farmerEmail: "farmer@demo.agrobridge",
-          product: "Fresh okra",
-          category: "crops",
-          quantity: 40,
-          unit: "kg",
-          location: "Ikeja",
-          availableDate: "2027-01-15",
-          createdAt: new Date().toISOString(),
-        },
-        {
-          id: "demo-harvest-maize",
-          farmerName: "Green Acre Poultry & Produce",
-          farmerEmail: "greenacre@demo.agrobridge",
-          product: "Dry maize",
-          category: "crops",
-          quantity: 20,
-          unit: "bag",
-          location: "Ikorodu",
-          availableDate: "2027-02-05",
-          createdAt: new Date().toISOString(),
-        },
-      ];
-      window.localStorage.setItem(
-        demoHarvestsKey,
-        JSON.stringify(seededHarvests),
-      );
-      return { harvests: seededHarvests, error: "" };
-    }
+    if (!savedHarvests) return { harvests: [], error: "" };
 
-    const harvests = JSON.parse(savedHarvests);
-    if (!Array.isArray(harvests) || !harvests.every(isValidDemoHarvest)) {
+    const storedHarvests = JSON.parse(savedHarvests);
+    if (
+      !Array.isArray(storedHarvests) ||
+      !storedHarvests.every(isValidDemoHarvest)
+    ) {
       return {
         harvests: [],
-        error: "Saved harvest calendar entries could not be read. Clear the AgroBridge demo harvests and try again.",
+        error: "Saved harvest calendar entries could not be read. Clear the AgroBridge harvests and try again.",
       };
+    }
+
+    const harvests = storedHarvests.filter(
+      (harvest) => !harvest.id.startsWith("demo-harvest-"),
+    );
+    if (harvests.length !== storedHarvests.length) {
+      window.localStorage.setItem(
+        demoHarvestsKey,
+        JSON.stringify(harvests),
+      );
     }
 
     return { harvests, error: "" };

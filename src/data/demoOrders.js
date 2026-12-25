@@ -35,6 +35,9 @@ function isValidDemoOrder(order) {
     typeof order.buyerEmail === "string" &&
     typeof order.farmerName === "string" &&
     typeof order.farmerEmail === "string" &&
+    (order.farmerId === undefined || typeof order.farmerId === "string") &&
+    (order.farmerPhone === undefined ||
+      typeof order.farmerPhone === "string") &&
     typeof order.product === "string" &&
     productCategories.some((category) => category.value === order.category) &&
     Number.isFinite(order.quantity) &&
@@ -63,7 +66,7 @@ export function readDemoOrders() {
     if (!Array.isArray(savedOrdersList)) {
       return {
         orders: [],
-        error: "Saved demo order requests could not be read. Clear the AgroBridge demo orders and try again.",
+        error: "Saved order requests could not be read. Clear the AgroBridge order requests and try again.",
       };
     }
 
@@ -75,16 +78,28 @@ export function readDemoOrders() {
     if (!orders.every(isValidDemoOrder)) {
       return {
         orders: [],
-        error: "Saved demo order requests could not be read. Clear the AgroBridge demo orders and try again.",
+        error: "Saved order requests could not be read. Clear the AgroBridge order requests and try again.",
       };
     }
 
-    const needsMigration = orders.some(
-      (order, index) => order.status !== savedOrdersList[index].status,
+    const currentOrders = orders.filter(
+      (order) =>
+        !order.listingId.startsWith("demo-listing-") &&
+        !order.id.startsWith("demo-order-") &&
+        !order.buyerEmail.toLowerCase().endsWith("@demo.agrobridge") &&
+        !order.farmerEmail.toLowerCase().endsWith("@demo.agrobridge"),
     );
+    const needsMigration =
+      currentOrders.length !== orders.length ||
+      orders.some(
+        (order, index) => order.status !== savedOrdersList[index].status,
+      );
     if (needsMigration) {
       try {
-        window.localStorage.setItem(demoOrdersKey, JSON.stringify(orders));
+        window.localStorage.setItem(
+          demoOrdersKey,
+          JSON.stringify(currentOrders),
+        );
       } catch {
         return {
           orders: [],
@@ -93,16 +108,21 @@ export function readDemoOrders() {
       }
     }
 
-    return { orders, error: "" };
+    return { orders: currentOrders, error: "" };
   } catch {
     return {
       orders: [],
-      error: "Browser storage is unavailable. Demo order requests cannot be loaded.",
+      error: "Browser storage is unavailable. Order requests cannot be loaded.",
     };
   }
 }
 
-export function updateDemoOrderStatus(orderId, farmerEmail, status) {
+export function updateDemoOrderStatus(
+  orderId,
+  farmerEmail,
+  status,
+  farmerId = "",
+) {
   if (!orderStatuses.some((item) => item.value === status)) {
     return { orders: null, error: "Choose a valid next order status." };
   }
@@ -111,7 +131,10 @@ export function updateDemoOrderStatus(orderId, farmerEmail, status) {
   if (savedData.error) return savedData;
 
   const order = savedData.orders.find((item) => item.id === orderId);
-  if (!order || order.farmerEmail !== farmerEmail) {
+  const ownsOrder = order?.farmerId
+    ? order.farmerId === farmerId
+    : order?.farmerEmail === farmerEmail;
+  if (!order || !ownsOrder) {
     return { orders: null, error: "This order request could not be found." };
   }
   const currentIndex = orderStatuses.findIndex(

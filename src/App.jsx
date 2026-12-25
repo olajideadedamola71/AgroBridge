@@ -11,29 +11,13 @@ import FarmerListingForm from "./components/FarmerListingForm.jsx";
 import FarmerOrders from "./components/FarmerOrders.jsx";
 import AgroBridgeAssistant from "./components/AgroBridgeAssistant.jsx";
 import HomePage from "./components/HomePage.jsx";
-import Login from "./components/Login.jsx"; 
+import ProfilePage from "./components/ProfilePage.jsx";
 import { supabase } from "./supabaseClient";
 import {
   demoOffersKey,
   getUnreadFarmerOfferResponses,
   readDemoOffers,
 } from "./data/demoOffers.js";
-import {
-  activateDemoProfile,
-  addDemoProfile,
-  readDemoProfiles,
-  resetDemoData,
-} from "./data/demoProfiles.js";
-import { lagosAreas } from "./data/lagosAreas.js";
-
-const buyerTypes = [
-  "Restaurant",
-  "Retailer",
-  "Food vendor",
-  "Frozen food business",
-  "Individual",
-  "Other",
-];
 
 const validViews = new Set([
   "home",
@@ -81,28 +65,132 @@ function countUnreadFarmerOfferResponses(profile) {
   ).length;
 }
 
+function toAppProfile(user, profile) {
+  if (!user || !profile) return null;
+
+  return {
+    id: user.id,
+    name: profile.full_name || "",
+    email: user.email || profile.email || "",
+    phone: profile.phone || "",
+    area: profile.location || "",
+    role: profile.role || "",
+    farmName: profile.farm_name || "",
+    buyerType: profile.buyer_type || "",
+    businessName: profile.business_name || "",
+  };
+}
+
 function App() {
-  const [role, setRole] = useState("farmer");
-  const [savedDemo] = useState(readDemoProfiles);
-  const [profiles, setProfiles] = useState(savedDemo.profiles);
-  const [profile, setProfile] = useState(savedDemo.activeProfile);
+  const [profile, setProfile] = useState(null);
+  const [authUser, setAuthUser] = useState(null);
+  const [authProfile, setAuthProfile] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authProfileLoading, setAuthProfileLoading] = useState(true);
+  const [authProfileError, setAuthProfileError] = useState("");
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
-  const [error, setError] = useState(savedDemo.error);
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [signupNotice, setSignupNotice] = useState("");
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
   const [marketplaceSearch, setMarketplaceSearch] = useState("");
   const [activeView, setActiveView] = useState(getViewFromHash);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    area: "",
-    farmName: "",
-    buyerType: "",
-    businessName: "",
-  });
+
+  useEffect(() => {
+    let active = true;
+    let authVersion = 0;
+    try {
+      [
+        "agroBridge.demoProfiles",
+        "agroBridge.demoActiveProfileId",
+        "agroBridge.demoProfile",
+      ].forEach((key) => window.localStorage.removeItem(key));
+    } catch {
+      setAuthProfileError(
+        "Legacy profile data could not be removed from browser storage.",
+      );
+    }
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        authVersion += 1;
+        if (!active) return;
+        setAuthUser(session?.user || null);
+        if (!session?.user) setProfile(null);
+        setAuthLoading(false);
+      },
+    );
+
+    const initialAuthVersion = authVersion;
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!active || authVersion !== initialAuthVersion) return;
+      if (sessionError) {
+        setAuthProfileError(sessionError.message);
+      } else {
+        setAuthUser(data.session?.user || null);
+        if (!data.session?.user) setProfile(null);
+      }
+      setAuthLoading(false);
+    }).catch((sessionError) => {
+      if (!active || authVersion !== initialAuthVersion) return;
+      setAuthProfileError(
+        sessionError instanceof Error
+          ? sessionError.message
+          : "Unable to load your account. Please try again.",
+      );
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!authUser) {
+      if (!authLoading) {
+        setAuthProfile(null);
+        setProfile(null);
+        setAuthProfileLoading(false);
+      }
+      return () => {
+        active = false;
+      };
+    }
+
+    setAuthProfileLoading(true);
+    setAuthProfileError("");
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", authUser.id)
+      .maybeSingle()
+      .then(({ data, error: profileError }) => {
+        if (!active) return;
+        if (profileError) {
+          setAuthProfileError(profileError.message);
+          setAuthProfile(null);
+        } else {
+          setAuthProfile(data);
+          setProfile(toAppProfile(authUser, data));
+        }
+        setAuthProfileLoading(false);
+      })
+      .catch((profileError) => {
+        if (!active) return;
+        setAuthProfileError(
+          profileError instanceof Error
+            ? profileError.message
+            : "Unable to load your profile. Please try again.",
+        );
+        setAuthProfile(null);
+        setProfile(null);
+        setAuthProfileLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authUser, authLoading]);
 
   useEffect(() => {
     function refreshFarmerOfferUnreadCount(event) {
@@ -137,137 +225,34 @@ function App() {
     window.location.hash = view === "home" ? "" : view;
   }
 
-  function updateField(event) {
-    const { name, value } = event.target;
-    setForm((currentForm) => ({ ...currentForm, [name]: value }));
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setError("");
-    setSignupNotice("");
-
-    let signUpData;
+  async function handleSignOut() {
+    setAuthProfileError("");
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: form.email,
-        password,
-        options: {
-          data: {
-            ...form,
-            role,
-          },
-        },
-      });
-
-      if (signUpError) {
-        setError(signUpError.message);
-        return;
-      }
-
-      signUpData = data;
-    } catch (signUpError) {
-      setError(
-        signUpError instanceof Error
-          ? signUpError.message
-          : "Unable to create your account. Please try again.",
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) setAuthProfileError(signOutError.message);
+    } catch (signOutError) {
+      setAuthProfileError(
+        signOutError instanceof Error
+          ? signOutError.message
+          : "Unable to sign out. Please try again.",
       );
-      return;
     }
+  }
 
-    setSignupNotice(
-      signUpData.session
-        ? "Sign up successful. You're now logged in."
-        : "Account created. Check your email to confirm it.",
+  function handleAuthProfileLoaded(loadedProfile, verifiedUser) {
+    const currentUser = verifiedUser || authUser;
+    if (verifiedUser) setAuthUser(verifiedUser);
+    setAuthProfile(loadedProfile);
+    setAuthProfileLoading(false);
+    setProfile(toAppProfile(currentUser, loadedProfile));
+    setAuthProfileError("");
+    navigate(
+      loadedProfile.role === "farmer"
+        ? "farmerOrders"
+        : loadedProfile.role === "buyer"
+          ? "buyerOrders"
+          : "profile",
     );
-
-    const demoProfile = {
-      ...form,
-      role,
-      createdAt: new Date().toISOString(),
-    };
-
-    const result = addDemoProfile(demoProfile);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    setProfiles(result.profiles);
-    setProfile(result.activeProfile);
-    setPassword("");
-    navigate(result.activeProfile.role === "farmer" ? "farmerOrders" : "profile");
-  }
-
-  function startAnotherProfile() {
-    setProfile(null);
-    navigate("profile");
-    setError("");
-    setPassword("");
-    setShowPassword(false);
-    setSignupNotice("");
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      area: "",
-      farmName: "",
-      buyerType: "",
-      businessName: "",
-    });
-    setRole("farmer");
-  }
-
-  function switchProfile(profileId) {
-    const result = activateDemoProfile(profileId);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    setProfiles(result.profiles);
-    setProfile(result.activeProfile);
-    setError("");
-    setSignupNotice("");
-    navigate(result.activeProfile.role === "farmer" ? "farmerOrders" : "profile");
-  }
-
-  function handleResetDemoData(event) {
-    if (
-      !window.confirm(
-        "Reset all AgroBridge demo data in this browser? This will remove saved profiles, listings, orders, requests, and cart data.",
-      )
-    ) {
-      return;
-    }
-
-    const result = resetDemoData();
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    event.currentTarget.closest("details")?.removeAttribute("open");
-    setProfiles([]);
-    setProfile(null);
-    setFarmerOfferUnreadCount(0);
-    setMarketplaceCategory("");
-    setMarketplaceSearch("");
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      area: "",
-      farmName: "",
-      buyerType: "",
-      businessName: "",
-    });
-    setPassword("");
-    setShowPassword(false);
-    setRole("farmer");
-    setError("");
-    setSignupNotice("");
-    navigate("profile");
   }
 
   const pageContent = {
@@ -303,7 +288,7 @@ function App() {
     },
     farmerAnalytics: {
       heading: "Know how your farm is performing.",
-      description: "Review demo sales activity, revenue estimates, and available stock.",
+      description: "Review sales activity, revenue estimates, and available stock.",
       regionLabel: "Farmer sales analytics",
     },
     farmerDemands: {
@@ -321,15 +306,6 @@ function App() {
       description: "Share what you have available with buyers across Lagos.",
       regionLabel: "Farmer product listing",
     },
-    profile: {
-      heading: profile
-        ? "You're on your way."
-        : "Good food starts with a connection.",
-      description: profile
-        ? "Your demo profile is ready. This prototype keeps it in this browser."
-        : "Meet the farmers and buyers behind the food we share.",
-      regionLabel: "AgroBridge registration",
-    },
   }[activeView];
   const marketplaceDestination = "marketplace";
   const demandBoardDestination = profile
@@ -337,10 +313,6 @@ function App() {
       ? "farmerDemands"
       : "buyerDemand"
     : "profile";
-  const profileOptions = profile
-    ? profiles.filter((savedProfile) => savedProfile.id !== profile.id)
-    : profiles;
-
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -385,84 +357,40 @@ function App() {
             Dashboard
           </a>
         </nav>
-        <details className="profile-switcher">
-          <summary>
-            <span>
-              {profile
-                ? `${profile.name} · ${profile.role === "farmer" ? "Farmer" : "Buyer"}`
-                : "Demo profiles"}
-            </span>
-            <span className="profile-switcher-chevron" aria-hidden="true">⌄</span>
-          </summary>
-          <div className="profile-switcher-menu">
-            <span className="profile-switcher-heading">
-              {profile ? "SWITCH PROFILE" : "SAVED PROFILES"}
-            </span>
-            {error && <p className="profile-switcher-error" role="alert">{error}</p>}
-            {profileOptions.length > 0 ? (
-              profileOptions.map((savedProfile) => (
-                <button
-                  className="profile-switcher-option"
-                  key={savedProfile.id}
-                  type="button"
-                  onClick={(event) => {
-                    switchProfile(savedProfile.id);
-                    event.currentTarget.closest("details")?.removeAttribute("open");
-                  }}
-                >
-                  {savedProfile.name} ·{" "}
-                  {savedProfile.role === "farmer" ? "Farmer" : "Buyer"}
-                </button>
-              ))
-            ) : (
-              <p className="profile-switcher-empty">
-                {profile ? "No other profiles saved yet." : "No profiles saved yet."}
-              </p>
-            )}
-            {profile && profileOptions.length === 0 && (
-              <p className="profile-switcher-empty">
-                Add a Buyer or Farmer profile to try both sides.
-              </p>
-            )}
-            <button
-              className="profile-switcher-option"
-              type="button"
-              onClick={(event) => {
-                startAnotherProfile();
-                event.currentTarget.closest("details")?.removeAttribute("open");
-              }}
-            >
-              + Add profile
-            </button>
-            <button
-              className="profile-switcher-reset"
-              type="button"
-              onClick={handleResetDemoData}
-            >
-              Reset demo data
-            </button>
-          </div>
-        </details>
       </header>
 
       <div
         className={`content ${
           activeView === "home"
             ? "content-home"
+            : activeView === "profile"
+              ? "content-profile"
             : activeView === "marketplace"
               ? "content-marketplace"
               : ""
         }`}
       >
-        {signupNotice && (
-          <p className="error-message" role="status">{signupNotice}</p>
-        )}
         {activeView === "home" ? (
           <HomePage
             onExplore={(category, search) =>
               navigate("marketplace", category, search)
             }
             onJoin={() => navigate("profile")}
+            onAddListing={
+              profile?.role === "farmer"
+                ? () => navigate("listingForm")
+                : undefined
+            }
+          />
+        ) : activeView === "profile" || (!profile && activeView !== "marketplace") ? (
+          <ProfilePage
+            user={authUser}
+            profile={authProfile}
+            loading={authLoading || authProfileLoading}
+            error={authProfileError}
+            onProfileLoaded={handleAuthProfileLoaded}
+            onSignOut={handleSignOut}
+            onAddListing={() => navigate("listingForm")}
           />
         ) : (
           <>
@@ -484,16 +412,22 @@ function App() {
         >
           {activeView === "marketplace" ? (
             <BuyerMarketplace
-              buyerEmail={profile?.email || "guest@demo.agrobridge"}
-              buyerName={profile?.name || "Demo buyer"}
+              buyerEmail={profile?.email || ""}
+              buyerName={profile?.name || ""}
               initialCategory={marketplaceCategory}
               initialSearch={marketplaceSearch}
               onBack={() => navigate(profile ? "profile" : "home")}
+              onJoin={() => navigate("profile")}
+              onAddListing={
+                profile?.role === "farmer"
+                  ? () => navigate("listingForm")
+                  : undefined
+              }
               onOrders={() =>
                 profile ? navigate("buyerOrders") : navigate("profile")
               }
             />
-          ) : profile ? (
+          ) : (
             activeView === "buyerDemand" && profile.role === "buyer" ? (
               <BuyerDemandForm
                 buyerEmail={profile.email}
@@ -517,11 +451,13 @@ function App() {
             ) : activeView === "farmerOrders" && profile.role === "farmer" ? (
               <FarmerOrders
                 farmerEmail={profile.email}
+                farmerId={authUser.id}
                 onBack={() => navigate("profile")}
               />
             ) : activeView === "farmerAnalytics" && profile.role === "farmer" ? (
               <FarmerAnalytics
                 farmerEmail={profile.email}
+                farmerId={authUser.id}
                 onBack={() => navigate("profile")}
               />
             ) : activeView === "farmerDemands" && profile.role === "farmer" ? (
@@ -546,15 +482,16 @@ function App() {
               <FarmerListingForm
                 farmerEmail={profile.email}
                 farmerName={profile.name}
+                supabaseUserId={authUser.id}
                 onBack={() => navigate("profile")}
               />
             ) : (
               <div className="success-panel" aria-live="polite">
                 <span className="success-icon" aria-hidden="true">✓</span>
-                <span className="eyebrow">DEMO PROFILE CREATED</span>
+                <span className="eyebrow">YOUR DASHBOARD</span>
                 <h2>Welcome to AgroBridge, {profile.name}.</h2>
                 <p>
-                  You registered as a{" "}
+                  You are signed in as a{" "}
                   <strong>{profile.role === "farmer" ? "farmer" : "buyer"}</strong>
                   {profile.area ? ` in ${profile.area}, Lagos` : " in Lagos"}.
                 </p>
@@ -646,228 +583,8 @@ function App() {
                     </button>
                   </>
                 )}
-                <button
-                  className="text-button"
-                  type="button"
-                  onClick={startAnotherProfile}
-                >
-                  Create another demo profile
-                </button>
-                <p className="demo-note">
-                  Demo only. There is no backend, real account, or password.
-                </p>
               </div>
             )
-          ) : (
-            <>
-              <div className="card-heading">
-                <div>
-                  <span className="eyebrow">GET STARTED</span>
-                  <h2>Create your profile</h2>
-                </div>
-                <span className="step-count">STEP 1</span>
-              </div>
-
-              <fieldset className="role-picker">
-                <legend>I’m joining as a</legend>
-                <div className="role-options">
-                  <label className={`role-option ${role === "farmer" ? "selected" : ""}`}>
-                    <input
-                      type="radio"
-                      name="role"
-                      value="farmer"
-                      checked={role === "farmer"}
-                      onChange={() => setRole("farmer")}
-                    />
-                    <span className="role-icon farmer-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M12 20v-8m0 0c0-4-2.5-6-7-6 0 4.5 2 7 7 7m0-1c0-4 2.5-6 7-6 0 4.5-2 7-7 7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M5 21h14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                      </svg>
-                    </span>
-                    <span className="role-copy">
-                      <strong>Farmer</strong>
-                      <small>List what you grow or produce</small>
-                    </span>
-                    <span className="radio-indicator" aria-hidden="true" />
-                  </label>
-
-                  <label className={`role-option ${role === "buyer" ? "selected" : ""}`}>
-                    <input
-                      type="radio"
-                      name="role"
-                      value="buyer"
-                      checked={role === "buyer"}
-                      onChange={() => setRole("buyer")}
-                    />
-                    <span className="role-icon buyer-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L21 8H6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                        <circle cx="10" cy="20" r="1" fill="currentColor" />
-                        <circle cx="18" cy="20" r="1" fill="currentColor" />
-                      </svg>
-                    </span>
-                    <span className="role-copy">
-                      <strong>Buyer</strong>
-                      <small>Find produce and local suppliers</small>
-                    </span>
-                    <span className="radio-indicator" aria-hidden="true" />
-                  </label>
-                </div>
-              </fieldset>
-
-              <form className="registration-form" onSubmit={handleSubmit}>
-                <div className="field-row">
-                  <label className="field">
-                    <span>Your full name</span>
-                    <input
-                      autoComplete="name"
-                      name="name"
-                      onChange={updateField}
-                      placeholder="e.g. Amina Bello"
-                      required
-                      value={form.name}
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Email address</span>
-                    <input
-                      autoComplete="email"
-                      name="email"
-                      onChange={updateField}
-                      placeholder="you@example.com"
-                      required
-                      type="email"
-                      value={form.email}
-                    />
-                  </label>
-                </div>
-
-                <div className="field-row">
-                  <div className="field" style={{ position: "relative" }}>
-                    <span id="registration-password-label">Password</span>
-                    <input
-                      aria-labelledby="registration-password-label"
-                      autoComplete="new-password"
-                      id="registration-password"
-                      minLength={6}
-                      name="password"
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                      style={{ paddingRight: "52px" }}
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                    />
-                    <button
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((visible) => !visible)}
-                      style={{
-                        position: "absolute",
-                        right: "11px",
-                        bottom: "12px",
-                        padding: 0,
-                        border: 0,
-                        background: "transparent",
-                        color: "#35453a",
-                        fontFamily: "inherit",
-                        fontSize: "10px",
-                        lineHeight: 1,
-                        cursor: "pointer",
-                      }}
-                      type="button"
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="field-row">
-                  <label className="field">
-                    <span>Phone number</span>
-                    <input
-                      autoComplete="tel"
-                      inputMode="tel"
-                      name="phone"
-                      onChange={updateField}
-                      placeholder="+234 800 000 0000"
-                      required
-                      type="tel"
-                      value={form.phone}
-                    />
-                  </label>
-                  <label className="field">
-                    <span>{role === "farmer" ? "Farm location" : "Your location"}</span>
-                    <select
-                      autoComplete="address-level2"
-                      name="area"
-                      onChange={updateField}
-                      required
-                      value={form.area}
-                    >
-                      <option disabled value="">Choose an area</option>
-                      {lagosAreas.map((area) => (
-                        <option key={area} value={area}>{area}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                {role === "farmer" ? (
-                  <label className="field">
-                    <span>Farm or business name <em>Optional</em></span>
-                    <input
-                      autoComplete="organization"
-                      name="farmName"
-                      onChange={updateField}
-                      placeholder="e.g. Green Fields Farm"
-                      value={form.farmName}
-                    />
-                  </label>
-                ) : (
-                  <div className="field-row">
-                    <label className="field">
-                      <span>Buyer type</span>
-                      <select
-                        name="buyerType"
-                        onChange={updateField}
-                        required
-                        value={form.buyerType}
-                      >
-                        <option disabled value="">Choose buyer type</option>
-                        {buyerTypes.map((buyerType) => (
-                          <option key={buyerType} value={buyerType}>{buyerType}</option>
-                        ))}
-                      </select>
-                    </label>
-                    {form.buyerType && form.buyerType !== "Individual" && (
-                      <label className="field">
-                        <span>Business name <em>Optional</em></span>
-                        <input
-                          autoComplete="organization"
-                          name="businessName"
-                          onChange={updateField}
-                          placeholder="Your business name"
-                          value={form.businessName}
-                        />
-                      </label>
-                    )}
-                  </div>
-                )}
-
-                {error && <p className="error-message" role="alert">{error}</p>}
-
-                <button className="submit-button" type="submit">
-                  Create demo profile
-                  <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                    <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                <p className="demo-note">
-                  Demo registration only. No password or payment details needed.
-                </p>
-              </form>
-            </>
           )}
         </section>
           </>
@@ -927,16 +644,12 @@ function App() {
         </div>
         <div className="site-footer-bottom">
           <span>Made for Lagos, Nigeria.</span>
-          <span className="site-footer-demo-note">
-            Demo experience. Listings and activity are stored in this browser only.
-          </span>
           <span className="site-footer-copyright">
             © 2026 AgroBridge. All rights reserved.
           </span>
         </div>
       </footer>
       <AgroBridgeAssistant userRole={profile?.role || ""} />
-      <Login onDone={(p) => console.log("signed in", p)} />
     </main>
   );
 }

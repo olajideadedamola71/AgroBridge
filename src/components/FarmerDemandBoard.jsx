@@ -236,13 +236,13 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
           <p>
             {demands.length > 0
               ? "Requests past their needed-by date are hidden from this board."
-              : "Requests buyers save in this demo will appear here."}
+              : "Buyer requests will appear here."}
           </p>
         </div>
       ) : null}
 
       <p className="demands-note">
-        Demo only. Buyer requests are stored in this browser and are not shared online.
+        Buyer requests are stored in this browser.
       </p>
     </div>
   );

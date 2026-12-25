@@ -1,32 +1,60 @@
 import { useEffect, useState } from "react";
 import { orderStatuses, demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
-import { demoListingsKey, readDemoListings } from "../data/listingData.js";
+import { demoListingsKey } from "../data/listingData.js";
+import { loadSupabaseListings } from "../data/supabaseListings.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerAnalytics.css";
 
-function FarmerAnalytics({ farmerEmail, onBack }) {
-  const [listingData, setListingData] = useState(readDemoListings);
+function FarmerAnalytics({ farmerEmail, farmerId, onBack }) {
+  const [listingData, setListingData] = useState({
+    listings: [],
+    loading: true,
+    error: "",
+  });
   const [orderData, setOrderData] = useState(readDemoOrders);
 
   useEffect(() => {
-    function refreshData(event) {
-      if (event.key === demoListingsKey || event.key === null) {
-        setListingData(readDemoListings());
+    let active = true;
+
+    async function refreshListings() {
+      try {
+        const listings = await loadSupabaseListings(farmerId);
+        if (!active) return;
+        setListingData({ listings, loading: false, error: "" });
+      } catch (error) {
+        if (!active) return;
+        setListingData({
+          listings: [],
+          loading: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unable to load your listings.",
+        });
       }
+    }
+
+    function refreshData(event) {
+      if (event.key === demoListingsKey || event.key === null) refreshListings();
       if (event.key === demoOrdersKey || event.key === null) {
         setOrderData(readDemoOrders());
       }
     }
 
+    refreshListings();
     window.addEventListener("storage", refreshData);
-    return () => window.removeEventListener("storage", refreshData);
-  }, []);
+    window.addEventListener("agrobridge:listings-changed", refreshListings);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", refreshData);
+      window.removeEventListener("agrobridge:listings-changed", refreshListings);
+    };
+  }, [farmerId]);
 
-  const farmerListings = listingData.listings.filter(
-    (listing) => listing.farmerEmail === farmerEmail,
-  );
+  const farmerListings = listingData.listings;
   const farmerOrders = orderData.orders.filter(
-    (order) => order.farmerEmail === farmerEmail,
+    (order) =>
+      order.farmerId === farmerId || order.farmerEmail === farmerEmail,
   );
   const activeListings = farmerListings.filter((listing) => listing.quantity > 0);
   const availableStock = activeListings.reduce(
@@ -55,7 +83,7 @@ function FarmerAnalytics({ farmerEmail, onBack }) {
       <header className="analytics-heading">
         <span className="analytics-eyebrow">FARMER DASHBOARD</span>
         <h2>Sales analytics</h2>
-        <p>A quick view of your listings, stock, and completed demo orders.</p>
+        <p>A quick view of your listings, stock, and completed orders.</p>
       </header>
 
       {(listingData.error || orderData.error) && (
@@ -63,16 +91,19 @@ function FarmerAnalytics({ farmerEmail, onBack }) {
           {listingData.error || orderData.error}
         </p>
       )}
+      {listingData.loading && (
+        <p className="analytics-note" role="status">Loading your listings…</p>
+      )}
 
       <p className="analytics-demo-label">
         <span aria-hidden="true">i</span>
-        Sample/demo data from this browser only. No real sales or payments are recorded.
+        Revenue is estimated from completed order requests.
       </p>
 
       <div className="analytics-summary-grid">
         <article className="analytics-summary-card">
           <span className="analytics-card-icon" aria-hidden="true">↗</span>
-          <span className="analytics-card-label">Completed demo sales</span>
+          <span className="analytics-card-label">Completed sales</span>
           <strong>{completedOrders.length}</strong>
           <small>Orders marked completed</small>
         </article>
@@ -82,7 +113,7 @@ function FarmerAnalytics({ farmerEmail, onBack }) {
           <strong className="analytics-revenue">
             {formatNaira(estimatedRevenue)}
           </strong>
-          <small>Completed orders only · demo estimate</small>
+          <small>Estimate based on completed orders</small>
         </article>
         <article className="analytics-summary-card">
           <span className="analytics-card-icon" aria-hidden="true">▦</span>
@@ -128,13 +159,13 @@ function FarmerAnalytics({ farmerEmail, onBack }) {
         ) : (
           <div className="analytics-empty">
             <span aria-hidden="true">↗</span>
-            <p>Your demo order activity will appear here.</p>
+            <p>Your order activity will appear here.</p>
           </div>
         )}
       </section>
 
       <p className="analytics-note">
-        Stock totals combine different selling units and are shown as a simple demo indicator.
+        Stock totals combine different selling units and are shown as a simple indicator.
       </p>
     </section>
   );

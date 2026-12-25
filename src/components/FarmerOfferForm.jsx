@@ -167,7 +167,7 @@ function FarmerOfferForm({ demand, farmerEmail, farmerName, onCancel, onSaved })
         </button>
       </div>
       <p className="offer-form-note">
-        Demo offer only. It will be saved in this browser.
+        Offers are saved in this browser.
       </p>
     </form>
   );

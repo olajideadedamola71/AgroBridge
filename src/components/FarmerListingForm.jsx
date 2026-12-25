@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import {
   demoListingsKey,
@@ -15,6 +15,11 @@ import {
 import { orderStatuses, readDemoOrders } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
+import {
+  cacheSupabaseListings,
+  loadSupabaseListings,
+} from "../data/supabaseListings.js";
+import { supabase } from "../supabaseClient.js";
 import "./FarmerListingForm.css";
 
 function createEmptyForm() {
@@ -121,12 +126,18 @@ function todayAsDateInput() {
   return `${today.getFullYear()}-${month}-${day}`;
 }
 
-function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
+function FarmerListingForm({
+  farmerEmail,
+  farmerName,
+  supabaseUserId,
+  onBack,
+}) {
   const [savedData] = useState(readDemoListings);
   const [listings, setListings] = useState(savedData.listings);
   const [storageError, setStorageError] = useState(savedData.error);
   const [form, setForm] = useState(createEmptyForm);
   const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
   const [editingListingId, setEditingListingId] = useState("");
   const [managementMessage, setManagementMessage] = useState("");
@@ -155,6 +166,38 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         acceptedStatuses.includes(order.status),
     )
     .reduce((total, order) => total + order.estimatedTotal, 0);
+
+  useEffect(() => {
+    if (!supabaseUserId) return undefined;
+    let active = true;
+
+    loadSupabaseListings()
+      .then((listings) => {
+        if (!active) return;
+        setStorageError(cacheSupabaseListings(listings));
+        setListings(
+          listings
+            .filter((listing) => listing.farmerId === supabaseUserId)
+            .map((listing) => ({
+              ...listing,
+              farmerName,
+              farmerEmail,
+            })),
+        );
+      })
+      .catch((error) => {
+        if (!active) return;
+        setStorageError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load your listings.",
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [farmerEmail, farmerName, supabaseUserId]);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -207,7 +250,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setSaveError("");
 
@@ -255,6 +298,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       farmerName,
       farmerEmail,
+      farmerId: supabaseUserId || "",
       product,
       productForm: form.productForm,
       category: form.category,
@@ -274,14 +318,56 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       createdAt: existingListing?.createdAt || new Date().toISOString(),
     };
 
+    let remoteListing = null;
+    setIsSaving(true);
     try {
+      if (supabaseUserId) {
+        const databaseValues = {
+          farmer_id: supabaseUserId,
+          title: product,
+          category: form.category,
+          price,
+          unit: form.unit,
+          quantity_available: quantity,
+          location: form.location,
+        };
+        const result = editingListingId
+          ? await supabase
+              .from("listings")
+              .update(databaseValues)
+              .eq("id", editingListingId)
+              .eq("farmer_id", supabaseUserId)
+              .select()
+              .single()
+          : await supabase
+              .from("listings")
+              .insert(databaseValues)
+              .select()
+              .single();
+        if (result.error) {
+          setSaveError(result.error.message);
+          return;
+        }
+        remoteListing = result.data;
+      }
+
       const currentData = readDemoListings();
       if (currentData.error) {
-        setStorageError(currentData.error);
+        setSaveError(
+          remoteListing
+            ? "Your listing was saved online, but your local listings could not be updated."
+            : currentData.error,
+        );
         return;
       }
 
-      let listingToSave = listing;
+      let listingToSave = remoteListing
+        ? {
+            ...listing,
+            id: remoteListing.id,
+            createdAt: remoteListing.created_at || listing.createdAt,
+          }
+        : listing;
       let updatedListings = editingListingId
         ? currentData.listings.map((item) =>
             item.id === editingListingId ? listingToSave : item,
@@ -296,7 +382,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
         if (!listing.imageData || !isStorageQuotaError(error)) throw error;
 
         listingToSave = {
-          ...listing,
+          ...listingToSave,
           imageData: "",
           imageUrl: "",
           imageName: "",
@@ -322,12 +408,17 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       setForm(createEmptyForm());
       setEditingListingId("");
       setManagementMessage(
-        editingListingId ? "Listing updated in this browser." : "",
+        editingListingId ? "Listing updated." : "",
       );
+      window.dispatchEvent(new Event("agrobridge:listings-changed"));
     } catch {
       setSaveError(
-        "The listing could not be saved. Check your browser storage settings and try again.",
+        remoteListing
+          ? "Your listing was saved online, but could not be synced to this browser."
+          : "The listing could not be saved. Check your browser storage settings and try again.",
       );
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -371,9 +462,9 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
     setForm(createEmptyForm());
   }
 
-  function deleteListing(listing) {
+  async function deleteListing(listing) {
     const confirmed = window.confirm(
-      `Remove ${listing.product} from your demo listings?`,
+      `Remove ${listing.product} from your listings?`,
     );
     if (!confirmed) return;
 
@@ -387,6 +478,23 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       (item) => item.id !== listing.id,
     );
     try {
+      if (supabaseUserId) {
+        const { data, error } = await supabase
+          .from("listings")
+          .delete()
+          .eq("id", listing.id)
+          .eq("farmer_id", supabaseUserId)
+          .select("id")
+          .maybeSingle();
+        if (error) {
+          setManagementMessage(error.message);
+          return;
+        }
+        if (!data) {
+          setManagementMessage("This listing could not be found.");
+          return;
+        }
+      }
       window.localStorage.setItem(
         demoListingsKey,
         JSON.stringify(updatedListings),
@@ -394,6 +502,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
       setListings(updatedListings);
       setStorageError("");
       setManagementMessage(`${listing.product} was removed from your listings.`);
+      window.dispatchEvent(new Event("agrobridge:listings-changed"));
       if (editingListingId === listing.id) cancelEdit();
     } catch {
       setManagementMessage(
@@ -415,7 +524,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
             {lastSavedAction === "updated" ? "LISTING UPDATED" : "LISTING SAVED"}
           </span>
           <h2>{lastSavedAction === "updated" ? "Your listing is updated." : "Your produce is listed."}</h2>
-          <p>Demo listing saved in this browser. You can add another one anytime.</p>
+          <p>Your listing has been saved. You can add another one anytime.</p>
           {saveError && (
             <p className="listing-error" role="alert">{saveError}</p>
           )}
@@ -721,10 +830,14 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
 
             <button
               className="listing-submit"
-              disabled={Boolean(storageError)}
+              disabled={Boolean(storageError) || isSaving}
               type="submit"
             >
-              {editingListingId ? "Update demo listing" : "Save demo listing"}
+              {isSaving
+                ? "Saving..."
+                : editingListingId
+                  ? "Update listing"
+                  : "Save listing"}
               <span aria-hidden="true">→</span>
             </button>
             {editingListingId && (
@@ -737,7 +850,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
               </button>
             )}
             <p className="listing-note">
-              Demo only. This listing is stored in this browser, not published online.
+              This listing is stored in this browser.
             </p>
           </form>
         </>
@@ -757,7 +870,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           <div><strong>{farmerListings.length}</strong><span>Active listings</span></div>
           <div><strong>{farmerListings.filter((listing) => listing.quantity > 0).length}</strong><span>In stock</span></div>
           <div><strong>{requestedOrderCount}</strong><span>New requests</span></div>
-          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Accepted demo value</span></div>
+          <div><strong>{formatNaira(acceptedOrderValue)}</strong><span>Accepted order value</span></div>
         </div>
         {managementMessage && (
           <p className="listing-management-message" role="status">{managementMessage}</p>
@@ -798,7 +911,7 @@ function FarmerListingForm({ farmerEmail, farmerName, onBack }) {
           </div>
         ) : (
           <p className="farmer-listings-empty">
-            No listings saved for this demo farmer yet. Add your first product above.
+            You have no listings yet. Add your first product above.
           </p>
         )}
       </section>

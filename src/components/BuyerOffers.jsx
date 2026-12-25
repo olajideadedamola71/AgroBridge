@@ -374,7 +374,7 @@ function BuyerOffers({ buyerEmail, onBack }) {
       ) : null}
 
       <p className="buyer-offers-note">
-        Demo only. Accepting an offer records your choice; it does not arrange payment or delivery.
+        Accepting an offer records your choice; it does not arrange payment or delivery.
       </p>
     </div>
   );

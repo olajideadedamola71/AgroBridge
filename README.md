@@ -1,6 +1,6 @@
 # AgroBridge
 
-AgroBridge is a frontend-only Agritech marketplace that connects farmers and buyers across Lagos State. It is a practical demo of a real marketplace workflow, using React and browser storage instead of a backend or real payments.
+AgroBridge is an Agritech marketplace that connects farmers and buyers across Lagos State. It uses Supabase for authentication, profiles, and produce listings; selected order and planning features remain browser-local.
 
 ## Project Challenge
 
@@ -15,15 +15,15 @@ The project demonstrates:
 - Multiple farmer offers for the same crop and price comparison
 - Buyer saved products and side-by-side farmer offer comparison
 - Harvest date, freshness, product grade, stock, and location in product details
-- Saved shopping cart and simulated demo checkout
+- Saved shopping cart and checkout flow without payment
 - Produce availability and pricing
-- Homepage highlights and prices are read from active browser-local listings
+- Homepage highlights and prices are read from Supabase listings
 - Buyer demand requests
 - Farmer offers
 - Harvest calendars
 - Order-request lifecycle
 - Buyer order tracking through confirmation, preparation, pickup, and completion
-- Farmer sales analytics using browser-local demo activity
+- Farmer sales analytics using browser-local order activity
 - Responsive desktop and mobile layouts
 - Browser-friendly navigation
 
@@ -31,7 +31,6 @@ The project demonstrates:
 
 ### Farmer
 
-- Creates a demo profile
 - Adds product listings
 - Edits and removes listings from the farmer Dashboard
 - Uploads an optional product image
@@ -40,15 +39,15 @@ The project demonstrates:
 - Sends offers on buyer requests
 - Confirms or rejects buyer requests and advances orders through fulfillment
 - Tracks inventory after accepted orders
-- Reviews sample sales, estimated revenue, active listings, and available stock
+- Reviews sales, estimated revenue, active listings, and available stock
 
 ### Buyer
 
-- Creates a demo profile
+- Creates an account
 - Searches and filters marketplace listings
 - Compares offers from different farmers for the same crop
 - Saves favourite listings in a browser-local Saved Products section
-- Saves a cart and places simulated demo orders without payment
+- Saves a cart and places simulated orders without payment
 - Requests a quantity from an available listing
 - Posts produce demands
 - Reviews and responds to farmer offers
@@ -68,24 +67,19 @@ The project demonstrates:
 - A listing with zero remaining quantity leaves the marketplace.
 - Buyer demands disappear from the farmer board after their needed-by date, and expired offers cannot be accepted.
 - Demand and harvest dates must be valid dates.
-- All data is simulated and stored only in the current browser.
+- Profiles and produce listings are stored in Supabase. Orders, offers, demands, harvest records, saved products, and carts remain browser-local.
 
-## Demo Data
+## Data Storage
 
-If browser storage is empty, AgroBridge automatically seeds:
+Produce listings are read from the Supabase `listings` table. The app no longer seeds sample listings, profiles, buyer requests, or harvest entries. Legacy sample records are removed from browser storage when their data is loaded.
 
-- Eight farmer listings, including three tomato offers at different prices
-- Two buyer demand requests
-- Two upcoming harvest entries
+Apply the SQL files in `supabase/migrations` in order. If the earlier public directory migration was already applied, also run `20261225165210_restrict_public_farmer_directory.sql` to replace its function. The public farmer directory returns only farmer ID, full name, farm name, and location; it does not expose phone numbers, email addresses, or the profiles table as a whole. Contact details are not shown on public listings.
 
-The seed data is not permanent account data. Anyone using the app can create a fresh demo profile or clear browser storage to reset the demo.
-Existing listings are retained; browsers with the older default seed set are supplemented with the new sample offers.
-
-## Demo Images
+## Product Images
 
 Product images are optional. The farmer can upload JPG, PNG, or WebP files up to 8 MB. The app resizes the image before converting it into a browser-safe preview and stores it with the listing.
 
-This is not permanent cloud image hosting. Reloading the browser or clearing site data will remove locally stored images.
+Images are not uploaded to cloud storage. Reloading the browser or clearing site data will remove locally stored images.
 
 ## Technology
 
@@ -93,9 +87,10 @@ This is not permanent cloud image hosting. Reloading the browser or clearing sit
 - JavaScript
 - Vite
 - HTML and CSS
+- Supabase
 - Browser `localStorage`
 
-No backend, authentication server, database, payment provider, or real user account is used.
+Supabase provides authentication, profiles, and produce listings. Payments are not processed.
 
 ## Run Locally
 
@@ -119,22 +114,21 @@ npm run preview
 The image optimization command creates resized WebP derivatives alongside the original product images. Existing image URLs remain available as fallbacks.
 The generated site is written to `dist/`.
 
-## Recommended Demonstration Flow
+## Manual Test Flow
 
-1. Start without browser demo data or clear the AgroBridge keys in browser storage.
-2. Create a buyer profile.
-3. Browse seeded marketplace listings.
-4. Compare the three tomato offers, save favourites, and open product quality details.
-5. Add produce to the cart, adjust quantities, and place a demo order.
-6. Open buyer order history and review the pending order.
-7. Switch to a farmer profile and open order requests.
-8. Confirm a buyer request, then advance it through preparation, ready for pickup, and completion.
-9. Open farmer sales analytics and inspect the sample activity.
-10. Switch back to the buyer and follow the order tracking progress.
-11. Create, edit, or delete a product listing with an uploaded image, harvest date, and grade.
-12. Demonstrate buyer demand and harvest features.
+1. Sign in or create a buyer account.
+2. Browse available Supabase listings.
+3. Save favourites and open product quality details.
+4. Add produce to the cart, adjust quantities, and place an order request.
+5. Open buyer order history and review the request.
+6. Sign in as a farmer and open order requests.
+7. Confirm a buyer request, then advance it through preparation, ready for pickup, and completion.
+8. Open farmer sales analytics and inspect order activity.
+9. Switch back to the buyer and follow the order tracking progress.
+10. Create, edit, or delete a product listing with an uploaded image, harvest date, and grade.
+11. Use buyer demand and harvest features.
 
-Use browser tabs or separate demo profiles to simulate farmer and buyer interaction. Since data is browser-local, keep both personas in the same browser profile.
+Use separate browser profiles to test farmer and buyer accounts. Browser-local order and planning features do not sync between browsers.
 
 ## Deployment
 
@@ -148,6 +142,6 @@ The app can be deployed to Vercel or Netlify:
 
 For Netlify, Vite's generated single-page application can be served by routing unmatched paths to `index.html`. AgroBridge currently uses hash navigation, so deployment does not require backend route rewrites for its views.
 
-## Known Demo Limitation
+## Known Limitations
 
-AgroBridge is a frontend capstone prototype. Profiles, listings, offers, demands, harvest records, and orders use browser storage only. They are not shared across devices or users.
+Orders, offers, demands, harvest records, saved products, and carts are browser-local and are not shared across devices or users. Product images are also browser-local.
