@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { lagosAreas } from "../data/lagosAreas.js";
 import { supabase } from "../supabaseClient.js";
 
 export default function Login({
@@ -195,14 +196,12 @@ export default function Login({
         </form>
       )}
 
-      {mode === "create" && step === "details" && (
+      {mode === "create" && step === "details" && role && (
         <form onSubmit={submitDetails}>
           <h2>
             {emailVerified
               ? "Complete your profile"
-              : role
-                ? `Create your ${role} account`
-                : "Create your account"}
+              : `Create your ${role} account`}
           </h2>
           <label>
             Full name
@@ -234,25 +233,19 @@ export default function Login({
               value={phone}
             />
           </label>
-          <label>
-            Location
-            <input
+          <label htmlFor="signup-area">
+            Area in Lagos
+            <select
               autoComplete="address-level2"
+              id="signup-area"
               onChange={(event) => setLocation(event.target.value)}
               required
               value={location}
-            />
-          </label>
-          <label>
-            Role
-            <select
-              onChange={(event) => setRole(event.target.value)}
-              required
-              value={role}
             >
-              <option disabled value="">Choose your role</option>
-              <option value="buyer">Buyer</option>
-              <option value="farmer">Farmer</option>
+              <option disabled value="">Choose your area</option>
+              {lagosAreas.map((area) => (
+                <option key={area} value={area}>{area}</option>
+              ))}
             </select>
           </label>
           {role === "farmer" && (
@@ -276,6 +269,22 @@ export default function Login({
                 : "Send verification code"}
           </button>
         </form>
+      )}
+
+      {mode === "create" && step === "details" && !role && (
+        <div className="login-choice">
+          <h2>Choose your account type</h2>
+          <button onClick={() => setRole("farmer")} type="button">
+            Join as a farmer
+          </button>
+          <button
+            className="login-secondary-button"
+            onClick={() => setRole("buyer")}
+            type="button"
+          >
+            Join as a buyer
+          </button>
+        </div>
       )}
 
       {step === "code" && (
