@@ -332,21 +332,45 @@
 }
 
 .profile-login-dialog .login-password-control input {
-  padding-right: 72px;
+  padding-right: 48px;
 }
 
 .profile-login-dialog button.password-visibility-toggle {
   position: absolute;
   top: 50%;
-  right: 9px;
+  right: 5px;
+  width: 36px;
+  height: 36px;
   min-height: 0;
-  padding: 5px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   transform: translateY(-50%);
   border: 0;
+  border-radius: 50%;
+  color: var(--green-dark);
+  background: none;
+  box-shadow: none;
+  transition: none;
+}
+
+.profile-login-dialog button.password-visibility-toggle:hover,
+.profile-login-dialog button.password-visibility-toggle:active {
+  transform: translateY(-50%);
   color: var(--green);
-  background: transparent;
-  font-size: 12px;
-  font-weight: 650;
+  background: none;
+  box-shadow: none;
+}
+
+.profile-login-dialog button.password-visibility-toggle:focus-visible {
+  outline: 2px solid rgba(46, 105, 73, 0.45);
+  outline-offset: 1px;
+}
+
+.profile-login-dialog .password-visibility-toggle svg {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .profile-login-dialog button.forgot-password-link {
@@ -386,7 +410,7 @@
   background: #fff;
 }
 
-.profile-login-dialog button:not(.profile-login-close) {
+.profile-login-dialog button:not(.profile-login-close):not(.password-visibility-toggle) {
   min-height: 42px;
   padding: 0 14px;
   border: 0;

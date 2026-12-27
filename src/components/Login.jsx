@@ -32,7 +32,20 @@ function PasswordField({
           onClick={onToggle}
           type="button"
         >
-          {visible ? "Hide" : "Show"}
+          <svg
+            aria-hidden="true"
+            fill="none"
+            focusable="false"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+            viewBox="0 0 24 24"
+          >
+            <path d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7S2.25 12 2.25 12Z" />
+            <circle cx="12" cy="12" r="2.5" />
+            {visible && <path d="M3 3l18 18" />}
+          </svg>
         </button>
       </div>
     </div>
@@ -394,15 +407,15 @@ export default function Login({
             value={password}
             visible={showPassword}
           />
-          <button disabled={busy} type="submit">
-            {busy ? "Signing in..." : "Sign in"}
-          </button>
           <button
             className="forgot-password-link"
             onClick={startPasswordReset}
             type="button"
           >
             Forgot password?
+          </button>
+          <button disabled={busy} type="submit">
+            {busy ? "Signing in..." : "Sign in"}
           </button>
         </form>
       )}

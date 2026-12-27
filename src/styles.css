@@ -45,11 +45,11 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled):not(.password-visibility-toggle) {
     transform: scale(1.03);
   }
 
-  button:hover:active:not(:disabled) {
+  button:hover:active:not(:disabled):not(.password-visibility-toggle) {
     transform: scale(0.97);
   }
 }
