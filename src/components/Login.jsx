@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { supabase } from "../supabaseClient.js";
 
-export default function Login({ onDone, initialEmail = "" }) {
-  const [mode, setMode] = useState("choice");
-  const [step, setStep] = useState("details");
+export default function Login({
+  onDone,
+  initialEmail = "",
+  initialMode = "choice",
+  initialRole = "",
+}) {
+  const [mode, setMode] = useState(initialMode);
+  const [step, setStep] = useState(initialMode === "signin" ? "email" : "details");
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState("");
+  const [role, setRole] = useState(initialRole);
   const [location, setLocation] = useState("");
   const [farmName, setFarmName] = useState("");
   const [emailVerified, setEmailVerified] = useState(false);
@@ -192,7 +197,13 @@ export default function Login({ onDone, initialEmail = "" }) {
 
       {mode === "create" && step === "details" && (
         <form onSubmit={submitDetails}>
-          <h2>{emailVerified ? "Complete your profile" : "Create your account"}</h2>
+          <h2>
+            {emailVerified
+              ? "Complete your profile"
+              : role
+                ? `Create your ${role} account`
+                : "Create your account"}
+          </h2>
           <label>
             Full name
             <input

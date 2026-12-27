@@ -21,6 +21,7 @@ import {
 
 const validViews = new Set([
   "home",
+  "dashboard",
   "marketplace",
   "buyerHarvests",
   "buyerDemand",
@@ -92,6 +93,9 @@ function App() {
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
   const [marketplaceSearch, setMarketplaceSearch] = useState("");
   const [activeView, setActiveView] = useState(getViewFromHash);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [signUpMenuOpen, setSignUpMenuOpen] = useState(false);
+  const [profileAuthIntent, setProfileAuthIntent] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -216,6 +220,8 @@ function App() {
   }, []);
 
   function navigate(view, category = "", search = "") {
+    setMobileMenuOpen(false);
+    setSignUpMenuOpen(false);
     if (view === "marketplace") {
       setMarketplaceCategory(category);
       setMarketplaceSearch(search);
@@ -223,6 +229,11 @@ function App() {
 
     setActiveView(view);
     window.location.hash = view === "home" ? "" : view;
+  }
+
+  function openProfileAuth(mode, role = "") {
+    setProfileAuthIntent({ mode, role });
+    navigate("profile");
   }
 
   async function handleSignOut() {
@@ -256,6 +267,11 @@ function App() {
   }
 
   const pageContent = {
+    dashboard: {
+      heading: "Your AgroBridge dashboard.",
+      description: "Your account and marketplace activity, all in one place.",
+      regionLabel: "Your dashboard",
+    },
     marketplace: {
       heading: "Find local produce.",
       description: "Explore produce available from farmers across Lagos.",
@@ -313,6 +329,7 @@ function App() {
       ? "farmerDemands"
       : "buyerDemand"
     : "profile";
+  const dashboardDestination = "dashboard";
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -327,36 +344,113 @@ function App() {
         >
           <AgroBridgeMark />
         </a>
-        <nav className="primary-nav" aria-label="Main navigation">
-          <a
-            href={`#${marketplaceDestination}`}
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(marketplaceDestination);
-            }}
-          >
-            Marketplace
-          </a>
-          <a
-            href={`#${demandBoardDestination}`}
-            onClick={(event) => {
-              event.preventDefault();
-              navigate(demandBoardDestination);
-            }}
-          >
-            Demand Board
-          </a>
-          <a
-            className="primary-nav-start"
-            href="#profile"
-            onClick={(event) => {
-              event.preventDefault();
-              navigate("profile");
-            }}
-          >
-            Dashboard
-          </a>
-        </nav>
+        <button
+          aria-controls="primary-navigation"
+          aria-expanded={mobileMenuOpen}
+          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+          className="mobile-menu-toggle"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          type="button"
+        >
+          <span aria-hidden="true">{mobileMenuOpen ? "×" : "☰"}</span>
+        </button>
+        <div
+          className={`topbar-content${mobileMenuOpen ? " is-open" : ""}`}
+          id="primary-navigation"
+        >
+          <nav className="primary-nav" aria-label="Main navigation">
+            <a
+              href={`#${marketplaceDestination}`}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(marketplaceDestination);
+              }}
+            >
+              Marketplace
+            </a>
+            <a
+              href={`#${demandBoardDestination}`}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(demandBoardDestination);
+              }}
+            >
+              Demand Board
+            </a>
+            {authUser && (
+              <a
+                className="primary-nav-start"
+                href={`#${dashboardDestination}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate(dashboardDestination);
+                }}
+              >
+                Dashboard
+              </a>
+            )}
+          </nav>
+          <div className="topbar-actions">
+            {authUser ? (
+              <>
+                <a
+                  className="topbar-profile-link"
+                  href="#profile"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigate("profile");
+                  }}
+                >
+                  Profile
+                </a>
+                <button
+                  className="topbar-signout"
+                  onClick={handleSignOut}
+                  type="button"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="topbar-signin"
+                  onClick={() => openProfileAuth("signin")}
+                  type="button"
+                >
+                  Sign in
+                </button>
+                <div className="signup-menu-wrap">
+                  <button
+                    aria-expanded={signUpMenuOpen}
+                    className="topbar-signup"
+                    onClick={() => setSignUpMenuOpen((open) => !open)}
+                    type="button"
+                  >
+                    Sign up
+                    <span aria-hidden="true">⌄</span>
+                  </button>
+                  {signUpMenuOpen && (
+                    <div className="signup-menu">
+                      <button
+                        onClick={() => openProfileAuth("create", "farmer")}
+                        type="button"
+                      >
+                        Join as a farmer
+                      </button>
+                      <button
+                        onClick={() => openProfileAuth("create", "buyer")}
+                        type="button"
+                      >
+                        Join as a buyer
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </header>
 
       <div
@@ -388,6 +482,8 @@ function App() {
             profile={authProfile}
             loading={authLoading || authProfileLoading}
             error={authProfileError}
+            authIntent={profileAuthIntent}
+            onAuthIntentHandled={() => setProfileAuthIntent(null)}
             onProfileLoaded={handleAuthProfileLoaded}
             onSignOut={handleSignOut}
             onAddListing={() => navigate("listingForm")}
@@ -627,12 +723,22 @@ function App() {
               }}>
                 Demand Board
               </a>
-              <a href="#profile" onClick={(event) => {
-                event.preventDefault();
-                navigate("profile");
-              }}>
-                Dashboard
-              </a>
+              {authUser && (
+                <>
+                  <a href="#dashboard" onClick={(event) => {
+                    event.preventDefault();
+                    navigate("dashboard");
+                  }}>
+                    Dashboard
+                  </a>
+                  <a href="#profile" onClick={(event) => {
+                    event.preventDefault();
+                    navigate("profile");
+                  }}>
+                    Profile
+                  </a>
+                </>
+              )}
               <a href="#home" onClick={(event) => {
                 event.preventDefault();
                 navigate("home");

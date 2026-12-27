@@ -24,11 +24,14 @@ function ProfilePage({
   profile,
   loading,
   error,
+  authIntent,
+  onAuthIntentHandled,
   onProfileLoaded,
   onSignOut,
   onAddListing,
 }) {
   const [showLogin, setShowLogin] = useState(false);
+  const [loginIntent, setLoginIntent] = useState(null);
   const [listingData, setListingData] = useState({
     listings: [],
     loading: true,
@@ -95,12 +98,23 @@ function ProfilePage({
     };
   }, [user]);
 
-  function openLogin() {
+  useEffect(() => {
+    if (!authIntent) return;
+    setLoginIntent(authIntent);
+    setShowLogin(true);
+    onAuthIntentHandled();
+  }, [authIntent, onAuthIntentHandled]);
+
+  function openLogin(mode, role = "") {
+    setLoginIntent({ mode, role });
     setShowLogin(true);
   }
 
   return (
-    <section className="profile-page" aria-labelledby="profile-heading">
+    <section
+      className={`profile-page${user ? "" : " profile-page-signed-out"}`}
+      aria-labelledby="profile-heading"
+    >
       {loading ? (
         <p className="profile-status" role="status">Loading your profile…</p>
       ) : user ? (
@@ -205,15 +219,31 @@ function ProfilePage({
         </>
       ) : (
         <div className="profile-login-prompt">
-          <span className="profile-eyebrow">YOUR PROFILE</span>
-          <h1 id="profile-heading">Your AgroBridge profile</h1>
-          <p>Sign in to view your details and listings.</p>
+          <span aria-hidden="true" className="profile-welcome-mark">✳</span>
+          <h1 id="profile-heading">Welcome to AgroBridge</h1>
+          <p>Connect with local farmers and food buyers.</p>
+          <div className="profile-signup-choices">
+            <button
+              className="profile-login-button"
+              onClick={() => openLogin("create", "farmer")}
+              type="button"
+            >
+              Create farmer account
+            </button>
+            <button
+              className="profile-create-secondary"
+              onClick={() => openLogin("create", "buyer")}
+              type="button"
+            >
+              Create buyer account
+            </button>
+          </div>
           <button
-            className="profile-login-button"
-            onClick={openLogin}
+            className="profile-signin-link"
+            onClick={() => openLogin("signin")}
             type="button"
           >
-            Sign in
+            Already have an account? <strong>Sign in</strong>
           </button>
           {error && <p className="profile-error" role="alert">{error}</p>}
         </div>
@@ -241,10 +271,13 @@ function ProfilePage({
             </button>
             <Login
               initialEmail={email}
+              initialMode={loginIntent?.mode || "choice"}
+              initialRole={loginIntent?.role || ""}
               onDone={(updatedProfile, verifiedUser) => {
                 onProfileLoaded(updatedProfile, verifiedUser);
                 setShowLogin(false);
               }}
+              key={`${loginIntent?.mode || "choice"}-${loginIntent?.role || ""}`}
             />
           </section>
         </div>
