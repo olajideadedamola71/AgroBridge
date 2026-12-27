@@ -75,6 +75,8 @@ Produce listings are read from the Supabase `listings` table. The app no longer 
 
 Apply the SQL files in `supabase/migrations` in order. If the earlier public directory migration was already applied, also run `20261225165210_restrict_public_farmer_directory.sql` to replace its function. The public farmer directory returns only farmer ID, full name, farm name, and location; it does not expose phone numbers, email addresses, or the profiles table as a whole. Contact details are not shown on public listings.
 
+Passwords are managed by Supabase Auth and are never written to the `profiles` table or browser storage. Add each deployed app origin to Supabase Auth's allowed redirect URLs so password-reset links return to the app.
+
 ## Product Images
 
 Product images are optional. The farmer can upload JPG, PNG, or WebP files up to 8 MB. The app resizes the image before converting it into a browser-safe preview and stores it with the listing.
@@ -116,7 +118,7 @@ The generated site is written to `dist/`.
 
 ## Manual Test Flow
 
-1. Sign in or create a buyer account.
+1. Create a buyer account, verify the email code, and set a password; test sign-in and the forgot-password reset link.
 2. Browse available Supabase listings.
 3. Save favourites and open product quality details.
 4. Add produce to the cart, adjust quantities, and place an order request.

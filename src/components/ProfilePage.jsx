@@ -255,14 +255,14 @@ function ProfilePage({
           role="presentation"
         >
           <section
-            aria-label="Sign in to AgroBridge"
+            aria-label="AgroBridge account access"
             aria-modal="true"
             className="profile-login-dialog"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >
             <button
-              aria-label="Close sign-in"
+              aria-label="Close account dialog"
               className="profile-login-close"
               onClick={() => setShowLogin(false)}
               type="button"
@@ -277,6 +277,7 @@ function ProfilePage({
                 onProfileLoaded(updatedProfile, verifiedUser);
                 setShowLogin(false);
               }}
+              onResetComplete={() => setShowLogin(false)}
               key={`${loginIntent?.mode || "choice"}-${loginIntent?.role || ""}`}
             />
           </section>

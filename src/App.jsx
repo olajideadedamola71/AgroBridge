@@ -112,12 +112,16 @@ function App() {
       );
     }
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         authVersion += 1;
         if (!active) return;
         setAuthUser(session?.user || null);
         if (!session?.user) setProfile(null);
         setAuthLoading(false);
+        if (event === "PASSWORD_RECOVERY") {
+          setProfileAuthIntent({ mode: "reset", role: "" });
+          navigate("profile");
+        }
       },
     );
 

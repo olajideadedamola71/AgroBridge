@@ -2,14 +2,58 @@ import { useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import { supabase } from "../supabaseClient.js";
 
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  visible,
+  onToggle,
+  minLength,
+}) {
+  return (
+    <div className="login-password-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="login-password-control">
+        <input
+          autoComplete={autoComplete}
+          id={id}
+          minLength={minLength}
+          onChange={onChange}
+          required
+          type={visible ? "text" : "password"}
+          value={value}
+        />
+        <button
+          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-pressed={visible}
+          className="password-visibility-toggle"
+          onClick={onToggle}
+          type="button"
+        >
+          {visible ? "Hide" : "Show"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Login({
   onDone,
   initialEmail = "",
   initialMode = "choice",
   initialRole = "",
+  onResetComplete,
 }) {
   const [mode, setMode] = useState(initialMode);
-  const [step, setStep] = useState(initialMode === "signin" ? "email" : "details");
+  const [step, setStep] = useState(
+    initialMode === "signin"
+      ? "email"
+      : initialMode === "reset"
+        ? "reset"
+        : "details",
+  );
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [fullName, setFullName] = useState("");
@@ -17,6 +61,11 @@ export default function Login({
   const [role, setRole] = useState(initialRole);
   const [location, setLocation] = useState("");
   const [farmName, setFarmName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordSet, setPasswordSet] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [msg, setMsg] = useState("");
   const [notice, setNotice] = useState("");
@@ -25,6 +74,16 @@ export default function Login({
   function startSignIn() {
     setMode("signin");
     setStep("email");
+    setPassword("");
+    setConfirmPassword("");
+    setMsg("");
+    setNotice("");
+  }
+
+  function startPasswordReset() {
+    setMode("forgot");
+    setPassword("");
+    setConfirmPassword("");
     setMsg("");
     setNotice("");
   }
@@ -33,8 +92,23 @@ export default function Login({
     setMode("create");
     setStep("details");
     setEmailVerified(false);
+    setPasswordSet(false);
+    setPassword("");
+    setConfirmPassword("");
     setMsg("");
     setNotice("");
+  }
+
+  function validatePasswordPair() {
+    if (password.length < 8) {
+      setMsg("Use a password with at least 8 characters.");
+      return false;
+    }
+    if (password !== confirmPassword) {
+      setMsg("Your passwords do not match.");
+      return false;
+    }
+    return true;
   }
 
   async function sendCode(event) {
@@ -56,6 +130,107 @@ export default function Login({
       setNotice(`We sent a verification code to ${email.trim()}.`);
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "Unable to send your code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMsg("");
+    setNotice("");
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      if (!data.user) {
+        setMsg("Unable to load your account. Please try again.");
+        return;
+      }
+
+      setPassword("");
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      if (profileError) {
+        setMsg(profileError.message);
+        return;
+      }
+      if (profile) {
+        onDone(profile, data.user);
+        return;
+      }
+
+      setEmailVerified(true);
+      setPasswordSet(true);
+      setMode("create");
+      setStep("details");
+      setNotice("Complete your profile to finish setting up your account.");
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to sign in.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestPasswordReset(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMsg("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: window.location.origin },
+      );
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setNotice(
+        "If an account exists for this email, password reset instructions are on the way.",
+      );
+    } catch (error) {
+      setMsg(
+        error instanceof Error
+          ? error.message
+          : "Unable to request a password reset.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetPassword(event) {
+    event.preventDefault();
+    setMsg("");
+    setNotice("");
+    if (!validatePasswordPair()) return;
+
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setPassword("");
+      setConfirmPassword("");
+      setMode("reset-complete");
+    } catch (error) {
+      setMsg(
+        error instanceof Error ? error.message : "Unable to update your password.",
+      );
     } finally {
       setBusy(false);
     }
@@ -105,6 +280,7 @@ export default function Login({
       }
 
       setEmailVerified(true);
+      setStep("details");
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("*")
@@ -119,13 +295,17 @@ export default function Login({
         return;
       }
 
-      if (mode === "signin") {
-        setMode("create");
-        setStep("details");
-        setNotice("Complete your profile to finish setting up your account.");
+      const { error: passwordError } = await supabase.auth.updateUser({
+        password,
+      });
+      if (passwordError) {
+        setMsg(passwordError.message);
         return;
       }
 
+      setPasswordSet(true);
+      setPassword("");
+      setConfirmPassword("");
       await saveProfile(data.user.id);
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "Unable to verify your code.");
@@ -136,9 +316,10 @@ export default function Login({
 
   async function submitDetails(event) {
     event.preventDefault();
+    setMsg("");
+    setNotice("");
     if (emailVerified) {
       setBusy(true);
-      setMsg("");
       try {
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) {
@@ -149,6 +330,19 @@ export default function Login({
           setMsg("Please sign in again before saving your profile.");
           return;
         }
+        if (!passwordSet) {
+          if (!validatePasswordPair()) return;
+          const { error: passwordError } = await supabase.auth.updateUser({
+            password,
+          });
+          if (passwordError) {
+            setMsg(passwordError.message);
+            return;
+          }
+          setPasswordSet(true);
+          setPassword("");
+          setConfirmPassword("");
+        }
         await saveProfile(user.id);
       } catch (error) {
         setMsg(error instanceof Error ? error.message : "Unable to save your profile.");
@@ -158,6 +352,7 @@ export default function Login({
       return;
     }
 
+    if (!validatePasswordPair()) return;
     await sendCode(event);
   }
 
@@ -177,7 +372,7 @@ export default function Login({
       )}
 
       {mode === "signin" && step === "email" && (
-        <form onSubmit={sendCode}>
+        <form onSubmit={signIn}>
           <h2>Sign in to AgroBridge</h2>
           <label>
             Email address
@@ -190,8 +385,52 @@ export default function Login({
               value={email}
             />
           </label>
+          <PasswordField
+            autoComplete="current-password"
+            id="signin-password"
+            label="Password"
+            onChange={(event) => setPassword(event.target.value)}
+            onToggle={() => setShowPassword((visible) => !visible)}
+            value={password}
+            visible={showPassword}
+          />
           <button disabled={busy} type="submit">
-            {busy ? "Sending code..." : "Send me a code"}
+            {busy ? "Signing in..." : "Sign in"}
+          </button>
+          <button
+            className="forgot-password-link"
+            onClick={startPasswordReset}
+            type="button"
+          >
+            Forgot password?
+          </button>
+        </form>
+      )}
+
+      {mode === "forgot" && (
+        <form onSubmit={requestPasswordReset}>
+          <h2>Reset your password</h2>
+          <p>Enter your email and we’ll send a secure reset link.</p>
+          <label>
+            Email address
+            <input
+              autoComplete="email"
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              required
+              type="email"
+              value={email}
+            />
+          </label>
+          <button disabled={busy} type="submit">
+            {busy ? "Sending reset link..." : "Send reset link"}
+          </button>
+          <button
+            className="login-secondary-button"
+            onClick={startSignIn}
+            type="button"
+          >
+            Back to sign in
           </button>
         </form>
       )}
@@ -233,6 +472,32 @@ export default function Login({
               value={phone}
             />
           </label>
+          {(!emailVerified || !passwordSet) && (
+            <>
+              <PasswordField
+                autoComplete="new-password"
+                id="signup-password"
+                label="Password"
+                minLength={8}
+                onChange={(event) => setPassword(event.target.value)}
+                onToggle={() => setShowPassword((visible) => !visible)}
+                value={password}
+                visible={showPassword}
+              />
+              <PasswordField
+                autoComplete="new-password"
+                id="signup-confirm-password"
+                label="Confirm password"
+                minLength={8}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                onToggle={() =>
+                  setShowConfirmPassword((visible) => !visible)
+                }
+                value={confirmPassword}
+                visible={showConfirmPassword}
+              />
+            </>
+          )}
           <label htmlFor="signup-area">
             Area in Lagos
             <select
@@ -262,10 +527,14 @@ export default function Login({
           <button disabled={busy} type="submit">
             {busy
               ? emailVerified
-                ? "Saving profile..."
+                ? passwordSet
+                  ? "Saving profile..."
+                  : "Setting password..."
                 : "Sending code..."
               : emailVerified
-                ? "Save profile"
+                ? passwordSet
+                  ? "Save profile"
+                  : "Set password and save profile"
                 : "Send verification code"}
           </button>
         </form>
@@ -283,6 +552,45 @@ export default function Login({
             type="button"
           >
             Join as a buyer
+          </button>
+        </div>
+      )}
+
+      {mode === "reset" && (
+        <form onSubmit={resetPassword}>
+          <h2>Choose a new password</h2>
+          <PasswordField
+            autoComplete="new-password"
+            id="reset-password"
+            label="New password"
+            minLength={8}
+            onChange={(event) => setPassword(event.target.value)}
+            onToggle={() => setShowPassword((visible) => !visible)}
+            value={password}
+            visible={showPassword}
+          />
+          <PasswordField
+            autoComplete="new-password"
+            id="reset-confirm-password"
+            label="Confirm password"
+            minLength={8}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            onToggle={() => setShowConfirmPassword((visible) => !visible)}
+            value={confirmPassword}
+            visible={showConfirmPassword}
+          />
+          <button disabled={busy} type="submit">
+            {busy ? "Updating password..." : "Update password"}
+          </button>
+        </form>
+      )}
+
+      {mode === "reset-complete" && (
+        <div className="login-choice">
+          <h2>Password updated</h2>
+          <p>Your new password is ready to use.</p>
+          <button onClick={() => onResetComplete?.()} type="button">
+            Continue
           </button>
         </div>
       )}
