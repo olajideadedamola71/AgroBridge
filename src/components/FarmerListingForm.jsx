@@ -429,6 +429,10 @@ function FarmerListingForm({
           farmer_id: supabaseUserId,
           title: product,
           category: form.category,
+          availability: listing.availability,
+          availability_date:
+            listing.availability === "date" ? listing.availabilityDate : null,
+          fulfillment: listing.fulfillment,
           price,
           unit: form.unit,
           quantity_available: quantity,
