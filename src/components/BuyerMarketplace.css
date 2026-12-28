@@ -751,7 +751,12 @@
 }
 
 .marketplace-listing-image-placeholder {
+  display: grid;
+  place-items: center;
   background: #eef2ec;
+  color: #78847b;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .marketplace-listing-content {

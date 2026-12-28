@@ -34,8 +34,17 @@ export async function loadSupabaseListings(farmerId) {
       farmerAvatarUrl: farmer?.avatar_url?.trim() || "",
       farmerEmail: "",
       product: listing.title,
+      productForm: listing.product_form || "",
       description: listing.description || "",
       category: listing.category,
+      harvestDate: listing.harvest_date || "",
+      animalAge: listing.animal_age || "",
+      animalWeightKg:
+        listing.animal_weight_kg == null
+          ? null
+          : Number(listing.animal_weight_kg),
+      productionDate: listing.production_date || "",
+      grade: listing.grade || "",
       quantity: Number(listing.quantity_available),
       unit: listing.unit,
       price: Number(listing.price),
@@ -44,7 +53,7 @@ export async function loadSupabaseListings(farmerId) {
       availabilityDate: "",
       fulfillment: "pickup",
       imageData: "",
-      imageUrl: "",
+      imageUrl: listing.image_url || "",
       imageName: "",
       createdAt: listing.created_at || new Date().toISOString(),
     };

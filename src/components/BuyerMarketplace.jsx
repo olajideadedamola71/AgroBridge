@@ -11,6 +11,10 @@ import {
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import {
+  formatListingDate,
+  getListingInformationType,
+} from "../utils/listingInformation.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import {
   cacheSupabaseListings,
@@ -60,16 +64,8 @@ function getComparisonGroup(listing) {
   return listing.comparisonGroup || listing.product.toLowerCase();
 }
 
-function shouldHideHarvestInformation(listing) {
-  return (
-    listing.category?.toLowerCase() === "poultry" ||
-    listing.category?.toLowerCase() === "processed" ||
-    /\b(chicken|turkey|eggs?|catfish)\b/i.test(listing.product)
-  );
-}
-
 function getHarvestInformation(listing) {
-  const harvestDate = listing.harvestDate || listing.createdAt?.slice(0, 10) || "";
+  const harvestDate = listing.harvestDate || "";
   if (!harvestDate) {
     return { dateLabel: "Not provided", freshnessLabel: "Not specified" };
   }
@@ -81,6 +77,12 @@ function getHarvestInformation(listing) {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  if (date > today) {
+    return {
+      dateLabel: formatListingDate(harvestDate),
+      freshnessLabel: "Harvest date upcoming",
+    };
+  }
   const daysSinceHarvest = Math.max(
     0,
     Math.floor((today.getTime() - date.getTime()) / 86400000),
@@ -88,17 +90,63 @@ function getHarvestInformation(listing) {
   const freshnessLabel =
     daysSinceHarvest === 0
       ? "Harvested today"
-      : `Harvested ${daysSinceHarvest} day${daysSinceHarvest === 1 ? "" : "s"} ago`;
+      : daysSinceHarvest === 1
+        ? "Harvested yesterday"
+        : `Harvested ${daysSinceHarvest} days ago`;
 
   return {
-    dateLabel: date.toLocaleDateString("en-NG", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }),
+    dateLabel: formatListingDate(harvestDate),
     freshnessLabel,
   };
 }
+
+function getCategoryInformation(listing) {
+  const informationType = getListingInformationType(listing);
+  if (informationType === "crop") {
+    const harvestInformation = getHarvestInformation(listing);
+    return [
+      { label: "Freshness", value: harvestInformation.freshnessLabel },
+      { label: "Harvest date", value: harvestInformation.dateLabel },
+    ];
+  }
+
+  if (informationType === "animal") {
+    const information = [];
+    if (listing.animalAge?.trim()) {
+      information.push({ label: "Age", value: listing.animalAge.trim() });
+    }
+    if (listing.animalWeightKg !== "" && listing.animalWeightKg != null) {
+      information.push({
+        label: "Weight",
+        value: `${listing.animalWeightKg} kg`,
+      });
+    }
+    return information;
+  }
+
+  if (informationType === "fish") {
+    const productForm = listing.productForm?.toLowerCase();
+    const condition = {
+      live: "Live",
+      fresh: "Fresh",
+      frozen: "Frozen",
+      processed: "Processed",
+      smoked: "Processed",
+      dried: "Processed",
+    }[productForm] || listing.productForm;
+    return condition ? [{ label: "Condition", value: condition }] : [];
+  }
+
+  if (informationType === "eggs") {
+    const productionDate = formatListingDate(listing.productionDate);
+    return productionDate
+      ? [{ label: "Production date", value: productionDate }]
+      : [];
+  }
+
+  return [];
+}
+
 function readDemoCart() {
   try {
     const savedCart = window.localStorage.getItem(demoCartKey);
@@ -792,7 +840,7 @@ function BuyerMarketplace({
                   </tbody>
                 </table>
               </div>
-              <p>Prices are shown per selling unit. Check each listing for harvest and quality details.</p>
+              <p>Prices are shown per selling unit. Check each listing for freshness, condition, or animal details.</p>
             </section>
           )}
 
@@ -948,10 +996,7 @@ function BuyerMarketplace({
                 const bestPrice = Math.min(
                   ...sameProductListings.map((item) => item.price),
                 );
-                const harvestInformation =
-                  shouldHideHarvestInformation(listing)
-                    ? null
-                    : getHarvestInformation(listing);
+                const categoryInformation = getCategoryInformation(listing);
                 const listingImage = listing.imageData || listing.imageUrl || "";
                 const isSaved = savedProductIds.includes(listing.id);
 
@@ -974,7 +1019,9 @@ function BuyerMarketplace({
                       <div
                         className="marketplace-listing-image marketplace-listing-image-placeholder"
                         aria-hidden="true"
-                      />
+                      >
+                        <span>No product photo</span>
+                      </div>
                     )}
                     <div className="marketplace-listing-content">
                       <div className="marketplace-listing-top">
@@ -986,11 +1033,12 @@ function BuyerMarketplace({
                         </span>
                       </div>
                       <h3>{listing.product}</h3>
-                      {listing.productForm && (
-                        <p className="marketplace-product-form">
-                          Product form: {listing.productForm}
-                        </p>
-                      )}
+                      {listing.productForm &&
+                        getListingInformationType(listing) !== "fish" && (
+                          <p className="marketplace-product-form">
+                            Product form: {listing.productForm}
+                          </p>
+                        )}
                       <p className="marketplace-farmer">
                         {listing.farmerAvatarUrl ? (
                           <img
@@ -1024,12 +1072,12 @@ function BuyerMarketplace({
                           <dt>Location</dt>
                           <dd>{listing.location}, Lagos</dd>
                         </div>
-                        {harvestInformation && (
-                          <div>
-                            <dt>Freshness</dt>
-                            <dd>{harvestInformation.freshnessLabel}</dd>
+                        {categoryInformation.map((information) => (
+                          <div key={information.label}>
+                            <dt>{information.label}</dt>
+                            <dd>{information.value}</dd>
                           </div>
-                        )}
+                        ))}
                       </dl>
                       <div className="marketplace-listing-footer">
                         <span>{fulfillment.label}</span>
@@ -1088,12 +1136,12 @@ function BuyerMarketplace({
                             </p>
                             <dl className="listing-quality-details">
                               <div><dt>Available quantity</dt><dd>{listing.quantity} {listing.unit}</dd></div>
-                              {harvestInformation && (
-                                <>
-                                  <div><dt>Harvest date</dt><dd>{harvestInformation.dateLabel}</dd></div>
-                                  <div><dt>Freshness</dt><dd>{harvestInformation.freshnessLabel}</dd></div>
-                                </>
-                              )}
+                              {categoryInformation.map((information) => (
+                                <div key={information.label}>
+                                  <dt>{information.label}</dt>
+                                  <dd>{information.value}</dd>
+                                </div>
+                              ))}
                               {listing.grade && (
                                 <div><dt>Product grade</dt><dd>{listing.grade}</dd></div>
                               )}

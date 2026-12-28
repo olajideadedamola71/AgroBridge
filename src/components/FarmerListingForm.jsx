@@ -15,6 +15,7 @@ import {
 import { orderStatuses, readDemoOrders } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
+import { getListingInformationType } from "../utils/listingInformation.js";
 import {
   cacheSupabaseListings,
   loadSupabaseListings,
@@ -31,6 +32,9 @@ function createEmptyForm() {
     unit: "",
     price: "",
     harvestDate: "",
+    animalAge: "",
+    animalWeightKg: "",
+    productionDate: "",
     grade: "",
     location: "",
     availability: "",
@@ -119,6 +123,60 @@ function isStorageQuotaError(error) {
   );
 }
 
+function getOwnedListingImagePath(imageUrl, userId) {
+  try {
+    const pathPrefix = `/storage/v1/object/public/listing-images/${userId}/`;
+    const pathname = new URL(imageUrl).pathname;
+    if (!pathname.startsWith(pathPrefix)) return "";
+
+    const fileName = decodeURIComponent(pathname.slice(pathPrefix.length));
+    return /^listing-[0-9]+-[a-z0-9]+\.jpg$/i.test(fileName)
+      ? `${userId}/${fileName}`
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+async function removeListingImage(path) {
+  try {
+    const { error } = await supabase.storage.from("listing-images").remove([path]);
+    return error?.message || "";
+  } catch (error) {
+    return error instanceof Error
+      ? error.message
+      : "The product image could not be removed.";
+  }
+}
+
+async function uploadListingImage(userId, imageData) {
+  const response = await fetch(imageData);
+  if (!response.ok) {
+    throw new Error("The selected product image could not be prepared.");
+  }
+
+  const imageBlob = await response.blob();
+  if (imageBlob.type !== "image/jpeg") {
+    throw new Error("The compressed product image must be a JPG.");
+  }
+
+  const randomSuffix = Math.random().toString(36).slice(2, 8) || "0";
+  const path = `${userId}/listing-${Date.now()}-${randomSuffix}.jpg`;
+  const { error } = await supabase.storage
+    .from("listing-images")
+    .upload(path, imageBlob, {
+      cacheControl: "31536000",
+      contentType: "image/jpeg",
+      upsert: false,
+    });
+  if (error) {
+    throw new Error(`The product image could not be uploaded: ${error.message}`);
+  }
+
+  const { data } = supabase.storage.from("listing-images").getPublicUrl(path);
+  return { path, url: data.publicUrl };
+}
+
 function todayAsDateInput() {
   const today = new Date();
   const month = String(today.getMonth() + 1).padStart(2, "0");
@@ -146,7 +204,13 @@ function FarmerListingForm({
   const units = unitsByCategory[form.category] || [];
   const categoryProducts = productsByCategory[form.category] || [];
   const productDefinition = findProductDefinition(form.category, form.product);
-  const isPoultry = form.category === "poultry";
+  const listingInformationType = getListingInformationType(form);
+  const productForms =
+    productDefinition?.forms.length > 0
+      ? productDefinition.forms
+      : listingInformationType === "fish"
+        ? ["Fresh", "Frozen", "Processed"]
+        : [];
   const farmerListings = listings.filter(
     (listing) => listing.farmerEmail === farmerEmail,
   );
@@ -210,12 +274,22 @@ function FarmerListingForm({
           category: value,
           productForm: "",
           unit: "",
-          harvestDate: value === "poultry" ? "" : currentForm.harvestDate,
+          harvestDate: "",
+          animalAge: "",
+          animalWeightKg: "",
+          productionDate: "",
         };
       }
 
       if (name === "product") {
-        return { ...currentForm, product: value, productForm: "" };
+        return {
+          ...currentForm,
+          product: value,
+          productForm: "",
+          animalAge: "",
+          animalWeightKg: "",
+          productionDate: "",
+        };
       }
 
       return { ...currentForm, [name]: value };
@@ -224,6 +298,7 @@ function FarmerListingForm({
 
   async function updateImage(event) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     setSaveError("");
     setLastSaved(null);
 
@@ -262,10 +337,7 @@ function FarmerListingForm({
       return;
     }
 
-    if (
-      productDefinition?.forms.length &&
-      !productDefinition.forms.includes(form.productForm)
-    ) {
+    if (productForms.length && !productForms.includes(form.productForm)) {
       setSaveError("Choose a valid product form before saving.");
       return;
     }
@@ -289,38 +361,69 @@ function FarmerListingForm({
       return;
     }
 
+    const animalWeightKg = form.animalWeightKg.trim()
+      ? Number(form.animalWeightKg)
+      : null;
+    if (
+      listingInformationType === "animal" &&
+      animalWeightKg !== null &&
+      (!Number.isFinite(animalWeightKg) || animalWeightKg <= 0)
+    ) {
+      setSaveError("Enter a valid animal weight greater than zero.");
+      return;
+    }
+
     const existingListing = listings.find(
       (item) => item.id === editingListingId,
     );
-    const listing = {
-      id:
-        editingListingId ||
-        `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      farmerName,
-      farmerEmail,
-      farmerId: supabaseUserId || "",
-      product,
-      productForm: form.productForm,
-      category: form.category,
-      quantity,
-      unit: form.unit,
-      price,
-      harvestDate: isPoultry ? "" : form.harvestDate,
-      grade: form.grade,
-      location: form.location,
-      availability: form.availability,
-      availabilityDate: form.availability === "date" ? form.availabilityDate : "",
-      fulfillment: form.fulfillment,
-      imageData: form.imageData,
-      imageUrl: form.imageUrl,
-      imageName: form.imageName,
-      comparisonGroup: existingListing?.comparisonGroup,
-      createdAt: existingListing?.createdAt || new Date().toISOString(),
-    };
-
+    let uploadedImagePath = "";
     let remoteListing = null;
     setIsSaving(true);
     try {
+      let imageUrl = form.imageUrl;
+      if (supabaseUserId && form.imageData) {
+        const uploadedImage = await uploadListingImage(
+          supabaseUserId,
+          form.imageData,
+        );
+        uploadedImagePath = uploadedImage.path;
+        imageUrl = uploadedImage.url;
+      }
+
+      const listing = {
+        id:
+          editingListingId ||
+          `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        farmerName,
+        farmerEmail,
+        farmerId: supabaseUserId || "",
+        product,
+        productForm: form.productForm,
+        category: form.category,
+        quantity,
+        unit: form.unit,
+        price,
+        harvestDate:
+          listingInformationType === "crop" ? form.harvestDate : "",
+        animalAge:
+          listingInformationType === "animal" ? form.animalAge.trim() : "",
+        animalWeightKg:
+          listingInformationType === "animal" ? animalWeightKg : null,
+        productionDate:
+          listingInformationType === "eggs" ? form.productionDate : "",
+        grade: form.grade,
+        location: form.location,
+        availability: form.availability,
+        availabilityDate:
+          form.availability === "date" ? form.availabilityDate : "",
+        fulfillment: form.fulfillment,
+        imageData: supabaseUserId ? "" : form.imageData,
+        imageUrl,
+        imageName: form.imageName,
+        comparisonGroup: existingListing?.comparisonGroup,
+        createdAt: existingListing?.createdAt || new Date().toISOString(),
+      };
+
       if (supabaseUserId) {
         const databaseValues = {
           farmer_id: supabaseUserId,
@@ -330,6 +433,13 @@ function FarmerListingForm({
           unit: form.unit,
           quantity_available: quantity,
           location: form.location,
+          image_url: imageUrl || null,
+          product_form: listing.productForm || null,
+          harvest_date: listing.harvestDate || null,
+          animal_age: listing.animalAge || null,
+          animal_weight_kg: listing.animalWeightKg,
+          production_date: listing.productionDate || null,
+          grade: listing.grade || null,
         };
         const result = editingListingId
           ? await supabase
@@ -345,7 +455,14 @@ function FarmerListingForm({
               .select()
               .single();
         if (result.error) {
-          setSaveError(result.error.message);
+          const cleanupMessage = uploadedImagePath
+            ? await removeListingImage(uploadedImagePath)
+            : "";
+          setSaveError(
+            cleanupMessage
+              ? `${result.error.message} The uploaded image could not be removed: ${cleanupMessage}`
+              : result.error.message,
+          );
           return;
         }
         remoteListing = result.data;
@@ -366,6 +483,7 @@ function FarmerListingForm({
             ...listing,
             id: remoteListing.id,
             createdAt: remoteListing.created_at || listing.createdAt,
+            imageData: "",
           }
         : listing;
       let updatedListings = editingListingId
@@ -379,12 +497,11 @@ function FarmerListingForm({
           JSON.stringify(updatedListings),
         );
       } catch (error) {
-        if (!listing.imageData || !isStorageQuotaError(error)) throw error;
+        if (!listingToSave.imageData || !isStorageQuotaError(error)) throw error;
 
         listingToSave = {
           ...listingToSave,
           imageData: "",
-          imageUrl: "",
           imageName: "",
         };
         updatedListings = editingListingId
@@ -401,6 +518,25 @@ function FarmerListingForm({
         );
       }
 
+      if (supabaseUserId && existingListing?.imageUrl) {
+        const previousImagePath = getOwnedListingImagePath(
+          existingListing.imageUrl,
+          supabaseUserId,
+        );
+        const currentImagePath = getOwnedListingImagePath(
+          imageUrl,
+          supabaseUserId,
+        );
+        if (previousImagePath && previousImagePath !== currentImagePath) {
+          const cleanupMessage = await removeListingImage(previousImagePath);
+          if (cleanupMessage) {
+            setSaveError(
+              `Your listing was saved, but the previous image could not be removed: ${cleanupMessage}`,
+            );
+          }
+        }
+      }
+
       setListings(updatedListings);
       setStorageError("");
       setLastSaved(listingToSave);
@@ -411,11 +547,13 @@ function FarmerListingForm({
         editingListingId ? "Listing updated." : "",
       );
       window.dispatchEvent(new Event("agrobridge:listings-changed"));
-    } catch {
+    } catch (error) {
       setSaveError(
         remoteListing
           ? "Your listing was saved online, but could not be synced to this browser."
-          : "The listing could not be saved. Check your browser storage settings and try again.",
+          : error instanceof Error
+            ? error.message
+            : "The listing could not be saved. Check your browser storage settings and try again.",
       );
     } finally {
       setIsSaving(false);
@@ -444,6 +582,12 @@ function FarmerListingForm({
       unit: listing.unit,
       price: String(listing.price),
       harvestDate: listing.harvestDate || "",
+      animalAge: listing.animalAge || "",
+      animalWeightKg:
+        listing.animalWeightKg == null
+          ? ""
+          : String(listing.animalWeightKg),
+      productionDate: listing.productionDate || "",
       grade: listing.grade || "",
       location: listing.location,
       availability: listing.availability,
@@ -477,6 +621,7 @@ function FarmerListingForm({
     const updatedListings = currentData.listings.filter(
       (item) => item.id !== listing.id,
     );
+    let imageCleanupWarning = "";
     try {
       if (supabaseUserId) {
         const { data, error } = await supabase
@@ -494,6 +639,14 @@ function FarmerListingForm({
           setManagementMessage("This listing could not be found.");
           return;
         }
+
+        const imagePath = getOwnedListingImagePath(
+          listing.imageUrl,
+          supabaseUserId,
+        );
+        if (imagePath) {
+          imageCleanupWarning = await removeListingImage(imagePath);
+        }
       }
       window.localStorage.setItem(
         demoListingsKey,
@@ -501,7 +654,11 @@ function FarmerListingForm({
       );
       setListings(updatedListings);
       setStorageError("");
-      setManagementMessage(`${listing.product} was removed from your listings.`);
+      setManagementMessage(
+        imageCleanupWarning
+          ? `${listing.product} was removed, but its image could not be removed: ${imageCleanupWarning}`
+          : `${listing.product} was removed from your listings.`,
+      );
       window.dispatchEvent(new Event("agrobridge:listings-changed"));
       if (editingListingId === listing.id) cancelEdit();
     } catch {
@@ -510,6 +667,23 @@ function FarmerListingForm({
       );
     }
   }
+
+  const productGradeField = (
+    <div className="listing-field" key="product-grade">
+      <label htmlFor="listing-grade">Product grade <em>Optional</em></label>
+      <select
+        id="listing-grade"
+        name="grade"
+        onChange={updateField}
+        value={form.grade}
+      >
+        <option value="">Select a grade (optional)</option>
+        {productGrades.map((grade) => (
+          <option key={grade} value={grade}>{grade}</option>
+        ))}
+      </select>
+    </div>
+  );
 
   return (
     <div className="listing-panel">
@@ -618,9 +792,13 @@ function FarmerListingForm({
               </select>
             </div>
 
-            {productDefinition?.forms.length > 0 && (
+            {productForms.length > 0 && (
               <div className="listing-field">
-                <label htmlFor="listing-product-form">Product form</label>
+                <label htmlFor="listing-product-form">
+                  {listingInformationType === "fish"
+                    ? "Fish condition"
+                    : "Product form"}
+                </label>
                 <select
                   id="listing-product-form"
                   name="productForm"
@@ -629,7 +807,7 @@ function FarmerListingForm({
                   value={form.productForm}
                 >
                   <option disabled value="">Choose a product form</option>
-                  {productDefinition.forms.map((productForm) => (
+                  {productForms.map((productForm) => (
                     <option key={productForm} value={productForm}>
                       {productForm}
                     </option>
@@ -770,8 +948,8 @@ function FarmerListingForm({
               )}
             </div>
 
-            <div className={isPoultry ? "listing-field" : "listing-row"}>
-              {!isPoultry && (
+            {listingInformationType === "crop" && (
+              <div className="listing-row">
                 <div className="listing-field">
                   <label htmlFor="listing-harvest-date">Harvest date <em>Optional</em></label>
                   <input
@@ -783,22 +961,65 @@ function FarmerListingForm({
                     value={form.harvestDate}
                   />
                 </div>
-              )}
-              <div className={isPoultry ? undefined : "listing-field"}>
-                <label htmlFor="listing-grade">Product grade <em>Optional</em></label>
-                <select
-                  id="listing-grade"
-                  name="grade"
-                  onChange={updateField}
-                  value={form.grade}
-                >
-                  <option value="">Select a grade (optional)</option>
-                  {productGrades.map((grade) => (
-                    <option key={grade} value={grade}>{grade}</option>
-                  ))}
-                </select>
+                {productGradeField}
               </div>
-            </div>
+            )}
+
+            {listingInformationType === "animal" && (
+              <div className="listing-row">
+                <div className="listing-field">
+                  <label htmlFor="listing-animal-age">Age <em>Optional</em></label>
+                  <input
+                    id="listing-animal-age"
+                    maxLength={40}
+                    name="animalAge"
+                    onChange={updateField}
+                    placeholder="e.g. 6 months"
+                    value={form.animalAge}
+                  />
+                </div>
+                <div className="listing-field">
+                  <label htmlFor="listing-animal-weight">Weight (kg) <em>Optional</em></label>
+                  <input
+                    id="listing-animal-weight"
+                    inputMode="decimal"
+                    min="0.01"
+                    name="animalWeightKg"
+                    onChange={updateField}
+                    placeholder="e.g. 12"
+                    step="0.1"
+                    type="number"
+                    value={form.animalWeightKg}
+                  />
+                </div>
+                {productGradeField}
+              </div>
+            )}
+
+            {listingInformationType === "fish" && (
+              <div className="listing-row">{productGradeField}</div>
+            )}
+
+            {listingInformationType === "eggs" && (
+              <div className="listing-row">
+                <div className="listing-field">
+                  <label htmlFor="listing-production-date">
+                    Production date <em>Optional</em>
+                  </label>
+                  <input
+                    id="listing-production-date"
+                    max={todayAsDateInput()}
+                    name="productionDate"
+                    onChange={updateField}
+                    type="date"
+                    value={form.productionDate}
+                  />
+                </div>
+                {productGradeField}
+              </div>
+            )}
+
+            {listingInformationType === "other" && productGradeField}
 
             <fieldset className="listing-fulfillment">
               <legend>Pickup or delivery</legend>
@@ -850,7 +1071,9 @@ function FarmerListingForm({
               </button>
             )}
             <p className="listing-note">
-              This listing is stored in this browser.
+              {supabaseUserId
+                ? "Your listing and product photo are saved to your account."
+                : "This listing is stored in this browser."}
             </p>
           </form>
         </>

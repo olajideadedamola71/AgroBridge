@@ -73,6 +73,15 @@ export function isValidDemoListing(listing) {
     (listing.harvestDate === undefined ||
       listing.harvestDate === "" ||
       isDateOnly(listing.harvestDate)) &&
+    (listing.animalAge === undefined ||
+      typeof listing.animalAge === "string") &&
+    (listing.animalWeightKg === undefined ||
+      listing.animalWeightKg === null ||
+      (Number.isFinite(listing.animalWeightKg) &&
+        listing.animalWeightKg >= 0)) &&
+    (listing.productionDate === undefined ||
+      listing.productionDate === "" ||
+      isDateOnly(listing.productionDate)) &&
     (listing.grade === undefined ||
       listing.grade === "" ||
       productGrades.includes(listing.grade)) &&
