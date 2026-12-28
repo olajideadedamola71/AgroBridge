@@ -198,6 +198,7 @@ function getAvailabilityLabel(listing) {
 function BuyerMarketplace({
   buyerEmail,
   buyerName,
+  currentUserId,
   initialCategory = "",
   initialSearch = "",
   onBack,
@@ -236,6 +237,16 @@ function BuyerMarketplace({
   const [requestError, setRequestError] = useState("");
   const [orderStorageError, setOrderStorageError] = useState(savedOrderData.error);
   const isGuest = !buyerEmail;
+  const isListingOwner = (listing) => {
+    if (typeof currentUserId !== "string" || !currentUserId) return false;
+
+    const normalizedUserId = currentUserId.trim().toLowerCase();
+    return [listing.farmerId, listing.farmer_id].some(
+      (farmerId) =>
+        typeof farmerId === "string" &&
+        farmerId.trim().toLowerCase() === normalizedUserId,
+    );
+  };
   const buyerOrders = orders.filter(
     (order) => order.buyerEmail === buyerEmail,
   );
@@ -535,8 +546,10 @@ function BuyerMarketplace({
     setCartError("");
   }
 
-  function startOrderRequest(listingId) {
-    setRequestingListingId(listingId);
+  function startOrderRequest(listing) {
+    if (isListingOwner(listing)) return;
+
+    setRequestingListingId(listing.id);
     setRequestQuantity("");
     setRequestError("");
   }
@@ -550,6 +563,11 @@ function BuyerMarketplace({
   function submitOrderRequest(event, listing) {
     event.preventDefault();
     setRequestError("");
+
+    if (isListingOwner(listing)) {
+      cancelOrderRequest();
+      return;
+    }
 
     if (!event.currentTarget.reportValidity()) return;
 
@@ -1149,7 +1167,15 @@ function BuyerMarketplace({
                             </dl>
                           </div>
                         )}
-                        {existingRequest ? (
+                        {isListingOwner(listing) ? (
+                          <button
+                            className="order-request-open"
+                            disabled
+                            type="button"
+                          >
+                            Your Listing
+                          </button>
+                        ) : existingRequest ? (
                           <p
                             className={`order-request-status status-${existingRequest.status}`}
                             role="status"
@@ -1218,7 +1244,7 @@ function BuyerMarketplace({
                               className="order-request-open"
                               disabled={Boolean(orderStorageError) || isGuest}
                               type="button"
-                              onClick={() => startOrderRequest(listing.id)}
+                              onClick={() => startOrderRequest(listing)}
                             >
                               {isGuest ? "Join to request produce" : "Request produce"}
                             </button>

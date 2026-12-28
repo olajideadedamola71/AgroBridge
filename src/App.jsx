@@ -544,6 +544,7 @@ function App() {
             <BuyerMarketplace
               buyerEmail={profile?.email || ""}
               buyerName={profile?.name || ""}
+              currentUserId={authUser?.id || ""}
               initialCategory={marketplaceCategory}
               initialSearch={marketplaceSearch}
               onBack={() => navigate(profile ? "profile" : "home")}
