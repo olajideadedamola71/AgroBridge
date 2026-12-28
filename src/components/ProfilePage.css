@@ -260,8 +260,22 @@
   letter-spacing: -0.3px;
 }
 
+.profile-listings-card .profile-section-heading {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.profile-listings-card .profile-section-heading h2 {
+  flex: 1 1 140px;
+}
+
 .profile-add-listing {
   flex: 0 0 auto;
+  max-width: 100%;
+  margin-left: auto;
   min-height: 38px;
   padding: 0 12px;
   white-space: nowrap;
