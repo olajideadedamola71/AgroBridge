@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import { supabase } from "../supabaseClient.js";
 
@@ -83,6 +83,17 @@ export default function Login({
   const [msg, setMsg] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendCountdown, setResendCountdown] = useState(0);
+  const isResendCountdownActive = resendCountdown > 0;
+
+  useEffect(() => {
+    if (step !== "code" || !isResendCountdownActive) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      setResendCountdown((seconds) => Math.max(seconds - 1, 0));
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [step, isResendCountdownActive]);
 
   function startSignIn() {
     setMode("signin");
@@ -140,9 +151,33 @@ export default function Login({
         return;
       }
       setStep("code");
+      setResendCountdown(60);
       setNotice(`We sent a verification code to ${email.trim()}.`);
     } catch (error) {
       setMsg(error instanceof Error ? error.message : "Unable to send your code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    setBusy(true);
+    setMsg("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setResendCountdown(60);
+      setNotice(`A new verification code was sent to ${email.trim()}.`);
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to resend your code.");
     } finally {
       setBusy(false);
     }
@@ -626,6 +661,16 @@ export default function Login({
           </button>
           <button
             className="login-secondary-button"
+            disabled={busy || resendCountdown > 0}
+            onClick={resendCode}
+            type="button"
+          >
+            {resendCountdown > 0
+              ? `Resend code in ${resendCountdown}s`
+              : "Resend code"}
+          </button>
+          <button
+            className="login-text-link"
             disabled={busy}
             onClick={() => {
               setStep(mode === "create" ? "details" : "email");

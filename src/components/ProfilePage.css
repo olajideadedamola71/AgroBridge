@@ -426,6 +426,19 @@
   background: #f4f8f3;
 }
 
+.profile-login-dialog button.login-text-link {
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--green);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+}
+
 .profile-login-dialog button:disabled {
   cursor: wait;
   opacity: 0.7;
