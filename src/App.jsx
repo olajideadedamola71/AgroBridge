@@ -334,9 +334,16 @@ function App() {
       : "buyerDemand"
     : "profile";
   const dashboardDestination = "dashboard";
+  const accountName = authProfile?.full_name?.trim() || "";
+  const accountInitials = (accountName || authUser?.email || "A")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
   return (
     <main className="page-shell">
-      <header className="topbar">
+      <header className={`topbar${activeView === "profile" ? " topbar-profile" : ""}`}>
         <a
           className="brand"
           href="#"
@@ -381,7 +388,7 @@ function App() {
             >
               Demand Board
             </a>
-            {authUser && (
+            {authUser && activeView !== "profile" && (
               <a
                 className="primary-nav-start"
                 href={`#${dashboardDestination}`}
@@ -395,7 +402,31 @@ function App() {
             )}
           </nav>
           <div className="topbar-actions">
-            {authUser ? (
+            {authUser && activeView === "profile" ? (
+              <details className="topbar-user-menu">
+                <summary aria-label="Open account menu">
+                  <span aria-hidden="true" className="topbar-user-avatar">
+                    {accountInitials}
+                  </span>
+                  <span className="topbar-user-name">
+                    {accountName || "Account"}
+                  </span>
+                  <span aria-hidden="true" className="topbar-user-chevron">⌄</span>
+                </summary>
+                <div className="topbar-user-dropdown">
+                  {authUser.email && (
+                    <span className="topbar-user-email">{authUser.email}</span>
+                  )}
+                  <button
+                    className="topbar-signout"
+                    onClick={handleSignOut}
+                    type="button"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              </details>
+            ) : authUser ? (
               <>
                 <a
                   className="topbar-profile-link"
@@ -489,7 +520,6 @@ function App() {
             authIntent={profileAuthIntent}
             onAuthIntentHandled={() => setProfileAuthIntent(null)}
             onProfileLoaded={handleAuthProfileLoaded}
-            onSignOut={handleSignOut}
             onAddListing={() => navigate("listingForm")}
           />
         ) : (

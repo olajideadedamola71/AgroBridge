@@ -1,8 +1,46 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatNaira } from "../utils/formatNaira.js";
 import Login from "./Login.jsx";
 import { supabase } from "../supabaseClient.js";
 import "./ProfilePage.css";
+
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+
+function getAvatarExtension(file, header) {
+  const isJpeg =
+    file.type === "image/jpeg" &&
+    header[0] === 0xff &&
+    header[1] === 0xd8 &&
+    header[2] === 0xff;
+  if (isJpeg) return "jpg";
+
+  const isPng =
+    file.type === "image/png" &&
+    header[0] === 0x89 &&
+    header[1] === 0x50 &&
+    header[2] === 0x4e &&
+    header[3] === 0x47 &&
+    header[4] === 0x0d &&
+    header[5] === 0x0a &&
+    header[6] === 0x1a &&
+    header[7] === 0x0a;
+  return isPng ? "png" : "";
+}
+
+function getOwnedAvatarPath(avatarUrl, userId) {
+  try {
+    const pathPrefix = `/storage/v1/object/public/avatars/${userId}/`;
+    const pathname = new URL(avatarUrl).pathname;
+    if (!pathname.startsWith(pathPrefix)) return "";
+
+    const fileName = decodeURIComponent(pathname.slice(pathPrefix.length));
+    return /^avatar-[0-9]+\.(jpg|png)$/.test(fileName)
+      ? `${userId}/${fileName}`
+      : "";
+  } catch {
+    return "";
+  }
+}
 
 function listingDetails(listing) {
   return {
@@ -27,7 +65,6 @@ function ProfilePage({
   authIntent,
   onAuthIntentHandled,
   onProfileLoaded,
-  onSignOut,
   onAddListing,
 }) {
   const [showLogin, setShowLogin] = useState(false);
@@ -37,6 +74,11 @@ function ProfilePage({
     loading: true,
     error: "",
   });
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const [avatarNotice, setAvatarNotice] = useState("");
+  const avatarInput = useRef(null);
   const email = user?.email || "";
   const listings = listingData.listings.map(listingDetails);
   const name = profile?.full_name?.trim();
@@ -49,6 +91,16 @@ function ProfilePage({
   const phone = profile?.phone?.trim();
   const location = profile?.location?.trim();
   const farmName = profile?.farm_name?.trim();
+  const initials = (name || email || "A")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+  useEffect(() => {
+    setAvatarUrl(profile?.avatar_url || "");
+  }, [profile?.avatar_url]);
 
   useEffect(() => {
     let active = true;
@@ -110,6 +162,105 @@ function ProfilePage({
     setShowLogin(true);
   }
 
+  async function uploadAvatar(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+
+    setAvatarError("");
+    setAvatarNotice("");
+    if (file.size === 0 || file.size >= MAX_AVATAR_SIZE) {
+      setAvatarError("Choose an image smaller than 2 MB.");
+      return;
+    }
+    if (file.type !== "image/jpeg" && file.type !== "image/png") {
+      setAvatarError("Choose a JPG or PNG image.");
+      return;
+    }
+
+    setAvatarBusy(true);
+    try {
+      const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      const extension = getAvatarExtension(file, header);
+      if (!extension) {
+        setAvatarError("That file doesn't appear to be a valid JPG or PNG.");
+        return;
+      }
+
+      const avatarPath = `${user.id}/avatar-${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(avatarPath, file, {
+          cacheControl: "0",
+          contentType: file.type,
+          upsert: false,
+        });
+      if (uploadError) {
+        setAvatarError(uploadError.message);
+        return;
+      }
+
+      const { data } = supabase.storage.from("avatars").getPublicUrl(avatarPath);
+      const updatedAvatarUrl = `${data.publicUrl}?v=${Date.now()}`;
+      const { error: profileError } = await supabase.rpc("set_my_avatar_url", {
+        p_avatar_url: updatedAvatarUrl,
+      });
+      if (profileError) {
+        let cleanupMessage = "";
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from("avatars")
+            .remove([avatarPath]);
+          cleanupMessage = cleanupError?.message || "";
+        } catch (cleanupError) {
+          cleanupMessage =
+            cleanupError instanceof Error
+              ? cleanupError.message
+              : "The uploaded image could not be removed.";
+        }
+        setAvatarError(
+          cleanupMessage
+            ? `${profileError.message} The uploaded image could not be removed: ${cleanupMessage}`
+            : profileError.message,
+        );
+        return;
+      }
+
+      setAvatarUrl(updatedAvatarUrl);
+      const oldAvatarPath = getOwnedAvatarPath(profile?.avatar_url || "", user.id);
+      if (oldAvatarPath && oldAvatarPath !== avatarPath) {
+        let cleanupMessage = "";
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from("avatars")
+            .remove([oldAvatarPath]);
+          cleanupMessage = cleanupError?.message || "";
+        } catch (cleanupError) {
+          cleanupMessage =
+            cleanupError instanceof Error
+              ? cleanupError.message
+              : "The previous photo could not be removed.";
+        }
+        setAvatarNotice(
+          cleanupMessage
+            ? `Your photo was updated, but the previous photo could not be removed: ${cleanupMessage}`
+            : "Your profile photo has been updated.",
+        );
+      } else {
+        setAvatarNotice("Your profile photo has been updated.");
+      }
+    } catch (error) {
+      setAvatarError(
+        error instanceof Error
+          ? error.message
+          : "Unable to upload your profile photo.",
+      );
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
   return (
     <section
       className={`profile-page${user ? "" : " profile-page-signed-out"}`}
@@ -120,27 +271,57 @@ function ProfilePage({
       ) : user ? (
         <>
           <header className="profile-header">
-            <div>
+            <div className="profile-avatar-group">
+              {avatarUrl ? (
+                <img
+                  alt={`${name || "Your"} profile`}
+                  className="profile-avatar profile-avatar-photo"
+                  onError={() => setAvatarUrl("")}
+                  src={avatarUrl}
+                />
+              ) : (
+                <span aria-hidden="true" className="profile-avatar">{initials}</span>
+              )}
+              <input
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                className="profile-avatar-input"
+                disabled={avatarBusy}
+                onChange={uploadAvatar}
+                ref={avatarInput}
+                type="file"
+              />
+              <button
+                className="profile-avatar-button"
+                disabled={avatarBusy}
+                onClick={() => avatarInput.current?.click()}
+                type="button"
+              >
+                {avatarBusy ? "Uploading..." : avatarUrl ? "Change photo" : "Add photo"}
+              </button>
+              <span className="profile-avatar-hint">JPG or PNG · under 2 MB</span>
+            </div>
+            <div className="profile-identity">
               <span className="profile-eyebrow">YOUR PROFILE</span>
               <h1 id="profile-heading">{name || "Add your details"}</h1>
-              <p className="profile-role">{role || "Add your details"}</p>
+              {farmName && <p className="profile-farm-name">{farmName}</p>}
+              <span className="profile-role">{role || "Add your details"}</span>
             </div>
-            <button className="profile-secondary-button" onClick={onSignOut} type="button">
-              Sign out
-            </button>
           </header>
 
+          {avatarError && (
+            <p className="profile-error" role="alert">{avatarError}</p>
+          )}
+          {avatarNotice && (
+            <p className="profile-status" role="status">{avatarNotice}</p>
+          )}
           {error && <p className="profile-error" role="alert">{error}</p>}
 
-          <section className="profile-section" aria-labelledby="contact-heading">
+          <section
+            className="profile-section profile-contact-card"
+            aria-labelledby="contact-heading"
+          >
             <div className="profile-section-heading">
               <h2 id="contact-heading">Contact details</h2>
-              {(!name || !role || !phone || !location ||
-                (role?.toLowerCase() === "farmer" && !farmName)) && (
-                <button className="profile-link-button" onClick={openLogin} type="button">
-                  Add your details
-                </button>
-              )}
             </div>
             <dl className="profile-contact-list">
               {email && (
@@ -161,18 +342,24 @@ function ProfilePage({
                   <dd>{location}</dd>
                 </div>
               )}
-              {farmName && (
-                <div>
-                  <dt>Farm name</dt>
-                  <dd>{farmName}</dd>
-                </div>
-              )}
             </dl>
           </section>
 
-          <section className="profile-section" aria-labelledby="listings-heading">
+          <section
+            className="profile-section profile-listings-card"
+            aria-labelledby="listings-heading"
+          >
             <div className="profile-section-heading">
               <h2 id="listings-heading">Your listings</h2>
+              {role?.toLowerCase() === "farmer" && (
+                <button
+                  className="profile-login-button profile-add-listing"
+                  onClick={onAddListing}
+                  type="button"
+                >
+                  Add produce
+                </button>
+              )}
             </div>
             {listingData.error && (
               <p className="profile-error" role="alert">{listingData.error}</p>
@@ -200,18 +387,7 @@ function ProfilePage({
                   ))}
                 </ul>
               ) : (
-                <div className="profile-empty-listings">
-                  <p>No produce listed yet</p>
-                  {role?.toLowerCase() === "farmer" && (
-                    <button
-                      className="profile-login-button"
-                      onClick={onAddListing}
-                      type="button"
-                    >
-                      Add produce
-                    </button>
-                  )}
-                </div>
+                <p className="profile-empty-listings">No produce listed yet</p>
               )
             )}
           </section>

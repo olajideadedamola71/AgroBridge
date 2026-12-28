@@ -31,6 +31,7 @@ export async function loadSupabaseListings(farmerId) {
         farmer?.farm_name?.trim() ||
         farmer?.full_name?.trim() ||
         "Local farmer",
+      farmerAvatarUrl: farmer?.avatar_url?.trim() || "",
       farmerEmail: "",
       product: listing.title,
       description: listing.description || "",

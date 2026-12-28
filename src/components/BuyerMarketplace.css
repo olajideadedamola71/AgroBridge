@@ -808,6 +808,10 @@
   font-weight: 700;
 }
 
+.seller-avatar-photo {
+  object-fit: cover;
+}
+
 .marketplace-price {
   margin: 15px 0 12px;
 }

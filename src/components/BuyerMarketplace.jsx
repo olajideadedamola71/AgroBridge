@@ -992,9 +992,23 @@ function BuyerMarketplace({
                         </p>
                       )}
                       <p className="marketplace-farmer">
-                        <span className="seller-avatar" aria-hidden="true">
-                          {listing.farmerName.slice(0, 1)}
-                        </span>
+                        {listing.farmerAvatarUrl ? (
+                          <img
+                            alt=""
+                            className="seller-avatar seller-avatar-photo"
+                            loading="lazy"
+                            src={listing.farmerAvatarUrl}
+                          />
+                        ) : (
+                          <span className="seller-avatar" aria-hidden="true">
+                            {listing.farmerName
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((part) => part[0])
+                              .join("")
+                              .toUpperCase()}
+                          </span>
+                        )}
                         <span>Listed by <strong>{listing.farmerName}</strong></span>
                       </p>
                       <div className="marketplace-price">
