@@ -252,10 +252,16 @@ img {
 
 .brand-mark {
   width: auto;
-  height: 36px;
+  height: 40px;
   max-width: 100%;
   display: block;
+  background: transparent;
   object-fit: contain;
+}
+
+.brand,
+.brand:hover {
+  background: transparent;
 }
 
 .profile-switcher {
