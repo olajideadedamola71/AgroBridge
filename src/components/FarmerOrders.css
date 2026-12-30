@@ -10,18 +10,18 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #64746a;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
 }
 
 .orders-back:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .orders-back:focus-visible,
 .accept-order-button:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -30,7 +30,7 @@
 }
 
 .orders-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.15px;
@@ -38,7 +38,7 @@
 
 .orders-heading h2 {
   margin: 6px 0 4px;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.65px;
@@ -46,7 +46,7 @@
 
 .orders-heading p {
   margin: 0;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -58,20 +58,20 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  border: 1px solid #e8ede7;
+  border: 1px solid var(--border-soft);
   border-radius: 9px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
 }
 
 .farmer-demo-switcher-title {
   width: 100%;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 10px;
   font-weight: 650;
 }
 
 .farmer-demo-switcher label {
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 650;
 }
@@ -81,29 +81,29 @@
   min-height: 35px;
   flex: 1;
   padding: 0 9px;
-  border: 1px solid #dfe6dd;
+  border: 1px solid var(--border-muted);
   border-radius: 7px;
-  background: #fff;
-  color: #35453a;
+  background: var(--surface);
+  color: var(--text-body);
   font: inherit;
   font-size: 9px;
 }
 
 .farmer-demo-switcher select:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 .accept-all-requests-button:disabled {
-  border-color: #dfe6dd;
-  background: #e8ede7;
-  color: #89938b;
+  border-color: var(--border-muted);
+  background: var(--surface-muted);
+  color: var(--text-dim);
   cursor: not-allowed;
 }
 
 .orders-count {
   margin: 0 0 9px;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 650;
 }
@@ -115,9 +115,9 @@
 
 .farmer-order-card {
   padding: 14px;
-  border: 1px solid #e8ede7;
+  border: 1px solid var(--border-soft);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .farmer-order-top {
@@ -129,13 +129,13 @@
 
 .farmer-order-top h3 {
   margin: 5px 0 2px;
-  color: #35453a;
+  color: var(--text-body);
   font-size: 12px;
 }
 
 .buyer-email {
   margin: 0;
-  color: #929b94;
+  color: var(--text-tertiary);
   font-size: 9px;
   overflow-wrap: anywhere;
 }
@@ -144,7 +144,7 @@
   margin-top: 4px;
   display: grid;
   gap: 3px;
-  color: #929b94;
+  color: var(--text-tertiary);
   font-size: 9px;
   overflow-wrap: anywhere;
 }
@@ -154,7 +154,7 @@
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  color: #929b94;
+  color: var(--text-tertiary);
   font-size: 9px;
   line-height: 1.4;
 }
@@ -168,36 +168,36 @@
 }
 
 .order-status-pill.status-requested {
-  background: #f7f1df;
-  color: #907536;
+  background: var(--status-warning-background);
+  color: var(--status-warning-text);
 }
 
 .order-status-pill.status-accepted {
-  background: #e8f1f8;
-  color: #35678d;
+  background: var(--status-info-background);
+  color: var(--status-info-text);
 }
 
 .order-status-pill.status-ready {
-  background: #e8f4ef;
-  color: #3c7960;
+  background: var(--status-ready-background);
+  color: var(--status-ready-text);
 }
 
 .order-status-pill.status-completed,
 .order-response.status-completed {
-  background: #eef0ef;
-  color: #6b756d;
+  background: var(--status-neutral-background);
+  color: var(--status-neutral-text);
 }
 
 .order-status-pill.status-declined,
 .order-response.status-declined {
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
 }
 
 .order-status-pill.status-cancelled,
 .order-response.status-cancelled {
-  background: #eef0ef;
-  color: #6b756d;
+  background: var(--status-neutral-background);
+  color: var(--status-neutral-text);
 }
 
 .farmer-order-product {
@@ -207,16 +207,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  border-top: 1px solid #f0f2ef;
+  border-top: 1px solid var(--border-faint);
 }
 
 .farmer-order-product strong {
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 13px;
 }
 
 .farmer-order-product span {
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 8px;
 }
 
@@ -233,14 +233,14 @@
 }
 
 .farmer-order-details dt {
-  color: #99a199;
+  color: var(--text-caption);
   font-size: 8px;
 }
 
 .farmer-order-details dd {
   margin: 3px 0 0;
   overflow-wrap: anywhere;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 600;
 }
@@ -252,7 +252,7 @@
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid #f0f2ef;
+  border-top: 1px solid var(--border-faint);
 }
 
 .accept-order-button {
@@ -266,16 +266,16 @@
 .accept-order-button {
   border: 1px solid var(--green);
   background: var(--green);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .decline-order-button {
   min-height: 35px;
   padding: 0 11px;
-  border: 1px solid #a33e32;
+  border: 1px solid var(--status-error-text);
   border-radius: 7px;
-  background: #fff;
-  color: #a33e32;
+  background: var(--surface);
+  color: var(--status-error-text);
   font-size: 9px;
   font-weight: 650;
 }
@@ -285,7 +285,7 @@
 }
 
 .decline-order-button:hover {
-  background: #fff2ef;
+  background: var(--status-error-background);
 }
 
 .accept-order-button:disabled,
@@ -303,26 +303,26 @@
 
 .orders-empty {
   padding: 25px 14px;
-  border: 1px dashed #dfe6dd;
+  border: 1px dashed var(--border-muted);
   border-radius: 10px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
   text-align: center;
 }
 
 .orders-empty > span {
-  color: #8da18d;
+  color: var(--text-green-muted);
   font-size: 22px;
 }
 
 .orders-empty h3 {
   margin: 8px 0 5px;
-  color: #435347;
+  color: var(--text-empty);
   font-size: 12px;
 }
 
 .orders-empty p {
   margin: 0;
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 9px;
 }
 
@@ -330,8 +330,8 @@
   margin: 0 0 10px;
   padding: 9px 10px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -340,15 +340,15 @@
   margin: 0 0 10px;
   padding: 9px 10px;
   border-radius: 7px;
-  background: #eaf3e9;
-  color: #46734c;
+  background: var(--status-success-background);
+  color: var(--status-success-text);
   font-size: 10px;
   line-height: 1.5;
 }
 
 .orders-note {
   margin: 13px 0 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 8px;
   line-height: 1.5;
   text-align: center;

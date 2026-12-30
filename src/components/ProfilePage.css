@@ -18,10 +18,10 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  border: 1px solid rgba(22, 75, 53, 0.14);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  color: var(--green-dark);
-  background: #fff;
+  color: var(--text-brand);
+  background: var(--surface);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -39,8 +39,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--green-dark);
-  background: #edf5e9;
+  color: var(--text-brand);
+  background: var(--surface-brand-tint);
   font-size: 11px;
   font-weight: 700;
 }
@@ -67,7 +67,7 @@
   gap: 9px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 12px 30px rgba(22, 75, 53, 0.16);
 }
 
@@ -84,8 +84,8 @@
   width: 100%;
   padding: 9px 10px;
   border-radius: 9px;
-  color: var(--green-dark);
-  background: #f4f8f3;
+  color: var(--text-brand);
+  background: var(--surface-pale);
   text-align: left;
   white-space: nowrap;
 }
@@ -110,9 +110,9 @@
   display: block;
   width: min(460px, 100%);
   padding: clamp(25px, 5vw, 38px);
-  border: 1px solid rgba(231, 236, 229, 0.95);
+  border: 1px solid var(--border-subtle);
   border-radius: 20px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 18px 52px rgba(44, 65, 47, 0.075);
 }
 
@@ -132,9 +132,9 @@
   gap: 16px;
   min-width: 0;
   padding: 20px 24px;
-  border: 1px solid rgba(231, 236, 229, 0.95);
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 12px 32px rgba(44, 65, 47, 0.055);
 }
 
@@ -144,10 +144,10 @@
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(22, 75, 53, 0.12);
+  border: 1px solid var(--border-subtle);
   border-radius: 50%;
-  color: var(--green-dark);
-  background: #edf5e9;
+  color: var(--text-brand);
+  background: var(--surface-brand-tint);
   font-size: 19px;
   font-weight: 700;
 }
@@ -190,7 +190,7 @@
 .profile-avatar-remove-button {
   padding: 2px 0;
   border: 0;
-  color: #a33e32;
+  color: var(--status-error-text);
   background: transparent;
   font-size: 11px;
   font-weight: 600;
@@ -212,7 +212,7 @@
 }
 
 .profile-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.2px;
@@ -221,7 +221,7 @@
 .profile-header h1,
 .profile-login-prompt h1 {
   margin: 2px 0 0;
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: clamp(24px, 4vw, 32px);
   font-weight: 650;
   letter-spacing: -1px;
@@ -241,8 +241,8 @@
   padding: 4px 9px;
   display: inline-flex;
   border-radius: 999px;
-  color: var(--green-dark);
-  background: #edf5e9;
+  color: var(--text-brand);
+  background: var(--surface-brand-tint);
   font-size: 11px;
   font-weight: 650;
 }
@@ -250,26 +250,26 @@
 .profile-login-button {
   min-height: 42px;
   padding: 0 16px;
-  border: 1px solid rgba(22, 75, 53, 0.18);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  color: var(--green-dark);
-  background: #fff;
+  color: var(--text-brand);
+  background: var(--surface);
   font-size: 13px;
   font-weight: 650;
 }
 
 .profile-login-button {
-  border-color: var(--green-dark);
-  color: #fff;
+  border-color: var(--text-brand);
+  color: var(--text-on-accent);
   background: var(--green-dark);
 }
 
 .profile-section {
   min-width: 0;
   padding: 22px;
-  border: 1px solid rgba(231, 236, 229, 0.95);
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 12px 32px rgba(44, 65, 47, 0.055);
 }
 
@@ -286,7 +286,7 @@
 .profile-section-heading h2 {
   min-width: 0;
   margin: 0;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 18px;
   letter-spacing: -0.3px;
 }
@@ -372,7 +372,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
 }
 
 .profile-listing-image-wrap {
@@ -382,7 +382,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: #edf3e9;
+  background: var(--surface-brand-tint);
 }
 
 .profile-listing-image {
@@ -406,7 +406,7 @@
 
 .profile-listing h3 {
   margin: 0;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 15px;
   overflow-wrap: normal;
   word-break: normal;
@@ -423,7 +423,7 @@
 .profile-listing strong {
   display: inline-block;
   margin-top: 8px;
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: 14px;
   white-space: nowrap;
   overflow-wrap: normal;
@@ -447,7 +447,7 @@
   height: 40px;
   min-height: 40px;
   padding: 0 10px;
-  border: 1px solid rgba(22, 75, 53, 0.18);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -455,13 +455,13 @@
 }
 
 .profile-listing-edit {
-  color: #fff;
+  color: var(--text-on-accent);
   background: var(--green-dark);
 }
 
 .profile-listing-delete {
-  color: #a33e32;
-  background: #fff;
+  color: var(--status-error-text);
+  background: var(--surface);
 }
 
 .profile-listing-actions button:disabled {
@@ -481,7 +481,7 @@
   margin: 18px 0 0;
   padding: 16px;
   border-radius: 11px;
-  background: #f7faf6;
+  background: var(--surface-pale);
 }
 
 .profile-login-prompt {
@@ -495,7 +495,7 @@
 
 .profile-login-prompt h1 {
   margin: 8px 0 0;
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: clamp(22px, 4vw, 27px);
   font-weight: 650;
   letter-spacing: -0.8px;
@@ -514,7 +514,7 @@
   place-items: center;
   border-radius: 50%;
   color: var(--green);
-  background: #edf5e9;
+  background: var(--surface-brand-tint);
   font-size: 21px;
 }
 
@@ -533,16 +533,16 @@
 }
 
 .profile-create-secondary {
-  border: 1px solid rgba(22, 75, 53, 0.2);
-  color: var(--green-dark);
-  background: #f4f8f3;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-brand);
+  background: var(--surface-pale);
 }
 
 .profile-signin-link {
   margin-top: 17px;
   padding: 6px;
   border: 0;
-  color: #6b786e;
+  color: var(--text-body-muted);
   background: transparent;
   font-size: 13px;
 }
@@ -556,8 +556,8 @@
   margin: 16px 0 0;
   padding: 10px 12px;
   border-radius: 9px;
-  color: #a33e32;
-  background: #fff2ef;
+  color: var(--status-error-text);
+  background: var(--status-error-background);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -569,7 +569,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(16, 38, 25, 0.56);
+  background: var(--overlay);
 }
 
 .profile-login-dialog {
@@ -580,9 +580,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(24px, 6vw, 36px);
-  border: 1px solid rgba(231, 236, 229, 0.95);
+  border: 1px solid var(--border-subtle);
   border-radius: 20px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 24px 70px rgba(12, 35, 22, 0.28);
 }
 
@@ -594,8 +594,8 @@
   height: 34px;
   border: 0;
   border-radius: 50%;
-  color: #647168;
-  background: #f2f6f1;
+  color: var(--text-muted);
+  background: var(--surface-hover);
   font-size: 23px;
   line-height: 1;
 }
@@ -616,7 +616,7 @@
 .profile-login-dialog label {
   display: grid;
   gap: 6px;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 12px;
   font-weight: 600;
 }
@@ -647,7 +647,7 @@
   transform: translateY(-50%);
   border: 0;
   border-radius: 50%;
-  color: var(--green-dark);
+  color: var(--text-brand);
   background: none;
   box-shadow: none;
   transition: none;
@@ -662,7 +662,7 @@
 }
 
 .profile-login-dialog button.password-visibility-toggle:focus-visible {
-  outline: 2px solid rgba(46, 105, 73, 0.45);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -684,7 +684,7 @@
 
 .profile-login-dialog h2 {
   margin: 0;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 18px;
 }
 
@@ -706,7 +706,7 @@
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
 }
 
 .profile-login-dialog button:not(.profile-login-close):not(.password-visibility-toggle) {
@@ -714,15 +714,15 @@
   padding: 0 14px;
   border: 0;
   border-radius: 9px;
-  color: #fff;
+  color: var(--text-on-accent);
   background: var(--green-dark);
   font-weight: 650;
 }
 
 .profile-login-dialog button.login-secondary-button {
-  border: 1px solid rgba(22, 75, 53, 0.2);
-  color: var(--green-dark);
-  background: #f4f8f3;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-brand);
+  background: var(--surface-pale);
 }
 
 .profile-login-dialog button.login-text-link {
@@ -752,15 +752,15 @@
 }
 
 .profile-login-dialog p[style] {
-  color: #a33e32 !important;
+  color: var(--status-error-text) !important;
 }
 
 .profile-login-dialog .login-notice {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .profile-login-dialog .login-error {
-  color: #a33e32;
+  color: var(--status-error-text);
 }
 
 @media (max-width: 540px) {

@@ -5,7 +5,7 @@
   align-items: center;
   gap: 7px;
   border: 0;
-  color: #4b5a4f;
+  color: var(--text-label);
   background: transparent;
   font-size: 13px;
   font-weight: 600;
@@ -23,7 +23,7 @@
 }
 
 .primary-nav .install-app-nav-button:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.25);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -35,7 +35,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(16, 38, 25, 0.56);
+  background: var(--overlay);
 }
 
 .install-app-dialog {
@@ -45,10 +45,10 @@
   max-height: min(640px, calc(100dvh - 40px));
   overflow-y: auto;
   padding: clamp(24px, 6vw, 36px);
-  border: 1px solid rgba(231, 236, 229, 0.95);
+  border: 1px solid var(--border-subtle);
   border-radius: 20px;
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 24px 70px rgba(12, 35, 22, 0.28);
 }
 
@@ -62,8 +62,8 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  color: #647168;
-  background: #f2f6f1;
+  color: var(--text-muted);
+  background: var(--surface-hover);
   font-size: 24px;
   line-height: 1;
 }
@@ -75,8 +75,8 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  color: var(--green-dark);
-  background: #edf5e9;
+  color: var(--text-brand);
+  background: var(--surface-brand-tint);
 }
 
 .install-app-mark svg {
@@ -85,7 +85,7 @@
 }
 
 .install-app-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.2px;
@@ -93,7 +93,7 @@
 
 .install-app-dialog h2 {
   margin: 7px 38px 12px 0;
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: clamp(21px, 5vw, 25px);
   letter-spacing: -0.5px;
   line-height: 1.25;
@@ -102,7 +102,7 @@
 .install-app-instructions,
 .install-app-steps {
   margin: 0;
-  color: #59665d;
+  color: var(--text-body-muted);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -115,7 +115,7 @@
 
 .install-app-steps strong,
 .install-app-instructions strong {
-  color: #344a39;
+  color: var(--text-body);
 }
 
 .install-share-icon {
@@ -124,12 +124,12 @@
   margin: 0 4px;
   display: inline-block;
   vertical-align: -4px;
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .install-app-error {
   margin: 12px 0 0;
-  color: #a33e32;
+  color: var(--status-error-text);
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -142,7 +142,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  color: #fff;
+  color: var(--text-on-accent);
   background: var(--green-dark);
   font-size: 14px;
   font-weight: 650;

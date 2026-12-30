@@ -21,12 +21,12 @@
 
 .marketplace-back:hover,
 .marketplace-clear:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .marketplace-back:focus-visible,
 .marketplace-clear:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -512,43 +512,43 @@
 }
 
 .order-request-status.status-requested {
-  background: #f7f1df;
-  color: #907536;
+  background: var(--status-warning-background);
+  color: var(--status-warning-text);
 }
 
 .order-request-status.status-accepted {
-  background: #eaf3e9;
-  color: #46734c;
+  background: var(--status-success-background);
+  color: var(--status-success-text);
 }
 
 .order-request-status.status-ready {
-  background: #e8f4ef;
-  color: #3c7960;
+  background: var(--status-ready-background);
+  color: var(--status-ready-text);
 }
 
 .order-request-status.status-completed {
-  background: #e2f0e5;
-  color: #326d41;
+  background: var(--status-success-background);
+  color: var(--status-success-text);
 }
 
 .order-request-status.status-declined {
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
 }
 
 .order-request-status.status-cancelled {
-  background: #eef0ef;
-  color: #6b756d;
+  background: var(--status-neutral-background);
+  color: var(--status-neutral-text);
 }
 
 .buyer-order-status.status-declined {
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
 }
 
 .buyer-order-status.status-cancelled {
-  background: #eef0ef;
-  color: #6b756d;
+  background: var(--status-neutral-background);
+  color: var(--status-neutral-text);
 }
 
 .marketplace-empty {
@@ -582,8 +582,8 @@
   margin: 0;
   padding: 10px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -632,7 +632,7 @@
 
 .marketplace-heading h2 {
   margin-top: 8px;
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-family: Georgia, "Times New Roman", serif;
   font-size: 32px;
   font-weight: 500;
@@ -665,7 +665,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-color: var(--green-dark);
+  border-color: var(--text-brand);
   background: var(--green-dark);
   color: var(--text-on-accent);
 }
@@ -842,7 +842,7 @@
 }
 
 .marketplace-price strong {
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: 20px;
 }
 
@@ -947,7 +947,7 @@
 
 .demo-cart-heading h3 {
   margin: 5px 0 0;
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-family: Georgia, "Times New Roman", serif;
   font-size: 22px;
   font-weight: 500;
@@ -1013,7 +1013,7 @@
 }
 
 .cart-line-total {
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -1049,7 +1049,7 @@
 }
 
 .cart-total strong {
-  color: var(--green-dark);
+  color: var(--text-brand);
   font-size: 17px;
 }
 
@@ -1372,9 +1372,9 @@
 }
 
 .listing-save-button.is-saved {
-  border-color: #e6d9d4;
-  background: #fff8f5;
-  color: #a45e50;
+  border-color: var(--border-muted);
+  background: var(--surface-error-soft);
+  color: var(--status-error-text);
 }
 
 .listing-compare-button {
@@ -1467,26 +1467,26 @@
   }
 
   .listing-compare-button:hover {
-    border-color: #bdcfb8;
-    background-color: #edf4e9;
+    border-color: var(--border-active);
+    background-color: var(--surface-brand-tint);
   }
 
   .listing-details-button:hover {
-    background-color: #f1f5ef;
+    background-color: var(--surface-subtle);
   }
 
   .listing-save-button:not(.is-saved):hover {
-    background-color: #f1f5ef;
+    background-color: var(--surface-subtle);
   }
 
   .listing-save-button.is-saved:hover {
-    background-color: #fff1ec;
+    background-color: var(--status-error-background);
   }
 
   .listing-add-cart:hover:not(:disabled),
   .order-request-open:hover:not(:disabled),
   .order-request-submit:hover:not(:disabled) {
-    background-color: #164b35;
+    background-color: var(--text-brand);
     color: var(--text-on-accent);
   }
 }
@@ -1525,31 +1525,31 @@
 }
 
 :root[data-theme="dark"] .marketplace-panel .order-request-status.status-requested {
-  background: #3d3420;
+  background: var(--status-warning-background);
   color: #e8cd78;
 }
 
 :root[data-theme="dark"] .marketplace-panel .order-request-status.status-accepted,
 :root[data-theme="dark"] .marketplace-panel .order-request-status.status-completed {
-  background: #23382a;
+  background: var(--status-info-background);
   color: #a7d8ad;
 }
 
 :root[data-theme="dark"] .marketplace-panel .order-request-status.status-ready {
-  background: #20372f;
+  background: var(--status-success-background);
   color: #a4d9c2;
 }
 
 :root[data-theme="dark"] .marketplace-panel .order-request-status.status-declined,
 :root[data-theme="dark"] .marketplace-panel .buyer-order-status.status-declined,
 :root[data-theme="dark"] .marketplace-panel .marketplace-error {
-  background: #422823;
+  background: var(--status-error-background);
   color: #f1aa9b;
 }
 
 :root[data-theme="dark"] .marketplace-panel .order-request-status.status-cancelled,
 :root[data-theme="dark"] .marketplace-panel .buyer-order-status.status-cancelled {
-  background: #303a33;
+  background: var(--status-neutral-background);
   color: #c0cac2;
 }
 
@@ -1559,8 +1559,8 @@
 }
 
 :root[data-theme="dark"] .marketplace-panel .listing-save-button.is-saved {
-  border-color: #5a3d38;
-  background: #422823;
+  border-color: var(--border-soft);
+  background: var(--status-error-background);
 }
 
 @media (hover: hover) {

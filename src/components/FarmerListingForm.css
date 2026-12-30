@@ -10,18 +10,18 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #64746a;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
 }
 
 .listing-back:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .listing-back:focus-visible,
 .listing-submit:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -30,7 +30,7 @@
 }
 
 .listing-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.25px;
@@ -39,7 +39,7 @@
 .listing-heading h2,
 .listing-success h2 {
   margin: 6px 0 4px;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.65px;
@@ -48,7 +48,7 @@
 .listing-heading p,
 .listing-success > p {
   margin: 0;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -72,7 +72,7 @@
 .listing-fulfillment legend {
   display: block;
   margin-bottom: 6px;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 10px;
   font-weight: 600;
 }
@@ -82,48 +82,48 @@
   width: 100%;
   min-height: 40px;
   padding: 0 11px;
-  border: 1px solid #e5eae4;
+  border: 1px solid var(--border-control);
   border-radius: 7px;
   outline: none;
-  background: #fff;
-  color: #35453a;
+  background: var(--surface);
+  color: var(--text-body);
   font: inherit;
   font-size: 10px;
 }
 
 .listing-field input::placeholder {
-  color: #a4ada5;
+  color: var(--text-placeholder);
 }
 
 .listing-field input:focus,
 .listing-field select:focus {
-  border-color: #8bac93;
-  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .listing-field select:disabled {
   cursor: not-allowed;
-  background: #f7f8f6;
-  color: #9aa39b;
+  background: var(--surface-disabled);
+  color: var(--text-disabled);
 }
 
 .listing-price-input {
   min-height: 40px;
   display: flex;
   align-items: center;
-  border: 1px solid #e5eae4;
+  border: 1px solid var(--border-control);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .listing-price-input:focus-within {
-  border-color: #8bac93;
-  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .listing-price-input > span:first-child {
   padding-left: 11px;
-  color: #748077;
+  color: var(--text-hint);
   font-size: 11px;
 }
 
@@ -137,7 +137,7 @@
 
 .listing-price-input .listing-price-unit {
   padding: 0 9px 0 3px;
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 9px;
   white-space: nowrap;
 }
@@ -160,22 +160,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #e5eae4;
+  border: 1px solid var(--border-control);
   border-radius: 7px;
-  color: #68766b;
+  color: var(--text-body-muted);
   cursor: pointer;
   font-size: 8px;
   line-height: 1.25;
 }
 
 .fulfillment-option.selected {
-  border-color: #83a98e;
-  background: #f6faf5;
-  color: #355b40;
+  border-color: var(--border-active);
+  background: var(--surface-role-selected);
+  color: var(--text-success-strong);
 }
 
 .fulfillment-option:focus-within {
-  outline: 3px solid rgba(46, 105, 73, 0.12);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -199,7 +199,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--green);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 11px;
   font-weight: 700;
   transition: transform 240ms ease;
@@ -218,7 +218,7 @@
 .listing-note,
 .listing-count {
   margin: 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 9px;
   line-height: 1.5;
   text-align: center;
@@ -232,8 +232,8 @@
   margin: 0;
   padding: 9px 10px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -250,7 +250,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #eaf3e9;
+  background: var(--status-success-background);
   color: var(--green);
   font-size: 21px;
 }
@@ -265,14 +265,14 @@
   display: grid;
   gap: 7px;
   border-radius: 9px;
-  background: #f6f8f5;
-  color: #68766b;
+  background: var(--surface-subtle);
+  color: var(--text-body-muted);
   font-size: 10px;
   line-height: 1.45;
 }
 
 .listing-summary strong {
-  color: #35453a;
+  color: var(--text-body);
   font-size: 12px;
 }
 
@@ -298,7 +298,7 @@
   grid-template-columns: 72px 1fr;
   align-items: center;
   gap: 9px;
-  color: #68766b;
+  color: var(--text-body-muted);
   font-size: 9px;
 }
 
@@ -307,7 +307,7 @@
   height: 72px;
   object-fit: cover;
   border-radius: 7px;
-  background: #f1f4ef;
+  background: var(--surface-subtle);
 }
 
 .listing-image-preview .listing-preview-image-picture {
@@ -317,7 +317,7 @@
 
 .listing-image-hint {
   margin: 5px 0 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 8px;
 }
 
@@ -368,7 +368,7 @@
 .farmer-listing-management {
   margin-top: 30px;
   padding-top: 22px;
-  border-top: 1px solid #e8ede7;
+  border-top: 1px solid var(--border-soft);
 }
 
 .farmer-dashboard-heading {
@@ -380,7 +380,7 @@
 
 .farmer-dashboard-heading h3 {
   margin: 6px 0 0;
-  color: #164b35;
+  color: var(--text-brand);
   font-family: Georgia, "Times New Roman", serif;
   font-size: 22px;
   font-weight: 500;
@@ -390,8 +390,8 @@
   margin: 0;
   padding: 6px 9px;
   border-radius: 20px;
-  background: #edf3e9;
-  color: #4b704e;
+  background: var(--surface-brand-tint);
+  color: var(--text-success-strong);
   font-size: 10px;
   text-align: center;
 }
@@ -409,19 +409,19 @@
   display: grid;
   align-content: center;
   gap: 5px;
-  border: 1px solid #e7ece5;
+  border: 1px solid var(--border-subtle);
   border-radius: 7px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
 }
 
 .farmer-dashboard-stats strong {
-  color: #164b35;
+  color: var(--text-brand);
   font-size: 15px;
   overflow-wrap: anywhere;
 }
 
 .farmer-dashboard-stats span {
-  color: #859087;
+  color: var(--text-dim);
   font-size: 9px;
 }
 
@@ -436,7 +436,7 @@
   grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-  border-top: 1px solid #edf0eb;
+  border-top: 1px solid var(--border-alt);
 }
 
 .farmer-managed-listing-image-picture {
@@ -449,7 +449,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 6px;
-  background: #edf2e9;
+  background: var(--surface-tint);
 }
 
 .managed-listing-copy {
@@ -460,7 +460,7 @@
 
 .managed-listing-copy strong {
   overflow: hidden;
-  color: #374b3b;
+  color: var(--text-body);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -468,7 +468,7 @@
 
 .managed-listing-copy span,
 .managed-listing-copy small {
-  color: #828e84;
+  color: var(--text-dim);
   font-size: 9px;
 }
 
@@ -480,28 +480,28 @@
 .managed-listing-actions button {
   min-height: 30px;
   padding: 0 8px;
-  border: 1px solid #dfe7dd;
+  border: 1px solid var(--border-muted);
   border-radius: 5px;
-  background: #fff;
-  color: #45684b;
+  background: var(--surface);
+  color: var(--text-brand);
   font-size: 9px;
   font-weight: 650;
 }
 
 .managed-listing-actions button:last-child {
-  color: #995d53;
+  color: var(--status-error-text);
 }
 
 .managed-listing-actions button:hover {
-  background: #f5f8f3;
+  background: var(--surface-muted);
 }
 
 .listing-management-message {
   margin: 8px 0;
   padding: 9px;
   border-radius: 6px;
-  background: #eaf3e9;
-  color: #35633e;
+  background: var(--status-success-background);
+  color: var(--text-success-strong);
   font-size: 10px;
 }
 
@@ -509,24 +509,24 @@
   margin: 0;
   padding: 13px;
   border-radius: 6px;
-  background: #f7f9f5;
-  color: #7d897f;
+  background: var(--surface-subtle);
+  color: var(--text-dim);
   font-size: 10px;
   line-height: 1.6;
 }
 
 .listing-cancel-edit {
   min-height: 38px;
-  border: 1px solid #dfe7dd;
+  border: 1px solid var(--border-muted);
   border-radius: 6px;
-  background: #fff;
-  color: #5e6f62;
+  background: var(--surface);
+  color: var(--text-body-muted);
   font-size: 10px;
   font-weight: 650;
 }
 
 .listing-cancel-edit:hover {
-  background: #f6f8f4;
+  background: var(--surface-subtle);
 }
 
 @media (max-width: 460px) {

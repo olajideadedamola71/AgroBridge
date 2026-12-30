@@ -10,7 +10,7 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #64746a;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
 }
@@ -18,13 +18,13 @@
 .buyer-harvests-back:hover,
 .buyer-harvests-results button:hover,
 .buyer-harvests-empty button:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .buyer-harvests-back:focus-visible,
 .buyer-harvests-results button:focus-visible,
 .buyer-harvests-empty button:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -33,7 +33,7 @@
 }
 
 .buyer-harvests-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.15px;
@@ -41,7 +41,7 @@
 
 .buyer-harvests-heading h2 {
   margin: 6px 0 4px;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.65px;
@@ -49,7 +49,7 @@
 
 .buyer-harvests-heading p {
   margin: 0;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -68,9 +68,9 @@
   min-height: 39px;
   display: flex;
   align-items: center;
-  border: 1px solid #e5eae4;
+  border: 1px solid var(--border-control);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .buyer-harvests-search {
@@ -81,8 +81,8 @@
 .buyer-harvests-search:focus-within,
 .buyer-harvests-filter:focus-within,
 .buyer-harvests-date:focus-within {
-  border-color: #8bac93;
-  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.08);
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .buyer-harvests-search input,
@@ -95,13 +95,13 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #35453a;
+  color: var(--text-body);
   font: inherit;
   font-size: 10px;
 }
 
 .buyer-harvests-search input::placeholder {
-  color: #a4ada5;
+  color: var(--text-placeholder);
 }
 
 .buyer-harvests-results {
@@ -110,12 +110,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 9px;
 }
 
 .buyer-harvests-results strong {
-  color: #4b5a4f;
+  color: var(--text-label);
   font-weight: 650;
 }
 
@@ -138,9 +138,9 @@
 .buyer-harvest-card {
   min-width: 0;
   padding: 14px;
-  border: 1px solid #e8ede7;
+  border: 1px solid var(--border-soft);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .buyer-harvest-card-top {
@@ -153,14 +153,14 @@
 .buyer-harvest-card-top span {
   padding: 4px 7px;
   border-radius: 5px;
-  background: #f0f4ee;
-  color: #637766;
+  background: var(--surface-subtle);
+  color: var(--text-green-muted);
   font-size: 8px;
   line-height: 1.3;
 }
 
 .buyer-harvest-card-top time {
-  color: #67836a;
+  color: var(--text-success-strong);
   font-size: 8px;
   line-height: 1.4;
   text-align: right;
@@ -169,7 +169,7 @@
 .buyer-harvest-card h3 {
   margin: 10px 0 2px;
   overflow-wrap: anywhere;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 14px;
   font-weight: 650;
   letter-spacing: -0.25px;
@@ -177,7 +177,7 @@
 
 .buyer-harvest-farmer {
   margin: 0;
-  color: #929b94;
+  color: var(--text-tertiary);
   font-size: 9px;
 }
 
@@ -187,7 +187,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  border-top: 1px solid #f0f2ef;
+  border-top: 1px solid var(--border-faint);
 }
 
 .buyer-harvest-card dl div {
@@ -195,36 +195,36 @@
 }
 
 .buyer-harvest-card dt {
-  color: #99a199;
+  color: var(--text-caption);
   font-size: 8px;
 }
 
 .buyer-harvest-card dd {
   margin: 3px 0 0;
   overflow-wrap: anywhere;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 600;
 }
 
 .buyer-harvests-empty {
   padding: 28px 16px;
-  border: 1px dashed #dfe6dd;
+  border: 1px dashed var(--border-muted);
   border-radius: 10px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
   text-align: center;
 }
 
 .buyer-harvests-empty h3 {
   margin: 0 0 5px;
-  color: #435347;
+  color: var(--text-empty);
   font-size: 12px;
 }
 
 .buyer-harvests-empty p {
   margin: 0 auto;
   max-width: 245px;
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 9px;
   line-height: 1.55;
 }
@@ -237,15 +237,15 @@
   margin: 0;
   padding: 10px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 10px;
   line-height: 1.5;
 }
 
 .buyer-harvests-note {
   margin: 14px 0 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 8px;
   line-height: 1.5;
   text-align: center;

@@ -10,18 +10,18 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #64746a;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
 }
 
 .demand-back:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .demand-back:focus-visible,
 .demand-submit:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -30,7 +30,7 @@
 }
 
 .demand-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.25px;
@@ -39,7 +39,7 @@
 .demand-heading h2,
 .demand-success h2 {
   margin: 6px 0 4px;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.65px;
@@ -48,7 +48,7 @@
 .demand-heading p,
 .demand-success > p {
   margin: 0;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -71,7 +71,7 @@
 .demand-field label {
   display: block;
   margin-bottom: 6px;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 10px;
   font-weight: 600;
 }
@@ -81,29 +81,29 @@
   width: 100%;
   min-height: 40px;
   padding: 0 11px;
-  border: 1px solid #e5eae4;
+  border: 1px solid var(--border-control);
   border-radius: 7px;
   outline: none;
-  background: #fff;
-  color: #35453a;
+  background: var(--surface);
+  color: var(--text-body);
   font: inherit;
   font-size: 10px;
 }
 
 .demand-field input::placeholder {
-  color: #a4ada5;
+  color: var(--text-placeholder);
 }
 
 .demand-field input:focus,
 .demand-field select:focus {
-  border-color: #8bac93;
-  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .demand-field select:disabled {
   cursor: not-allowed;
-  background: #f7f8f6;
-  color: #9aa39b;
+  background: var(--surface-disabled);
+  color: var(--text-disabled);
 }
 
 .demand-submit {
@@ -118,7 +118,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--green);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 11px;
   font-weight: 700;
   transition: background 150ms ease, transform 150ms ease;
@@ -137,7 +137,7 @@
 .demand-note,
 .demand-count {
   margin: 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 9px;
   line-height: 1.5;
   text-align: center;
@@ -151,8 +151,8 @@
   margin: 0;
   padding: 9px 10px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -169,7 +169,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #eaf3e9;
+  background: var(--status-success-background);
   color: var(--green);
   font-size: 21px;
 }
@@ -184,14 +184,14 @@
   display: grid;
   gap: 7px;
   border-radius: 9px;
-  background: #f6f8f5;
-  color: #68766b;
+  background: var(--surface-subtle);
+  color: var(--text-body-muted);
   font-size: 10px;
   line-height: 1.45;
 }
 
 .demand-summary strong {
-  color: #35453a;
+  color: var(--text-body);
   font-size: 12px;
 }
 

@@ -22,9 +22,9 @@
   gap: 10px;
   border: 0;
   border-radius: 30px;
-  background: #164b35;
+  background: var(--green-dark);
   box-shadow: 0 9px 24px rgba(22, 75, 53, .28);
-  color: #fff;
+  color: var(--text-on-accent);
   cursor: pointer;
   transition: transform 240ms ease;
 }
@@ -44,7 +44,7 @@
 
 .assistant-launcher:hover {
   transform: scale(1.03);
-  background: #25834a;
+  background: var(--green);
   box-shadow: 0 12px 26px rgba(22, 75, 53, .32);
 }
 
@@ -83,11 +83,11 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(22, 75, 53, .12);
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 20px 60px rgba(26, 54, 35, .22);
-  color: #26352c;
+  color: var(--text-primary);
   animation: assistant-panel-in 200ms ease-out both;
 }
 
@@ -97,8 +97,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #164b35;
-  color: #fff;
+  background: var(--green-dark);
+  color: var(--text-on-accent);
 }
 
 .assistant-brand-icon {
@@ -164,7 +164,7 @@
 
 .assistant-icon-button:hover {
   background: rgba(255,255,255,.12);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .assistant-icon-button svg {
@@ -179,21 +179,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid #edf0eb;
-  background: #fafbf9;
+  border-bottom: 1px solid var(--border-alt);
+  background: var(--surface-neutral);
 }
 
 .assistant-role-bar > span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #77847a;
+  color: var(--text-secondary);
   font-size: 10px;
 }
 
 .assistant-role-bar > span::before {
   content: "";
-  background: #25834a;
+  background: var(--green);
 }
 
 .assistant-role-options {
@@ -201,7 +201,7 @@
   padding: 3px;
   gap: 2px;
   border-radius: 7px;
-  background: #edf2eb;
+  background: var(--surface-tint);
 }
 
 .assistant-role-options button {
@@ -210,16 +210,16 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #69786d;
+  color: var(--text-muted);
   cursor: pointer;
   font-size: 10px;
   font-weight: 650;
 }
 
 .assistant-role-options button.selected {
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 1px 3px rgba(29, 55, 36, .12);
-  color: #164b35;
+  color: var(--text-brand);
 }
 
 .assistant-messages {
@@ -228,8 +228,8 @@
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #fff;
-  scrollbar-color: #cbd9c8 transparent;
+  background: var(--surface);
+  scrollbar-color: var(--scrollbar-thumb) transparent;
   scrollbar-width: thin;
 }
 
@@ -252,8 +252,8 @@
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: #e7efe4;
-  color: #2f7042;
+  background: var(--surface-brand-tint);
+  color: var(--text-brand);
   font-size: 10px;
   font-weight: 800;
 }
@@ -263,8 +263,8 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: 13px 13px 13px 4px;
-  background: #f0f4ed;
-  color: #35453a;
+  background: var(--surface-subtle);
+  color: var(--text-body);
   font-size: 11px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -272,8 +272,8 @@
 
 .assistant-message-row.user .assistant-bubble {
   border-radius: 13px 13px 4px 13px;
-  background: #164b35;
-  color: #fff;
+  background: var(--green-dark);
+  color: var(--text-on-accent);
 }
 
 .assistant-typing {
@@ -304,14 +304,14 @@
 .assistant-suggestions {
   padding: 8px 13px 10px;
   border-top: 1px solid #f0f2ee;
-  background: #fff;
+  background: var(--surface);
 }
 
 .assistant-suggestions > span,
 .assistant-role-prompt > span {
   display: block;
   margin-bottom: 7px;
-  color: #869187;
+  color: var(--text-dim);
   font-size: 9px;
   font-weight: 650;
 }
@@ -328,10 +328,10 @@
   min-height: 29px;
   padding: 0 9px;
   flex: 0 0 auto;
-  border: 1px solid #dfe8dc;
+  border: 1px solid var(--border-role);
   border-radius: 16px;
-  background: #fbfcfa;
-  color: #45684b;
+  background: var(--surface-soft);
+  color: var(--text-brand);
   cursor: pointer;
   font-size: 9px;
   font-weight: 600;
@@ -339,7 +339,7 @@
 
 .assistant-suggestions button:hover:not(:disabled) {
   border-color: #a9c5a5;
-  background: #f0f5ed;
+  background: var(--surface-subtle);
 }
 
 .assistant-suggestions button:disabled {
@@ -350,7 +350,7 @@
 .assistant-role-prompt {
   padding: 10px 13px 13px;
   border-top: 1px solid #f0f2ee;
-  background: #fff;
+  background: var(--surface);
 }
 
 .assistant-role-prompt > div {
@@ -361,10 +361,10 @@
 
 .assistant-role-prompt button {
   min-height: 36px;
-  border: 1px solid #dfe8dc;
+  border: 1px solid var(--border-role);
   border-radius: 7px;
-  background: #f7faf5;
-  color: #285a38;
+  background: var(--surface-pale);
+  color: var(--text-brand);
   cursor: pointer;
   font-size: 10px;
   font-weight: 700;
@@ -372,7 +372,7 @@
 
 .assistant-role-prompt button:hover {
   border-color: #adc5a9;
-  background: #edf4e9;
+  background: var(--surface-brand-tint);
 }
 
 .assistant-composer {
@@ -381,8 +381,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border-top: 1px solid #e8ede7;
-  background: #fff;
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface);
 }
 
 .assistant-composer input {
@@ -390,22 +390,22 @@
   min-width: 0;
   min-height: 38px;
   padding: 0 12px;
-  border: 1px solid #dfe7dd;
+  border: 1px solid var(--border-muted);
   border-radius: 20px;
   outline: 0;
-  background: #fafbf9;
-  color: #26352c;
+  background: var(--surface-neutral);
+  color: var(--text-primary);
   font: inherit;
   font-size: 11px;
 }
 
 .assistant-composer input::placeholder {
-  color: #9aa49b;
+  color: var(--text-disabled);
 }
 
 .assistant-composer input:focus {
   border-color: #8db195;
-  box-shadow: 0 0 0 3px rgba(37, 131, 74, .09);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
 }
 
 .assistant-composer input:disabled {
@@ -421,13 +421,13 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: #25834a;
-  color: #fff;
+  background: var(--green);
+  color: var(--text-on-accent);
   cursor: pointer;
 }
 
 .assistant-composer button:hover:not(:disabled) {
-  background: #164b35;
+  background: var(--green-dark);
 }
 
 .assistant-composer button:disabled {
@@ -443,8 +443,8 @@
 .assistant-disclaimer {
   margin: 0;
   padding: 0 10px 9px;
-  background: #fff;
-  color: #929b93;
+  background: var(--surface);
+  color: var(--text-tertiary);
   font-size: 8px;
   line-height: 1.3;
   text-align: center;

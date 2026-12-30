@@ -10,17 +10,17 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #64746a;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
 }
 
 .demands-back:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .demands-back:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -29,7 +29,7 @@
 }
 
 .demands-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.15px;
@@ -37,7 +37,7 @@
 
 .demands-heading h2 {
   margin: 6px 0 4px;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.65px;
@@ -45,14 +45,14 @@
 
 .demands-heading p {
   margin: 0;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.6;
 }
 
 .demands-count {
   margin: 0 0 9px;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 650;
 }
@@ -64,9 +64,9 @@
 
 .demand-card {
   padding: 14px;
-  border: 1px solid #e8ede7;
+  border: 1px solid var(--border-soft);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .demand-card-top {
@@ -78,15 +78,15 @@
 
 .demand-card-top h3 {
   margin: 5px 0 2px;
-  color: #35453a;
+  color: var(--text-body);
   font-size: 12px;
 }
 
 .demand-category {
   padding: 5px 8px;
   border-radius: 20px;
-  background: #edf4ed;
-  color: #46734c;
+  background: var(--surface-tint);
+  color: var(--status-success-text);
   font-size: 8px;
   font-weight: 650;
   text-align: right;
@@ -95,11 +95,11 @@
 .demand-product {
   margin: 12px 0 0;
   padding-top: 10px;
-  border-top: 1px solid #f0f2ef;
+  border-top: 1px solid var(--border-faint);
 }
 
 .demand-product strong {
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -117,14 +117,14 @@
 }
 
 .demand-details dt {
-  color: #99a199;
+  color: var(--text-caption);
   font-size: 8px;
 }
 
 .demand-details dd {
   margin: 3px 0 0;
   overflow-wrap: anywhere;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 600;
 }
@@ -136,7 +136,7 @@
   border: 1px solid var(--green);
   border-radius: 7px;
   background: var(--green);
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: 9px;
   font-weight: 650;
 }
@@ -146,7 +146,7 @@
 }
 
 .demand-offer-button:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -161,39 +161,39 @@
   display: grid;
   gap: 5px;
   border-radius: 8px;
-  background: #edf4ed;
-  color: #55705a;
+  background: var(--surface-tint);
+  color: var(--status-success-text);
   font-size: 9px;
   line-height: 1.4;
 }
 
 .demand-offer-sent strong {
-  color: #355b40;
+  color: var(--text-success-strong);
   font-size: 10px;
 }
 
 .demands-empty {
   padding: 25px 14px;
-  border: 1px dashed #dfe6dd;
+  border: 1px dashed var(--border-muted);
   border-radius: 10px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
   text-align: center;
 }
 
 .demands-empty > span {
-  color: #8da18d;
+  color: var(--text-green-muted);
   font-size: 22px;
 }
 
 .demands-empty h3 {
   margin: 8px 0 5px;
-  color: #435347;
+  color: var(--text-empty);
   font-size: 12px;
 }
 
 .demands-empty p {
   margin: 0;
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 9px;
 }
 
@@ -201,8 +201,8 @@
   margin: 0 0 10px;
   padding: 9px 10px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -211,14 +211,14 @@
   margin: 0 0 10px;
   padding: 10px;
   border-radius: 8px;
-  background: #f3f6eb;
-  color: #5a734b;
+  background: var(--notice-background);
+  color: var(--notice-text);
   font-size: 9px;
   line-height: 1.5;
 }
 
 .farmer-offer-notice strong {
-  color: #405c38;
+  color: var(--text-success-strong);
 }
 
 .farmer-offer-notice ul {
@@ -228,7 +228,7 @@
 
 .demands-note {
   margin: 13px 0 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 8px;
   line-height: 1.5;
   text-align: center;

@@ -10,19 +10,19 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: #64746a;
+  color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
 }
 
 .buyer-offers-back:hover {
-  color: var(--green-dark);
+  color: var(--text-brand);
 }
 
 .buyer-offers-back:focus-visible,
 .buyer-accept-offer:focus-visible,
 .buyer-reject-offer:focus-visible {
-  outline: 3px solid rgba(46, 105, 73, 0.2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -31,7 +31,7 @@
 }
 
 .buyer-offers-eyebrow {
-  color: #718b76;
+  color: var(--text-eyebrow);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.15px;
@@ -39,7 +39,7 @@
 
 .buyer-offers-heading h2 {
   margin: 6px 0 4px;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.65px;
@@ -47,7 +47,7 @@
 
 .buyer-offers-heading p {
   margin: 0;
-  color: #78847b;
+  color: var(--text-secondary);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -60,9 +60,9 @@
 
 .buyer-demand-offers {
   padding: 14px;
-  border: 1px solid #e8ede7;
+  border: 1px solid var(--border-soft);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .buyer-demand-offers-top {
@@ -74,13 +74,13 @@
 
 .buyer-demand-offers-top h3 {
   margin: 5px 0;
-  color: #293a2e;
+  color: var(--text-heading);
   font-size: 13px;
 }
 
 .buyer-demand-category,
 .buyer-demand-needed {
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 8px;
 }
 
@@ -94,8 +94,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 9px;
-  border-top: 1px solid #f0f2ef;
-  border-bottom: 1px solid #f0f2ef;
+  border-top: 1px solid var(--border-faint);
+  border-bottom: 1px solid var(--border-faint);
 }
 
 .buyer-demand-details div,
@@ -105,7 +105,7 @@
 
 .buyer-demand-details dt,
 .buyer-offer-details dt {
-  color: #99a199;
+  color: var(--text-caption);
   font-size: 8px;
 }
 
@@ -113,7 +113,7 @@
 .buyer-offer-details dd {
   margin: 3px 0 0;
   overflow-wrap: anywhere;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 9px;
   font-weight: 600;
 }
@@ -132,20 +132,20 @@
 
 .buyer-demand-offer-heading h4 {
   margin: 0;
-  color: #35453a;
+  color: var(--text-body);
   font-size: 10px;
 }
 
 .buyer-demand-offer-heading span {
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 8px;
 }
 
 .buyer-offer-card {
   padding: 11px;
-  border: 1px solid #edf0ec;
+  border: 1px solid var(--border-alt);
   border-radius: 8px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
 }
 
 .buyer-offer-top {
@@ -157,7 +157,7 @@
 
 .buyer-offer-top h4 {
   margin: 4px 0 0;
-  color: #35453a;
+  color: var(--text-body);
   font-size: 11px;
 }
 
@@ -170,18 +170,18 @@
 }
 
 .buyer-offer-status.status-pending {
-  background: #f7f1df;
-  color: #907536;
+  background: var(--status-warning-background);
+  color: var(--status-warning-text);
 }
 
 .buyer-offer-status.status-accepted {
-  background: #eaf3e9;
-  color: #46734c;
+  background: var(--status-success-background);
+  color: var(--status-success-text);
 }
 
 .buyer-offer-status.status-rejected {
-  background: #f8ece8;
-  color: #a45e50;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
 }
 
 .buyer-offer-details {
@@ -198,12 +198,12 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  border-top: 1px solid #edf0ec;
+  border-top: 1px solid var(--border-alt);
 }
 
 .buyer-offer-actions label {
   min-width: 0;
-  color: #4b5a4f;
+  color: var(--text-label);
   font-size: 8px;
   font-weight: 600;
 }
@@ -215,9 +215,9 @@
   margin-top: 4px;
   display: flex;
   align-items: center;
-  border: 1px solid #e5eae4;
+  border: 1px solid var(--border-control);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .buyer-accept-quantity input {
@@ -228,18 +228,18 @@
   border: 0;
   border-radius: 7px;
   outline: none;
-  color: #35453a;
+  color: var(--text-body);
   font: inherit;
   font-size: 9px;
 }
 
 .buyer-accept-quantity input:focus {
-  box-shadow: 0 0 0 3px rgba(46, 105, 73, 0.09);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .buyer-accept-quantity > span {
   padding: 0 7px;
-  color: #748077;
+  color: var(--text-hint);
   font-size: 8px;
   white-space: nowrap;
 }
@@ -251,13 +251,13 @@
 
 .buyer-accepted-estimate {
   margin: 0 auto 0 0;
-  color: #68766b;
+  color: var(--text-body-muted);
   font-size: 8px;
   line-height: 1.5;
 }
 
 .buyer-accepted-estimate strong {
-  color: #35453a;
+  color: var(--text-body);
 }
 
 .buyer-accept-offer,
@@ -272,7 +272,7 @@
 .buyer-accept-offer {
   border: 1px solid var(--green);
   background: var(--green);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .buyer-accept-offer:hover {
@@ -280,20 +280,20 @@
 }
 
 .buyer-reject-offer {
-  border: 1px solid #e5eae4;
-  background: #fff;
-  color: #8b5f53;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  color: var(--status-error-text);
 }
 
 .buyer-reject-offer:hover {
-  border-color: #d7b6ac;
-  background: #fff9f7;
+  border-color: var(--border-active);
+  background: var(--surface-error-soft);
 }
 
 .buyer-offer-response,
 .buyer-no-quantity {
   margin: 9px 0 0;
-  color: #68766b;
+  color: var(--text-body-muted);
   font-size: 8px;
   line-height: 1.5;
 }
@@ -307,8 +307,8 @@
   margin: 8px 0 0;
   padding: 8px 9px;
   border-radius: 7px;
-  background: #fff2ef;
-  color: #a33e32;
+  background: var(--status-error-background);
+  color: var(--status-error-text);
   font-size: 9px;
   line-height: 1.5;
 }
@@ -322,40 +322,40 @@
   margin: 0;
   padding: 11px;
   border-radius: 7px;
-  background: #f6f8f5;
-  color: #89938b;
+  background: var(--surface-subtle);
+  color: var(--text-dim);
   font-size: 9px;
   text-align: center;
 }
 
 .buyer-offers-empty {
   padding: 25px 14px;
-  border: 1px dashed #dfe6dd;
+  border: 1px dashed var(--border-muted);
   border-radius: 10px;
-  background: #fbfcfa;
+  background: var(--surface-soft);
   text-align: center;
 }
 
 .buyer-offers-empty > span {
-  color: #8da18d;
+  color: var(--text-green-muted);
   font-size: 22px;
 }
 
 .buyer-offers-empty h3 {
   margin: 8px 0 5px;
-  color: #435347;
+  color: var(--text-empty);
   font-size: 12px;
 }
 
 .buyer-offers-empty p {
   margin: 0;
-  color: #89938b;
+  color: var(--text-dim);
   font-size: 9px;
 }
 
 .buyer-offers-note {
   margin: 13px 0 0;
-  color: #969f97;
+  color: var(--text-faint);
   font-size: 8px;
   line-height: 1.5;
   text-align: center;
