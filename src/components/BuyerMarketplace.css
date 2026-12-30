@@ -1320,6 +1320,37 @@
   font-weight: 650;
 }
 
+.listing-card-actions-owner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.listing-owner-badge {
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #dfe7dd;
+  border-radius: 6px;
+  color: #42634a;
+  background: #edf3e9;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.listing-owner-edit-button {
+  min-width: 0;
+  min-height: 37px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: #25834a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .listing-save-button.is-saved {
   border-color: #e6d9d4;
   background: #fff8f5;
@@ -1337,6 +1368,7 @@
 .listing-save-button,
 .listing-compare-button,
 .listing-add-cart,
+.listing-owner-edit-button,
 .order-request-open,
 .order-request-submit {
   transition: transform 200ms ease, background-color 200ms ease;
@@ -1398,7 +1430,9 @@
   }
 
   .listing-card-actions button,
+  .listing-owner-badge,
   .listing-compare-button,
+  .listing-owner-edit-button,
   .order-request-open,
   .order-request-submit,
   .order-request-cancel {

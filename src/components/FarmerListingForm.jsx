@@ -46,6 +46,32 @@ function createEmptyForm() {
   };
 }
 
+function getListingFormValues(listing) {
+  return {
+    product: listing.product,
+    productForm: listing.productForm || "",
+    category: listing.category,
+    quantity: String(listing.quantity),
+    unit: listing.unit,
+    price: String(listing.price),
+    harvestDate: listing.harvestDate || "",
+    animalAge: listing.animalAge || "",
+    animalWeightKg:
+      listing.animalWeightKg == null
+        ? ""
+        : String(listing.animalWeightKg),
+    productionDate: listing.productionDate || "",
+    grade: listing.grade || "",
+    location: listing.location,
+    availability: listing.availability,
+    availabilityDate: listing.availabilityDate || "",
+    fulfillment: listing.fulfillment || "pickup",
+    imageData: listing.imageData || "",
+    imageUrl: listing.imageUrl || "",
+    imageName: listing.imageName || "",
+  };
+}
+
 function readAndResizeImage(file) {
   return new Promise((resolve, reject) => {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -188,16 +214,21 @@ function FarmerListingForm({
   farmerEmail,
   farmerName,
   supabaseUserId,
+  initialListing,
   onBack,
 }) {
   const [savedData] = useState(readDemoListings);
   const [listings, setListings] = useState(savedData.listings);
   const [storageError, setStorageError] = useState(savedData.error);
-  const [form, setForm] = useState(createEmptyForm);
+  const [form, setForm] = useState(() =>
+    initialListing ? getListingFormValues(initialListing) : createEmptyForm(),
+  );
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
-  const [editingListingId, setEditingListingId] = useState("");
+  const [editingListingId, setEditingListingId] = useState(
+    initialListing?.id || "",
+  );
   const [managementMessage, setManagementMessage] = useState("");
   const [lastSavedAction, setLastSavedAction] = useState("created");
   const [savedOrderData] = useState(readDemoOrders);
@@ -373,9 +404,9 @@ function FarmerListingForm({
       return;
     }
 
-    const existingListing = listings.find(
-      (item) => item.id === editingListingId,
-    );
+    const existingListing =
+      listings.find((item) => item.id === editingListingId) ||
+      (initialListing?.id === editingListingId ? initialListing : null);
     let uploadedImagePath = "";
     let remoteListing = null;
     setIsSaving(true);
@@ -578,29 +609,7 @@ function FarmerListingForm({
     setLastSavedAction("created");
     setManagementMessage("");
     setEditingListingId(listing.id);
-    setForm({
-      product: listing.product,
-      productForm: listing.productForm || "",
-      category: listing.category,
-      quantity: String(listing.quantity),
-      unit: listing.unit,
-      price: String(listing.price),
-      harvestDate: listing.harvestDate || "",
-      animalAge: listing.animalAge || "",
-      animalWeightKg:
-        listing.animalWeightKg == null
-          ? ""
-          : String(listing.animalWeightKg),
-      productionDate: listing.productionDate || "",
-      grade: listing.grade || "",
-      location: listing.location,
-      availability: listing.availability,
-      availabilityDate: listing.availabilityDate,
-      fulfillment: listing.fulfillment,
-      imageData: listing.imageData || "",
-      imageUrl: listing.imageUrl || "",
-      imageName: listing.imageName || "",
-    });
+    setForm(getListingFormValues(listing));
     document.getElementById("listing-product")?.focus();
   }
 

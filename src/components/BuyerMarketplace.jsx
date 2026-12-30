@@ -205,6 +205,7 @@ function BuyerMarketplace({
   onOrders,
   onJoin,
   onAddListing,
+  onEditListing,
 }) {
   const [listings, setListings] = useState([]);
   const [listingsLoading, setListingsLoading] = useState(true);
@@ -1017,6 +1018,7 @@ function BuyerMarketplace({
                 const categoryInformation = getCategoryInformation(listing);
                 const listingImage = listing.imageData || listing.imageUrl || "";
                 const isSaved = savedProductIds.includes(listing.id);
+                const isOwner = isListingOwner(listing);
 
                 return (
                   <article
@@ -1118,35 +1120,59 @@ function BuyerMarketplace({
                         </button>
                       )}
                       <div className="marketplace-listing-actions">
-                        <div className="listing-card-actions">
-                          <button
-                            className={`listing-save-button ${isSaved ? "is-saved" : ""}`}
-                            type="button"
-                            aria-pressed={isSaved}
-                            onClick={() => toggleSavedProduct(listing.id)}
-                          >
-                            {isSaved ? "♥ Saved" : "♡ Save"}
-                          </button>
-                          <button
-                            className="listing-details-button"
-                            type="button"
-                            onClick={() =>
-                              setDetailListingId((current) =>
-                                current === listing.id ? "" : listing.id,
-                              )
-                            }
-                          >
-                            {detailListingId === listing.id ? "Hide details" : "Details"}
-                          </button>
-                          <button
-                            className="listing-add-cart"
-                            disabled={listing.quantity < 1}
-                            type="button"
-                            onClick={() => addToCart(listing)}
-                          >
-                            Add to cart
-                          </button>
-                        </div>
+                        {isOwner ? (
+                          <div className="listing-card-actions listing-card-actions-owner">
+                            <span className="listing-owner-badge">Your listing</span>
+                            <button
+                              className="listing-details-button"
+                              type="button"
+                              onClick={() =>
+                                setDetailListingId((current) =>
+                                  current === listing.id ? "" : listing.id,
+                                )
+                              }
+                            >
+                              {detailListingId === listing.id ? "Hide details" : "Details"}
+                            </button>
+                            <button
+                              className="listing-owner-edit-button"
+                              type="button"
+                              onClick={() => onEditListing(listing)}
+                            >
+                              Edit listing
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="listing-card-actions">
+                            <button
+                              className={`listing-save-button ${isSaved ? "is-saved" : ""}`}
+                              type="button"
+                              aria-pressed={isSaved}
+                              onClick={() => toggleSavedProduct(listing.id)}
+                            >
+                              {isSaved ? "♥ Saved" : "♡ Save"}
+                            </button>
+                            <button
+                              className="listing-details-button"
+                              type="button"
+                              onClick={() =>
+                                setDetailListingId((current) =>
+                                  current === listing.id ? "" : listing.id,
+                                )
+                              }
+                            >
+                              {detailListingId === listing.id ? "Hide details" : "Details"}
+                            </button>
+                            <button
+                              className="listing-add-cart"
+                              disabled={listing.quantity < 1}
+                              type="button"
+                              onClick={() => addToCart(listing)}
+                            >
+                              Add to cart
+                            </button>
+                          </div>
+                        )}
                         {detailListingId === listing.id && (
                           <div className="listing-extra-details">
                             <p>
@@ -1167,15 +1193,7 @@ function BuyerMarketplace({
                             </dl>
                           </div>
                         )}
-                        {isListingOwner(listing) ? (
-                          <button
-                            className="order-request-open"
-                            disabled
-                            type="button"
-                          >
-                            Your Listing
-                          </button>
-                        ) : existingRequest ? (
+                        {isOwner ? null : existingRequest ? (
                           <p
                             className={`order-request-status status-${existingRequest.status}`}
                             role="status"

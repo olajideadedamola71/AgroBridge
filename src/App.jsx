@@ -92,6 +92,7 @@ function App() {
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
   const [marketplaceSearch, setMarketplaceSearch] = useState("");
+  const [marketplaceListingToEdit, setMarketplaceListingToEdit] = useState(null);
   const [activeView, setActiveView] = useState(getViewFromHash);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signUpMenuOpen, setSignUpMenuOpen] = useState(false);
@@ -233,6 +234,11 @@ function App() {
 
     setActiveView(view);
     window.location.hash = view === "home" ? "" : view;
+  }
+
+  function openListingForm(listing = null) {
+    setMarketplaceListingToEdit(listing);
+    navigate("listingForm");
   }
 
   function openProfileAuth(mode, role = "") {
@@ -507,7 +513,7 @@ function App() {
             onJoin={() => navigate("profile")}
             onAddListing={
               profile?.role === "farmer"
-                ? () => navigate("listingForm")
+                ? () => openListingForm()
                 : undefined
             }
           />
@@ -520,7 +526,7 @@ function App() {
             authIntent={profileAuthIntent}
             onAuthIntentHandled={() => setProfileAuthIntent(null)}
             onProfileLoaded={handleAuthProfileLoaded}
-            onAddListing={() => navigate("listingForm")}
+            onAddListing={() => openListingForm()}
           />
         ) : (
           <>
@@ -551,9 +557,10 @@ function App() {
               onJoin={() => navigate("profile")}
               onAddListing={
                 profile?.role === "farmer"
-                  ? () => navigate("listingForm")
+                  ? () => openListingForm()
                   : undefined
               }
+              onEditListing={(listing) => openListingForm(listing)}
               onOrders={() =>
                 profile ? navigate("buyerOrders") : navigate("profile")
               }
@@ -614,7 +621,11 @@ function App() {
                 farmerEmail={profile.email}
                 farmerName={profile.name}
                 supabaseUserId={authUser.id}
-                onBack={() => navigate("profile")}
+                initialListing={marketplaceListingToEdit}
+                onBack={() => {
+                  setMarketplaceListingToEdit(null);
+                  navigate("profile");
+                }}
               />
             ) : (
               <div className="success-panel" aria-live="polite">
@@ -640,7 +651,7 @@ function App() {
                     <button
                       className="submit-button listing-launch-button"
                       type="button"
-                      onClick={() => navigate("listingForm")}
+                      onClick={() => openListingForm()}
                     >
                       Create a product listing
                     </button>

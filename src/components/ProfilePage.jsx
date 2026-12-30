@@ -4,15 +4,17 @@ import Login from "./Login.jsx";
 import { supabase } from "../supabaseClient.js";
 import "./ProfilePage.css";
 
-const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+const MAX_AVATAR_SIZE = 10 * 1024 * 1024;
+const MAX_UPLOADED_AVATAR_SIZE = 2097151;
+const MAX_AVATAR_DIMENSION = 512;
 
-function getAvatarExtension(file, header) {
+function isValidAvatarImage(file, header) {
   const isJpeg =
     file.type === "image/jpeg" &&
     header[0] === 0xff &&
     header[1] === 0xd8 &&
     header[2] === 0xff;
-  if (isJpeg) return "jpg";
+  if (isJpeg) return true;
 
   const isPng =
     file.type === "image/png" &&
@@ -24,7 +26,62 @@ function getAvatarExtension(file, header) {
     header[5] === 0x0a &&
     header[6] === 0x1a &&
     header[7] === 0x0a;
-  return isPng ? "png" : "";
+  return isPng;
+}
+
+async function decodeAvatarImage(file) {
+  if (typeof createImageBitmap === "function") {
+    return createImageBitmap(file, { imageOrientation: "from-image" });
+  }
+
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("The image could not be read."));
+      image.src = imageUrl;
+    });
+    return image;
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
+async function resizeAvatar(file) {
+  const image = await decodeAvatarImage(file);
+  try {
+    const scale = Math.min(
+      1,
+      MAX_AVATAR_DIMENSION / Math.max(image.width, image.height),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("The selected image could not be processed.");
+    }
+
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+      const blob = await new Promise((resolve) => {
+        canvas.toBlob(resolve, "image/jpeg", quality);
+      });
+      if (!blob) {
+        throw new Error("The selected image could not be compressed.");
+      }
+      if (blob.size <= MAX_UPLOADED_AVATAR_SIZE) return blob;
+    }
+    throw new Error(
+      "The processed photo is too large to upload. Choose a different image.",
+    );
+  } finally {
+    image.close?.();
+  }
 }
 
 function getOwnedAvatarPath(avatarUrl, userId) {
@@ -75,7 +132,9 @@ function ProfilePage({
     error: "",
   });
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState("");
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarPhase, setAvatarPhase] = useState("");
   const [avatarError, setAvatarError] = useState("");
   const [avatarNotice, setAvatarNotice] = useState("");
   const avatarInput = useRef(null);
@@ -101,6 +160,11 @@ function ProfilePage({
   useEffect(() => {
     setAvatarUrl(profile?.avatar_url || "");
   }, [profile?.avatar_url]);
+
+  useEffect(() => {
+    if (!avatarPreviewUrl) return undefined;
+    return () => URL.revokeObjectURL(avatarPreviewUrl);
+  }, [avatarPreviewUrl]);
 
   useEffect(() => {
     let active = true;
@@ -170,8 +234,12 @@ function ProfilePage({
 
     setAvatarError("");
     setAvatarNotice("");
-    if (file.size === 0 || file.size >= MAX_AVATAR_SIZE) {
-      setAvatarError("Choose an image smaller than 2 MB.");
+    if (file.size === 0) {
+      setAvatarError("The selected image is empty.");
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      setAvatarError("Choose an image no larger than 10 MB.");
       return;
     }
     if (file.type !== "image/jpeg" && file.type !== "image/png") {
@@ -180,20 +248,24 @@ function ProfilePage({
     }
 
     setAvatarBusy(true);
+    setAvatarPhase("Preparing photo...");
+    setAvatarPreviewUrl("");
     try {
       const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-      const extension = getAvatarExtension(file, header);
-      if (!extension) {
+      if (!isValidAvatarImage(file, header)) {
         setAvatarError("That file doesn't appear to be a valid JPG or PNG.");
         return;
       }
 
-      const avatarPath = `${user.id}/avatar-${Date.now()}.${extension}`;
+      const resizedAvatar = await resizeAvatar(file);
+      setAvatarPreviewUrl(URL.createObjectURL(resizedAvatar));
+      setAvatarPhase("Uploading photo...");
+      const avatarPath = `${user.id}/avatar-${Date.now()}.jpg`;
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(avatarPath, file, {
+        .upload(avatarPath, resizedAvatar, {
           cacheControl: "0",
-          contentType: file.type,
+          contentType: "image/jpeg",
           upsert: false,
         });
       if (uploadError) {
@@ -228,6 +300,7 @@ function ProfilePage({
       }
 
       setAvatarUrl(updatedAvatarUrl);
+      setAvatarPreviewUrl("");
       const oldAvatarPath = getOwnedAvatarPath(profile?.avatar_url || "", user.id);
       if (oldAvatarPath && oldAvatarPath !== avatarPath) {
         let cleanupMessage = "";
@@ -258,6 +331,7 @@ function ProfilePage({
       );
     } finally {
       setAvatarBusy(false);
+      setAvatarPhase("");
     }
   }
 
@@ -272,12 +346,18 @@ function ProfilePage({
         <>
           <header className="profile-header">
             <div className="profile-avatar-group">
-              {avatarUrl ? (
+              {avatarPreviewUrl || avatarUrl ? (
                 <img
                   alt={`${name || "Your"} profile`}
                   className="profile-avatar profile-avatar-photo"
-                  onError={() => setAvatarUrl("")}
-                  src={avatarUrl}
+                  onError={() => {
+                    if (avatarPreviewUrl) {
+                      setAvatarPreviewUrl("");
+                    } else {
+                      setAvatarUrl("");
+                    }
+                  }}
+                  src={avatarPreviewUrl || avatarUrl}
                 />
               ) : (
                 <span aria-hidden="true" className="profile-avatar">{initials}</span>
@@ -298,7 +378,13 @@ function ProfilePage({
               >
                 {avatarBusy ? "Uploading..." : avatarUrl ? "Change photo" : "Add photo"}
               </button>
-              <span className="profile-avatar-hint">JPG or PNG · under 2 MB</span>
+              <span
+                aria-live="polite"
+                className="profile-avatar-hint"
+                role={avatarBusy ? "status" : undefined}
+              >
+                {avatarBusy ? avatarPhase : "JPG or PNG · up to 10 MB"}
+              </span>
             </div>
             <div className="profile-identity">
               <span className="profile-eyebrow">YOUR PROFILE</span>
