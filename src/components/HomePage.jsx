@@ -4,10 +4,7 @@ import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import { formatUnit } from "../utils/formatQuantity.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
-import {
-  cacheSupabaseListings,
-  loadSupabaseListings,
-} from "../data/supabaseListings.js";
+import { loadSupabaseListings } from "../data/supabaseListings.js";
 
 const benefits = [
   {
@@ -64,7 +61,6 @@ function HomePage({
     listings: [],
     loading: true,
     error: "",
-    cacheError: "",
   });
   const uniqueListings = listingData.listings
     .filter((listing) => listing.quantity > 0)
@@ -118,7 +114,6 @@ function HomePage({
           listings,
           loading: false,
           error: "",
-          cacheError: cacheSupabaseListings(listings),
         });
       } catch (error) {
         if (!active) return;
@@ -129,7 +124,6 @@ function HomePage({
             error instanceof Error
               ? error.message
               : "Unable to load produce listings.",
-          cacheError: "",
         });
       }
     }
@@ -256,9 +250,6 @@ function HomePage({
                     : "Create farmer account"}
             </button>
           </div>
-        )}
-        {listingData.cacheError && (
-          <p className="home-featured-empty" role="status">{listingData.cacheError}</p>
         )}
         <div className="home-popular-categories">
           <strong>Popular categories</strong>

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import { orderStatuses } from "../data/orderStatuses.js";
 import {
-  demoListingsKey,
   fulfillmentOptions,
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
@@ -19,7 +18,6 @@ import {
 } from "../utils/listingInformation.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import {
-  cacheSupabaseListings,
   loadSupabaseListings,
 } from "../data/supabaseListings.js";
 import "./BuyerMarketplace.css";
@@ -215,7 +213,6 @@ function BuyerMarketplace({
   const [listings, setListings] = useState([]);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState("");
-  const [listingCacheError, setListingCacheError] = useState("");
   const [orders, setOrders] = useState([]);
   const [savedCartData] = useState(readDemoCart);
   const [cart, setCart] = useState(savedCartData.cart);
@@ -319,13 +316,11 @@ function BuyerMarketplace({
 
     async function refreshListings() {
       setListingsLoading(true);
-      setListingCacheError("");
       try {
         const nextListings = await loadSupabaseListings();
         if (!active) return;
         setListings(nextListings);
         setListingsError("");
-        setListingCacheError(cacheSupabaseListings(nextListings));
       } catch (error) {
         if (!active) return;
         setListings([]);
@@ -340,9 +335,6 @@ function BuyerMarketplace({
     }
 
     function refreshBrowserStorage(event) {
-      if (event.key === demoListingsKey || event.key === null) {
-        refreshListings();
-      }
       if (event.key === demoCartKey || event.key === null) {
         const currentCart = readDemoCart();
         setCart(currentCart.cart);
@@ -672,9 +664,6 @@ function BuyerMarketplace({
 
       {listingsError && (
         <p className="marketplace-error" role="alert">{listingsError}</p>
-      )}
-      {listingCacheError && (
-        <p className="marketplace-error" role="alert">{listingCacheError}</p>
       )}
       {savedProductError && (
         <p className="marketplace-error" role="alert">{savedProductError}</p>

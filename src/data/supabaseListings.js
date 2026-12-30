@@ -1,5 +1,4 @@
 import { supabase } from "../supabaseClient.js";
-import { demoListingsKey } from "./listingData.js";
 
 export async function loadSupabaseListings(farmerId) {
   let listingsQuery = supabase
@@ -98,14 +97,5 @@ export async function deleteSupabaseListing(listingId, farmerId, imageUrl) {
     return cleanupError instanceof Error
       ? cleanupError.message
       : "The product image could not be removed.";
-  }
-}
-
-export function cacheSupabaseListings(listings) {
-  try {
-    window.localStorage.setItem(demoListingsKey, JSON.stringify(listings));
-    return "";
-  } catch {
-    return "Listings loaded, but could not be synced to this browser for local order handling.";
   }
 }

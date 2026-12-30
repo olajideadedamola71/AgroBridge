@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import {
-  demoListingsKey,
   fulfillmentOptions,
   productGrades,
-  readDemoListings,
 } from "../data/listingData.js";
 import {
   findProductDefinition,
@@ -18,7 +16,6 @@ import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import { getListingInformationType } from "../utils/listingInformation.js";
 import {
-  cacheSupabaseListings,
   deleteSupabaseListing,
   loadSupabaseListings,
 } from "../data/supabaseListings.js";
@@ -146,15 +143,6 @@ function readAndResizeImage(file) {
   });
 }
 
-function isStorageQuotaError(error) {
-  return (
-    error?.name === "QuotaExceededError" ||
-    error?.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-    error?.code === 22 ||
-    error?.code === 1014
-  );
-}
-
 async function removeListingImage(path) {
   try {
     const { error } = await supabase.storage.from("listing-images").remove([path]);
@@ -208,9 +196,9 @@ function FarmerListingForm({
   initialListing,
   onBack,
 }) {
-  const [savedData] = useState(readDemoListings);
-  const [listings, setListings] = useState(savedData.listings);
-  const [storageError, setStorageError] = useState(savedData.error);
+  const [listings, setListings] = useState([]);
+  const [listingLoadError, setListingLoadError] = useState("");
+  const [listingsLoading, setListingsLoading] = useState(true);
   const [form, setForm] = useState(() =>
     initialListing ? getListingFormValues(initialListing) : createEmptyForm(),
   );
@@ -290,30 +278,40 @@ function FarmerListingForm({
   }, [supabaseUserId]);
 
   useEffect(() => {
-    if (!supabaseUserId) return undefined;
     let active = true;
 
-    loadSupabaseListings()
+    if (!supabaseUserId) {
+      setListingLoadError("Sign in to manage your listings.");
+      setListingsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setListingsLoading(true);
+    setListings([]);
+    setListingLoadError("");
+    loadSupabaseListings(supabaseUserId)
       .then((listings) => {
         if (!active) return;
-        setStorageError(cacheSupabaseListings(listings));
         setListings(
-          listings
-            .filter((listing) => listing.farmerId === supabaseUserId)
-            .map((listing) => ({
-              ...listing,
-              farmerName,
-              farmerEmail,
-            })),
+          listings.map((listing) => ({
+            ...listing,
+            farmerName,
+            farmerEmail,
+          })),
         );
       })
       .catch((error) => {
         if (!active) return;
-        setStorageError(
+        setListingLoadError(
           error instanceof Error
             ? error.message
             : "Unable to load your listings.",
         );
+      })
+      .finally(() => {
+        if (active) setListingsLoading(false);
       });
 
     return () => {
@@ -431,6 +429,11 @@ function FarmerListingForm({
       return;
     }
 
+    if (!supabaseUserId) {
+      setSaveError("Sign in to manage listings.");
+      return;
+    }
+
     const existingListing =
       listings.find((item) => item.id === editingListingId) ||
       (initialListing?.id === editingListingId ? initialListing : null);
@@ -449,12 +452,10 @@ function FarmerListingForm({
       }
 
       const listing = {
-        id:
-          editingListingId ||
-          `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: editingListingId,
         farmerName,
         farmerEmail,
-        farmerId: supabaseUserId || "",
+        farmerId: supabaseUserId,
         product,
         productForm: form.productForm,
         category: form.category,
@@ -475,110 +476,74 @@ function FarmerListingForm({
         availabilityDate:
           form.availability === "date" ? form.availabilityDate : "",
         fulfillment: form.fulfillment,
-        imageData: supabaseUserId ? "" : form.imageData,
+        imageData: "",
         imageUrl,
         imageName: form.imageName,
         comparisonGroup: existingListing?.comparisonGroup,
         createdAt: existingListing?.createdAt || new Date().toISOString(),
       };
 
-      if (supabaseUserId) {
-        const databaseValues = {
-          farmer_id: supabaseUserId,
-          title: product,
-          category: form.category,
-          availability: listing.availability,
-          availability_date:
-            listing.availability === "date" ? listing.availabilityDate : null,
-          fulfillment: listing.fulfillment,
-          price,
-          unit: form.unit,
-          quantity_available: quantity,
-          location: form.location,
-          image_url: imageUrl || null,
-          product_form: listing.productForm || null,
-          harvest_date: listing.harvestDate || null,
-          animal_age: listing.animalAge || null,
-          animal_weight_kg: listing.animalWeightKg,
-          production_date: listing.productionDate || null,
-          grade: listing.grade || null,
-        };
-        const result = editingListingId
-          ? await supabase
-              .from("listings")
-              .update(databaseValues)
-              .eq("id", editingListingId)
-              .eq("farmer_id", supabaseUserId)
-              .select()
-              .single()
-          : await supabase
-              .from("listings")
-              .insert(databaseValues)
-              .select()
-              .single();
-        if (result.error) {
-          const cleanupMessage = uploadedImagePath
-            ? await removeListingImage(uploadedImagePath)
-            : "";
-          setSaveError(
-            cleanupMessage
-              ? `${result.error.message} The uploaded image could not be removed: ${cleanupMessage}`
-              : result.error.message,
-          );
-          return;
-        }
-        remoteListing = result.data;
-      }
-
-      const currentData = readDemoListings();
-      if (currentData.error) {
+      const databaseValues = {
+        farmer_id: supabaseUserId,
+        title: product,
+        category: form.category,
+        availability: listing.availability,
+        availability_date:
+          listing.availability === "date" ? listing.availabilityDate : null,
+        fulfillment: listing.fulfillment,
+        price,
+        unit: form.unit,
+        quantity_available: quantity,
+        location: form.location,
+        image_url: imageUrl || null,
+        product_form: listing.productForm || null,
+        harvest_date: listing.harvestDate || null,
+        animal_age: listing.animalAge || null,
+        animal_weight_kg: listing.animalWeightKg,
+        production_date: listing.productionDate || null,
+        grade: listing.grade || null,
+      };
+      const result = editingListingId
+        ? await supabase
+            .from("listings")
+            .update(databaseValues)
+            .eq("id", editingListingId)
+            .eq("farmer_id", supabaseUserId)
+            .select()
+            .single()
+        : await supabase
+            .from("listings")
+            .insert(databaseValues)
+            .select()
+            .single();
+      if (result.error) {
+        const cleanupMessage = uploadedImagePath
+          ? await removeListingImage(uploadedImagePath)
+          : "";
         setSaveError(
-          remoteListing
-            ? "Your listing was saved online, but your local listings could not be updated."
-            : currentData.error,
+          cleanupMessage
+            ? `${result.error.message} The uploaded image could not be removed: ${cleanupMessage}`
+            : result.error.message,
         );
         return;
       }
-
-      let listingToSave = remoteListing
-        ? {
-            ...listing,
-            id: remoteListing.id,
-            createdAt: remoteListing.created_at || listing.createdAt,
-            imageData: "",
-          }
-        : listing;
-      let updatedListings = editingListingId
-        ? currentData.listings.map((item) =>
-            item.id === editingListingId ? listingToSave : item,
-          )
-        : [listingToSave, ...currentData.listings];
-      try {
-        window.localStorage.setItem(
-          demoListingsKey,
-          JSON.stringify(updatedListings),
-        );
-      } catch (error) {
-        if (!listingToSave.imageData || !isStorageQuotaError(error)) throw error;
-
-        listingToSave = {
-          ...listingToSave,
-          imageData: "",
-          imageName: "",
-        };
-        updatedListings = editingListingId
-          ? currentData.listings.map((item) =>
-              item.id === editingListingId ? listingToSave : item,
-            )
-          : [listingToSave, ...currentData.listings];
-        window.localStorage.setItem(
-          demoListingsKey,
-          JSON.stringify(updatedListings),
-        );
-        setSaveError(
-          "Image too large, please choose a smaller photo. Your listing was saved without it.",
-        );
-      }
+      remoteListing = result.data;
+      const listingToSave = {
+        ...listing,
+        id: remoteListing.id,
+        farmerId: remoteListing.farmer_id,
+        product: remoteListing.title,
+        category: remoteListing.category,
+        quantity: Number(remoteListing.quantity_available),
+        unit: remoteListing.unit,
+        price: Number(remoteListing.price),
+        availability: remoteListing.availability || "now",
+        availabilityDate: remoteListing.availability_date || "",
+        fulfillment: remoteListing.fulfillment || "pickup",
+        imageData: "",
+        imageUrl: remoteListing.image_url || "",
+        createdAt: remoteListing.created_at || listing.createdAt,
+      };
 
       if (supabaseUserId && existingListing?.imageUrl) {
         const previousImagePath = getOwnedListingImagePath(
@@ -599,8 +564,14 @@ function FarmerListingForm({
         }
       }
 
-      setListings(updatedListings);
-      setStorageError("");
+      setListings((currentListings) =>
+        editingListingId
+          ? currentListings.map((item) =>
+              item.id === editingListingId ? listingToSave : item,
+            )
+          : [listingToSave, ...currentListings],
+      );
+      setListingLoadError("");
       setLastSaved(listingToSave);
       setLastSavedAction(editingListingId ? "updated" : "created");
       setForm(createEmptyForm());
@@ -610,12 +581,14 @@ function FarmerListingForm({
       );
       window.dispatchEvent(new Event("agrobridge:listings-changed"));
     } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "The listing could not be saved. Try again.";
       setSaveError(
         remoteListing
-          ? "Your listing was saved online, but could not be synced to this browser."
-          : error instanceof Error
-            ? error.message
-            : "The listing could not be saved. Check your browser storage settings and try again.",
+          ? `Your listing was saved, but an additional step failed: ${errorMessage}`
+          : errorMessage,
       );
     } finally {
       setIsSaving(false);
@@ -652,39 +625,20 @@ function FarmerListingForm({
     );
     if (!confirmed) return;
 
-    const currentData = readDemoListings();
-    if (currentData.error) {
-      setStorageError(currentData.error);
+    if (!supabaseUserId) {
+      setManagementMessage("Sign in to manage listings.");
       return;
     }
 
-    const updatedListings = currentData.listings.filter(
-      (item) => item.id !== listing.id,
-    );
-    let imageCleanupWarning = "";
     try {
-      if (supabaseUserId) {
-        try {
-          imageCleanupWarning = await deleteSupabaseListing(
-            listing.id,
-            supabaseUserId,
-            listing.imageUrl,
-          );
-        } catch (error) {
-          setManagementMessage(
-            error instanceof Error
-              ? error.message
-              : "The listing could not be removed.",
-          );
-          return;
-        }
-      }
-      window.localStorage.setItem(
-        demoListingsKey,
-        JSON.stringify(updatedListings),
+      const imageCleanupWarning = await deleteSupabaseListing(
+        listing.id,
+        supabaseUserId,
+        listing.imageUrl,
       );
-      setListings(updatedListings);
-      setStorageError("");
+      setListings((currentListings) =>
+        currentListings.filter((item) => item.id !== listing.id),
+      );
       setManagementMessage(
         imageCleanupWarning
           ? `${listing.product} was removed, but its image could not be removed: ${imageCleanupWarning}`
@@ -692,9 +646,11 @@ function FarmerListingForm({
       );
       window.dispatchEvent(new Event("agrobridge:listings-changed"));
       if (editingListingId === listing.id) cancelEdit();
-    } catch {
+    } catch (error) {
       setManagementMessage(
-        "The listing could not be removed. Check browser storage and try again.",
+        error instanceof Error
+          ? error.message
+          : "The listing could not be removed.",
       );
     }
   }
@@ -780,8 +736,8 @@ function FarmerListingForm({
             <p>Let buyers know what you have available.</p>
           </div>
 
-          {storageError && (
-            <p className="listing-error" role="alert">{storageError}</p>
+          {listingLoadError && (
+            <p className="listing-error" role="alert">{listingLoadError}</p>
           )}
 
           <form className="listing-form" onSubmit={handleSubmit}>
@@ -1088,7 +1044,7 @@ function FarmerListingForm({
 
             <button
               className="listing-submit"
-              disabled={Boolean(storageError) || isSaving}
+              disabled={isSaving}
               type="submit"
             >
               {isSaving
@@ -1135,13 +1091,15 @@ function FarmerListingForm({
         {managementMessage && (
           <p className="listing-management-message" role="status">{managementMessage}</p>
         )}
-        {storageError && (
-          <p className="listing-error" role="alert">{storageError}</p>
+        {listingLoadError && (
+          <p className="listing-error" role="alert">{listingLoadError}</p>
         )}
         {orderData.error && (
           <p className="listing-error" role="alert">{orderData.error}</p>
         )}
-        {farmerListings.length ? (
+        {listingsLoading ? (
+          <p className="farmer-listings-empty">Loading your listings...</p>
+        ) : farmerListings.length ? (
           <div className="farmer-managed-listings">
             {farmerListings.map((listing) => (
               <article className="farmer-managed-listing" key={listing.id}>

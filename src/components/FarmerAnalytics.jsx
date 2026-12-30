@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { orderStatuses } from "../data/orderStatuses.js";
-import { demoListingsKey } from "../data/listingData.js";
 import { loadSupabaseListings } from "../data/supabaseListings.js";
 import {
   loadFarmerOrders,
@@ -61,10 +60,6 @@ function FarmerAnalytics({ farmerId, onBack }) {
       }
     }
 
-    function refreshData(event) {
-      if (event.key === demoListingsKey || event.key === null) refreshListings();
-    }
-
     refreshListings();
     void refreshOrders();
     const unsubscribe = subscribeToOrderChanges(
@@ -77,12 +72,10 @@ function FarmerAnalytics({ farmerId, onBack }) {
           error: error.message,
         })),
     );
-    window.addEventListener("storage", refreshData);
     window.addEventListener("agrobridge:listings-changed", refreshListings);
     return () => {
       active = false;
       unsubscribe();
-      window.removeEventListener("storage", refreshData);
       window.removeEventListener("agrobridge:listings-changed", refreshListings);
     };
   }, [farmerId]);

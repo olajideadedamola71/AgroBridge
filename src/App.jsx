@@ -112,10 +112,11 @@ function App() {
         "agroBridge.demoProfiles",
         "agroBridge.demoActiveProfileId",
         "agroBridge.demoProfile",
+        "agroBridge.demoListings",
       ].forEach((key) => window.localStorage.removeItem(key));
     } catch {
       setAuthProfileError(
-        "Legacy profile data could not be removed from browser storage.",
+        "Legacy browser data could not be removed from browser storage.",
       );
     }
     const { data: authListener } = supabase.auth.onAuthStateChange(
