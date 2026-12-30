@@ -40,16 +40,15 @@ function getViewFromHash() {
   return validViews.has(view) ? view : "home";
 }
 
-function AgroBridgeMark() {
+function AgroBridgeMark({ light = false }) {
   return (
     <img
       aria-hidden="true"
       className="brand-mark"
-      src="/agrobridge-logo.jpeg"
+      src={light ? "/agrobridge-logo-white.svg" : "/agrobridge-logo.svg"}
       alt=""
-      loading="lazy"
-      width="60"
-      height="60"
+      width="250"
+      height="48"
     />
   );
 }
@@ -746,7 +745,7 @@ function App() {
               }}
               aria-label="AgroBridge home"
             >
-              <AgroBridgeMark />
+              <AgroBridgeMark light />
             </a>
             <p>Growing connections, locally.</p>
             <p className="site-footer-description">

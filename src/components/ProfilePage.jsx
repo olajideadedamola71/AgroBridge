@@ -608,14 +608,14 @@ function ProfilePage({
                       </div>
                       <div className="profile-listing-info">
                         <h3>{listing.product}</h3>
-                        <p>
-                          {listing.quantity !== undefined &&
-                            listing.quantity !== null &&
-                            listing.quantity !== "" &&
-                            `${formatListingQuantity(listing.quantity, listing.unit)} available`}
-                          {listing.location &&
-                            `${listing.quantity !== undefined && listing.quantity !== null && listing.quantity !== "" ? " · " : ""}${listing.location}`}
-                        </p>
+                        {listing.quantity !== undefined &&
+                          listing.quantity !== null &&
+                          listing.quantity !== "" && (
+                            <p>
+                              {formatListingQuantity(listing.quantity, listing.unit)} available
+                            </p>
+                          )}
+                        {listing.location && <p>{listing.location}</p>}
                         {Number.isFinite(listing.price) && listing.price > 0 && (
                           <strong>{formatNaira(listing.price)} per {listing.unit}</strong>
                         )}
