@@ -7,6 +7,8 @@ function OrderStatusTimeline({ status }) {
   );
   const currentStatus = orderStatuses[currentIndex];
 
+  if (!currentStatus) return null;
+
   return (
     <ol
       className="order-status-timeline"

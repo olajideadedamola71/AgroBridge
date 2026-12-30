@@ -549,7 +549,6 @@ function App() {
           {activeView === "marketplace" ? (
             <BuyerMarketplace
               buyerEmail={profile?.email || ""}
-              buyerName={profile?.name || ""}
               currentUserId={authUser?.id || ""}
               initialCategory={marketplaceCategory}
               initialSearch={marketplaceSearch}
@@ -583,18 +582,16 @@ function App() {
               />
             ) : activeView === "buyerOrders" && profile.role === "buyer" ? (
               <BuyerOrders
-                buyerEmail={profile.email}
+                buyerId={authUser.id}
                 onBack={() => navigate("marketplace")}
               />
             ) : activeView === "farmerOrders" && profile.role === "farmer" ? (
               <FarmerOrders
-                farmerEmail={profile.email}
                 farmerId={authUser.id}
                 onBack={() => navigate("profile")}
               />
             ) : activeView === "farmerAnalytics" && profile.role === "farmer" ? (
               <FarmerAnalytics
-                farmerEmail={profile.email}
                 farmerId={authUser.id}
                 onBack={() => navigate("profile")}
               />

@@ -1,17 +1,27 @@
 import { useEffect, useState } from "react";
-import { orderStatuses, demoOrdersKey, readDemoOrders } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/demoOrders.js";
 import { demoListingsKey } from "../data/listingData.js";
 import { loadSupabaseListings } from "../data/supabaseListings.js";
+import {
+  loadFarmerOrders,
+  subscribeToOrderChanges,
+} from "../data/supabaseOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import "./FarmerAnalytics.css";
 
-function FarmerAnalytics({ farmerEmail, farmerId, onBack }) {
+const analyticsOrderStatuses = [
+  ...orderStatuses,
+  { value: "declined", label: "Declined" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+function FarmerAnalytics({ farmerId, onBack }) {
   const [listingData, setListingData] = useState({
     listings: [],
     loading: true,
     error: "",
   });
-  const [orderData, setOrderData] = useState(readDemoOrders);
+  const [orderData, setOrderData] = useState({ orders: [], error: "" });
 
   useEffect(() => {
     let active = true;
@@ -34,28 +44,51 @@ function FarmerAnalytics({ farmerEmail, farmerId, onBack }) {
       }
     }
 
-    function refreshData(event) {
-      if (event.key === demoListingsKey || event.key === null) refreshListings();
-      if (event.key === demoOrdersKey || event.key === null) {
-        setOrderData(readDemoOrders());
+    async function refreshOrders() {
+      try {
+        const orders = await loadFarmerOrders();
+        if (!active) return;
+        setOrderData({ orders, error: "" });
+      } catch (error) {
+        if (!active) return;
+        setOrderData({
+          orders: [],
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unable to load order activity.",
+        });
       }
     }
 
+    function refreshData(event) {
+      if (event.key === demoListingsKey || event.key === null) refreshListings();
+    }
+
     refreshListings();
+    void refreshOrders();
+    const unsubscribe = subscribeToOrderChanges(
+      "farmer",
+      farmerId,
+      refreshOrders,
+      (error) =>
+        setOrderData((currentData) => ({
+          ...currentData,
+          error: error.message,
+        })),
+    );
     window.addEventListener("storage", refreshData);
     window.addEventListener("agrobridge:listings-changed", refreshListings);
     return () => {
       active = false;
+      unsubscribe();
       window.removeEventListener("storage", refreshData);
       window.removeEventListener("agrobridge:listings-changed", refreshListings);
     };
   }, [farmerId]);
 
   const farmerListings = listingData.listings;
-  const farmerOrders = orderData.orders.filter(
-    (order) =>
-      order.farmerId === farmerId || order.farmerEmail === farmerEmail,
-  );
+  const farmerOrders = orderData.orders;
   const activeListings = farmerListings.filter((listing) => listing.quantity > 0);
   const availableStock = activeListings.reduce(
     (total, listing) => total + listing.quantity,
@@ -68,7 +101,7 @@ function FarmerAnalytics({ farmerEmail, farmerId, onBack }) {
     (total, order) => total + order.estimatedTotal,
     0,
   );
-  const orderCounts = orderStatuses.map((status) => ({
+  const orderCounts = analyticsOrderStatuses.map((status) => ({
     ...status,
     count: farmerOrders.filter((order) => order.status === status.value).length,
   }));

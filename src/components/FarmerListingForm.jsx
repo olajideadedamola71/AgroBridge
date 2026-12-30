@@ -12,7 +12,7 @@ import {
   productsByCategory,
   unitsByCategory,
 } from "../data/productCatalog.js";
-import { orderStatuses, readDemoOrders } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/demoOrders.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import { getListingInformationType } from "../utils/listingInformation.js";
@@ -22,6 +22,10 @@ import {
   loadSupabaseListings,
 } from "../data/supabaseListings.js";
 import { supabase } from "../supabaseClient.js";
+import {
+  loadFarmerOrders,
+  subscribeToOrderChanges,
+} from "../data/supabaseOrders.js";
 import "./FarmerListingForm.css";
 
 function createEmptyForm() {
@@ -217,7 +221,7 @@ function FarmerListingForm({
   );
   const [managementMessage, setManagementMessage] = useState("");
   const [lastSavedAction, setLastSavedAction] = useState("created");
-  const [savedOrderData] = useState(readDemoOrders);
+  const [orderData, setOrderData] = useState({ orders: [], error: "" });
   const units = unitsByCategory[form.category] || [];
   const categoryProducts = productsByCategory[form.category] || [];
   const productDefinition = findProductDefinition(form.category, form.product);
@@ -232,21 +236,57 @@ function FarmerListingForm({
     (listing) => listing.farmerEmail === farmerEmail,
   );
   const requestedStatus = orderStatuses[0].value;
-  const acceptedStatuses = orderStatuses
-    .slice(1)
-    .map((status) => status.value);
-  const requestedOrderCount = savedOrderData.orders.filter(
-    (order) =>
-      order.farmerEmail === farmerEmail &&
-      order.status === requestedStatus,
+  const acceptedStatuses = ["accepted", "ready", "completed"];
+  const requestedOrderCount = orderData.orders.filter(
+    (order) => order.status === requestedStatus,
   ).length;
-  const acceptedOrderValue = savedOrderData.orders
+  const acceptedOrderValue = orderData.orders
     .filter(
-      (order) =>
-        order.farmerEmail === farmerEmail &&
-        acceptedStatuses.includes(order.status),
+      (order) => acceptedStatuses.includes(order.status),
     )
     .reduce((total, order) => total + order.estimatedTotal, 0);
+
+  useEffect(() => {
+    if (!supabaseUserId) {
+      setOrderData({ orders: [], error: "" });
+      return undefined;
+    }
+    let active = true;
+
+    async function refreshOrders() {
+      try {
+        const orders = await loadFarmerOrders();
+        if (!active) return;
+        setOrderData({ orders, error: "" });
+      } catch (error) {
+        if (!active) return;
+        setOrderData({
+          orders: [],
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unable to load order activity.",
+        });
+      }
+    }
+
+    const unsubscribe = subscribeToOrderChanges(
+      "farmer",
+      supabaseUserId,
+      refreshOrders,
+      (error) =>
+        setOrderData((currentData) => ({
+          ...currentData,
+          error: error.message,
+        })),
+    );
+    void refreshOrders();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [supabaseUserId]);
 
   useEffect(() => {
     if (!supabaseUserId) return undefined;
@@ -1091,8 +1131,8 @@ function FarmerListingForm({
         {storageError && (
           <p className="listing-error" role="alert">{storageError}</p>
         )}
-        {savedOrderData.error && (
-          <p className="listing-error" role="alert">{savedOrderData.error}</p>
+        {orderData.error && (
+          <p className="listing-error" role="alert">{orderData.error}</p>
         )}
         {farmerListings.length ? (
           <div className="farmer-managed-listings">

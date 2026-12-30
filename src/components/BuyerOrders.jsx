@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  demoOrdersKey,
-  markBuyerResponsesRead,
-  orderStatuses,
-  readDemoOrders,
-} from "../data/demoOrders.js";
+import { orderStatuses } from "../data/demoOrders.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import {
+  loadBuyerOrders,
+  markMyOrderResponsesRead,
+  subscribeToOrderChanges,
+} from "../data/supabaseOrders.js";
 import OrderStatusTimeline from "./OrderStatusTimeline.jsx";
 import "./BuyerOrders.css";
 
@@ -21,46 +21,60 @@ function formatDate(value) {
   });
 }
 
-function BuyerOrders({ buyerEmail, onBack }) {
-  const [savedData] = useState(readDemoOrders);
-  const [orders, setOrders] = useState(savedData.orders);
-  const [error, setError] = useState(savedData.error);
-  const buyerOrders = orders.filter(
-    (order) => order.buyerEmail === buyerEmail,
-  );
+function BuyerOrders({ buyerId, onBack }) {
+  const [orders, setOrders] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const buyerOrders = orders;
   const unreadCount = buyerOrders.filter(
     (order) => order.status !== orderStatuses[0].value && !order.buyerReadAt,
   ).length;
 
   useEffect(() => {
-    if (savedData.error) return;
+    let active = true;
 
-    const result = markBuyerResponsesRead(buyerEmail);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    setOrders(result.orders);
-  }, [buyerEmail, savedData.error]);
-
-  useEffect(() => {
-    function refreshResponses(event) {
-      if (event.key !== demoOrdersKey && event.key !== null) return;
-
-      const result = markBuyerResponsesRead(buyerEmail);
-      if (result.error) {
-        setError(result.error);
-        return;
+    async function refreshOrders(markRead = false) {
+      try {
+        let nextOrders = await loadBuyerOrders();
+        if (
+          markRead &&
+          nextOrders.some(
+            (order) =>
+              order.status !== orderStatuses[0].value && !order.buyerReadAt,
+          )
+        ) {
+          await markMyOrderResponsesRead();
+          nextOrders = await loadBuyerOrders();
+        }
+        if (!active) return;
+        setOrders(nextOrders);
+        setError("");
+      } catch (loadError) {
+        if (!active) return;
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Unable to load your order requests.",
+        );
+      } finally {
+        if (active) setLoading(false);
       }
-
-      setError("");
-      setOrders(result.orders);
     }
 
-    window.addEventListener("storage", refreshResponses);
-    return () => window.removeEventListener("storage", refreshResponses);
-  }, [buyerEmail]);
+    void refreshOrders(true);
+    const unsubscribe = buyerId
+      ? subscribeToOrderChanges(
+          "buyer",
+          buyerId,
+          () => void refreshOrders(true),
+          (realtimeError) => setError(realtimeError.message),
+        )
+      : () => {};
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [buyerId]);
 
   return (
     <div className="buyer-orders">
@@ -82,7 +96,11 @@ function BuyerOrders({ buyerEmail, onBack }) {
         </p>
       )}
 
-      {buyerOrders.length > 0 ? (
+      {loading ? (
+        <p className="buyer-orders-note" role="status">
+          Loading your order requests…
+        </p>
+      ) : buyerOrders.length > 0 ? (
         <div className="buyer-orders-list">
           {buyerOrders.map((order) => {
             const fulfillment = fulfillmentOptions.find(
@@ -90,7 +108,9 @@ function BuyerOrders({ buyerEmail, onBack }) {
             );
             const currentStatus = orderStatuses.find(
               (item) => item.value === order.status,
-            );
+            ) || {
+              label: order.status === "declined" ? "Declined" : "Cancelled",
+            };
             const contactUnlocked = orderStatuses
               .slice(1)
               .some((status) => status.value === order.status);
@@ -148,7 +168,7 @@ function BuyerOrders({ buyerEmail, onBack }) {
                   </div>
                   <div>
                     <dt>Pickup / delivery</dt>
-                    <dd>{fulfillment.label}</dd>
+                    <dd>{fulfillment?.label || order.fulfillment}</dd>
                   </div>
                 </dl>
 
@@ -171,7 +191,7 @@ function BuyerOrders({ buyerEmail, onBack }) {
       )}
 
       <p className="buyer-orders-note">
-        Order updates are stored in this browser. Push notifications and payments are not enabled.
+        Order requests are saved to your account. Push notifications and payments are not enabled.
       </p>
     </div>
   );

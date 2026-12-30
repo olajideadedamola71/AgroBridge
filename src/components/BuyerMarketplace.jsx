@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
-import {
-  demoOrdersKey,
-  orderStatuses,
-  readDemoOrders,
-} from "../data/demoOrders.js";
+import { orderStatuses } from "../data/demoOrders.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import {
+  createOrderRequests,
+  loadBuyerOrders,
+  subscribeToOrderChanges,
+} from "../data/supabaseOrders.js";
 import {
   formatListingDate,
   getListingInformationType,
@@ -26,7 +27,10 @@ const demoCartKey = "agroBridge.demoCart";
 const demoSavedProductsKey = "agroBridge.demoSavedProducts";
 
 function getOrderStatusLabel(status) {
-  return orderStatuses.find((item) => item.value === status).label;
+  return (
+    orderStatuses.find((item) => item.value === status)?.label ||
+    (status === "declined" ? "Declined" : "Cancelled")
+  );
 }
 
 function readSavedProductIds() {
@@ -197,7 +201,6 @@ function getAvailabilityLabel(listing) {
 
 function BuyerMarketplace({
   buyerEmail,
-  buyerName,
   currentUserId,
   initialCategory = "",
   initialSearch = "",
@@ -211,8 +214,7 @@ function BuyerMarketplace({
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState("");
   const [listingCacheError, setListingCacheError] = useState("");
-  const [savedOrderData] = useState(readDemoOrders);
-  const [orders, setOrders] = useState(savedOrderData.orders);
+  const [orders, setOrders] = useState([]);
   const [savedCartData] = useState(readDemoCart);
   const [cart, setCart] = useState(savedCartData.cart);
   const [savedProductData] = useState(readSavedProductIds);
@@ -236,7 +238,8 @@ function BuyerMarketplace({
   const [requestingListingId, setRequestingListingId] = useState("");
   const [requestQuantity, setRequestQuantity] = useState("");
   const [requestError, setRequestError] = useState("");
-  const [orderStorageError, setOrderStorageError] = useState(savedOrderData.error);
+  const [orderStorageError, setOrderStorageError] = useState("");
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
   const isGuest = !buyerEmail;
   const isListingOwner = (listing) => {
     if (typeof currentUserId !== "string" || !currentUserId) return false;
@@ -248,9 +251,7 @@ function BuyerMarketplace({
         farmerId.trim().toLowerCase() === normalizedUserId,
     );
   };
-  const buyerOrders = orders.filter(
-    (order) => order.buyerEmail === buyerEmail,
-  );
+  const buyerOrders = orders;
   const unreadResponses = buyerOrders.filter(
     (order) => order.status !== "requested" && !order.buyerReadAt,
   );
@@ -336,14 +337,9 @@ function BuyerMarketplace({
       }
     }
 
-    function refreshOrders(event) {
+    function refreshBrowserStorage(event) {
       if (event.key === demoListingsKey || event.key === null) {
         refreshListings();
-      }
-      if (event.key === demoOrdersKey || event.key === null) {
-        const currentData = readDemoOrders();
-        setOrders(currentData.orders);
-        setOrderStorageError(currentData.error);
       }
       if (event.key === demoCartKey || event.key === null) {
         const currentCart = readDemoCart();
@@ -358,14 +354,53 @@ function BuyerMarketplace({
     }
 
     refreshListings();
-    window.addEventListener("storage", refreshOrders);
+    window.addEventListener("storage", refreshBrowserStorage);
     window.addEventListener("agrobridge:listings-changed", refreshListings);
     return () => {
       active = false;
-      window.removeEventListener("storage", refreshOrders);
+      window.removeEventListener("storage", refreshBrowserStorage);
       window.removeEventListener("agrobridge:listings-changed", refreshListings);
     };
   }, []);
+
+  useEffect(() => {
+    if (!currentUserId) {
+      setOrders([]);
+      return undefined;
+    }
+    let active = true;
+
+    async function refreshBuyerOrders() {
+      try {
+        const nextOrders = await loadBuyerOrders();
+        if (!active) return;
+        setOrders(nextOrders);
+        setOrderStorageError("");
+      } catch (error) {
+        if (!active) return;
+        setOrderStorageError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load your order requests.",
+        );
+      }
+    }
+
+    const unsubscribe = subscribeToOrderChanges(
+      "buyer",
+      currentUserId,
+      refreshBuyerOrders,
+      (error) => {
+        if (active) setOrderStorageError(error.message);
+      },
+    );
+    void refreshBuyerOrders();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [currentUserId]);
 
   function updateFilter(event) {
     const { name, value } = event.target;
@@ -463,18 +498,13 @@ function BuyerMarketplace({
     saveCart(cart.filter((item) => item.listingId !== listingId));
   }
 
-  function placeOrder() {
+  async function placeOrder() {
     if (isGuest) {
       setCartMessage("Sign in to place and track your order.");
       return;
     }
     if (!cartListings.length) return;
 
-    const currentData = readDemoOrders();
-    if (currentData.error) {
-      setOrderStorageError(currentData.error);
-      return;
-    }
     const unavailableItem = cartListings.find(
       ({ listing, quantity }) => quantity > listing.quantity,
     );
@@ -485,66 +515,41 @@ function BuyerMarketplace({
       return;
     }
 
-    const createdAt = new Date().toISOString();
-    const checkoutId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const newOrders = cartListings.map(({ listing, quantity }, index) => ({
-      id: `${checkoutId}-${index}`,
-      listingId: listing.id,
-      buyerName,
-      buyerEmail,
-      farmerName: listing.farmerName,
-      farmerEmail: listing.farmerEmail,
-      farmerId: listing.farmerId || "",
-      product: listing.product,
-      category: listing.category,
-      quantity,
-      unit: listing.unit,
-      pricePerUnit: listing.price,
-      estimatedTotal: quantity * listing.price,
-      location: listing.location,
-      fulfillment: listing.fulfillment,
-      status: "requested",
-      createdAt,
-      checkoutId,
-    }));
-
-    const updatedOrders = [...newOrders, ...currentData.orders];
+    setOrderSubmitting(true);
+    setOrderStorageError("");
     try {
-      window.localStorage.setItem(demoOrdersKey, JSON.stringify(updatedOrders));
-    } catch {
-      setOrderStorageError(
-        "Your order could not be saved. Check your browser storage settings and try again.",
+      await createOrderRequests(
+        cartListings.map(({ listing }) => String(listing.id)),
+        cartListings.map(({ quantity }) => quantity),
       );
-      return;
-    }
-
-    try {
-      window.localStorage.setItem(demoCartKey, JSON.stringify([]));
-    } catch {
-      try {
-        window.localStorage.setItem(
-          demoOrdersKey,
-          JSON.stringify(currentData.orders),
-        );
-      } catch {
+      const cartCleared = saveCart([]);
+      setQuantityDrafts({});
+      setCartMessage("Order request placed. No payment was processed.");
+      setCartError("");
+      if (!cartCleared) {
         setOrderStorageError(
-          "The cart could not be cleared and the order may have been saved. Check My Orders before trying again.",
+          "Your order requests were placed, but the cart could not be cleared. Check My Orders before trying again.",
         );
-        return;
       }
 
+      try {
+        setOrders(await loadBuyerOrders());
+      } catch (refreshError) {
+        setOrderStorageError(
+          refreshError instanceof Error
+            ? `Order requests were placed, but your orders could not be refreshed: ${refreshError.message}`
+            : "Order requests were placed, but your orders could not be refreshed.",
+        );
+      }
+    } catch (error) {
       setOrderStorageError(
-        "The cart could not be cleared, so the order was not placed. Your cart is unchanged; check browser storage and try again.",
+        error instanceof Error
+          ? error.message
+          : "Your order could not be saved. Please try again.",
       );
-      return;
+    } finally {
+      setOrderSubmitting(false);
     }
-
-    setOrders(updatedOrders);
-    setCart([]);
-    setQuantityDrafts({});
-    setCartMessage("Order request placed. No payment was processed.");
-    setOrderStorageError("");
-    setCartError("");
   }
 
   function startOrderRequest(listing) {
@@ -561,7 +566,7 @@ function BuyerMarketplace({
     setRequestError("");
   }
 
-  function submitOrderRequest(event, listing) {
+  async function submitOrderRequest(event, listing) {
     event.preventDefault();
     setRequestError("");
 
@@ -586,57 +591,30 @@ function BuyerMarketplace({
       return;
     }
 
+    setOrderSubmitting(true);
     try {
-      const currentData = readDemoOrders();
-      if (currentData.error) {
-        setOrderStorageError(currentData.error);
-        return;
-      }
-
-      const existingRequest = currentData.orders.find(
-        (order) =>
-          order.listingId === listing.id &&
-          order.buyerEmail === buyerEmail &&
-          order.status !== "completed",
-      );
-      if (existingRequest) {
-        setOrders(currentData.orders);
-        setRequestingListingId("");
-        return;
-      }
-
-      const order = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        listingId: listing.id,
-        buyerName,
-        buyerEmail,
-        farmerName: listing.farmerName,
-        farmerEmail: listing.farmerEmail,
-        farmerId: listing.farmerId || "",
-        product: listing.product,
-        category: listing.category,
-        quantity,
-        unit: listing.unit,
-        pricePerUnit: listing.price,
-        estimatedTotal: quantity * listing.price,
-        location: listing.location,
-        fulfillment: listing.fulfillment,
-        status: "requested",
-        createdAt: new Date().toISOString(),
-      };
-      const updatedOrders = [order, ...currentData.orders];
-      window.localStorage.setItem(
-        demoOrdersKey,
-        JSON.stringify(updatedOrders),
-      );
-      setOrders(updatedOrders);
-      setOrderStorageError("");
+      await createOrderRequests([String(listing.id)], [quantity]);
       setRequestingListingId("");
       setRequestQuantity("");
-    } catch {
+      setRequestError("");
+      try {
+        setOrders(await loadBuyerOrders());
+        setOrderStorageError("");
+      } catch (refreshError) {
+        setOrderStorageError(
+          refreshError instanceof Error
+            ? `Your request was sent, but your requests could not be refreshed: ${refreshError.message}`
+            : "Your request was sent, but your requests could not be refreshed.",
+        );
+      }
+    } catch (error) {
       setRequestError(
-        "Your request could not be saved. Check your browser storage settings and try again.",
+        error instanceof Error
+          ? error.message
+          : "Your request could not be saved. Please try again.",
       );
+    } finally {
+      setOrderSubmitting(false);
     }
   }
 
@@ -935,7 +913,9 @@ function BuyerMarketplace({
                   {cartError && <p className="marketplace-error" role="alert">{cartError}</p>}
                   <button
                     className="checkout-button"
-                    disabled={Boolean(orderStorageError || cartError)}
+                    disabled={Boolean(
+                      orderStorageError || cartError || orderSubmitting,
+                    )}
                     onClick={isGuest ? onOrders : placeOrder}
                     type="button"
                   >
@@ -993,7 +973,8 @@ function BuyerMarketplace({
                   (order) => order.listingId === listing.id,
                 );
                 const existingRequest = listingRequests.find(
-                  (order) => order.status !== "completed",
+                  (order) =>
+                    ["requested", "accepted", "ready"].includes(order.status),
                 );
                 const latestRequest = listingRequests.reduce(
                   (latest, request) =>
@@ -1249,7 +1230,9 @@ function BuyerMarketplace({
                               </button>
                               <button
                                 className="order-request-submit"
-                                disabled={Boolean(orderStorageError)}
+                                disabled={Boolean(
+                                  orderStorageError || orderSubmitting,
+                                )}
                                 type="submit"
                               >
                                 Send request
@@ -1260,7 +1243,10 @@ function BuyerMarketplace({
                           <>
                             <button
                               className="order-request-open"
-                              disabled={Boolean(orderStorageError) || isGuest}
+                              disabled={
+                                Boolean(orderStorageError || orderSubmitting) ||
+                                isGuest
+                              }
                               type="button"
                               onClick={() => startOrderRequest(listing)}
                             >

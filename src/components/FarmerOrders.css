@@ -188,6 +188,18 @@
   color: #6b756d;
 }
 
+.order-status-pill.status-declined,
+.order-response.status-declined {
+  background: #fff2ef;
+  color: #a33e32;
+}
+
+.order-status-pill.status-cancelled,
+.order-response.status-cancelled {
+  background: #eef0ef;
+  color: #6b756d;
+}
+
 .farmer-order-product {
   margin: 12px 0 0;
   padding-top: 10px;
@@ -257,8 +269,29 @@
   color: #fff;
 }
 
+.decline-order-button {
+  min-height: 35px;
+  padding: 0 11px;
+  border: 1px solid #a33e32;
+  border-radius: 7px;
+  background: #fff;
+  color: #a33e32;
+  font-size: 9px;
+  font-weight: 650;
+}
+
 .accept-order-button:hover {
   background: var(--green-dark);
+}
+
+.decline-order-button:hover {
+  background: #fff2ef;
+}
+
+.accept-order-button:disabled,
+.decline-order-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .order-response {

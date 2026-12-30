@@ -1,16 +1,13 @@
-import { useState } from "react";
-import {
-  orderStatuses,
-  readDemoOrders,
-  updateDemoOrderStatus,
-} from "../data/demoOrders.js";
-import {
-  fulfillmentOptions,
-  readDemoListings,
-} from "../data/listingData.js";
+import { useEffect, useState } from "react";
+import { orderStatuses } from "../data/demoOrders.js";
+import { fulfillmentOptions } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
-import { supabase } from "../supabaseClient.js";
+import {
+  loadFarmerOrders,
+  respondToOrder,
+  subscribeToOrderChanges,
+} from "../data/supabaseOrders.js";
 import "./FarmerOrders.css";
 
 const requestedOrderStatus = orderStatuses[0].value;
@@ -19,137 +16,122 @@ const contactUnlockedStatuses = new Set(
   orderStatuses.slice(1).map((status) => status.value),
 );
 
-function FarmerOrders({ farmerEmail, farmerId, onBack }) {
-  const [savedData] = useState(readDemoOrders);
-  const [listingData] = useState(readDemoListings);
-  const [orders, setOrders] = useState(savedData.orders);
-  const [error, setError] = useState(savedData.error);
+function FarmerOrders({ farmerId, onBack }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const farmerOrders = orders.filter(
-    (order) =>
-      order.farmerId === farmerId || order.farmerEmail === farmerEmail,
-  );
+  const [busyOrderId, setBusyOrderId] = useState("");
+  const [acceptingAll, setAcceptingAll] = useState(false);
+  const farmerOrders = orders;
   const requestedCount = farmerOrders.filter(
     (order) => order.status === requestedOrderStatus,
   ).length;
 
-  async function syncListingStock(order) {
-    if (!farmerId || !order.farmerId) return "";
+  useEffect(() => {
+    let active = true;
 
-    try {
-      const { data: listing, error: readError } = await supabase
-        .from("listings")
-        .select("quantity_available")
-        .eq("id", order.listingId)
-        .eq("farmer_id", farmerId)
-        .single();
-      if (readError) {
-        return `online inventory could not be loaded: ${readError.message}`;
+    async function refreshOrders() {
+      try {
+        const nextOrders = await loadFarmerOrders();
+        if (!active) return;
+        setOrders(nextOrders);
+        setError("");
+      } catch (loadError) {
+        if (!active) return;
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Unable to load order requests.",
+        );
+      } finally {
+        if (active) setLoading(false);
       }
-
-      const quantity = Number(listing.quantity_available);
-      if (quantity < order.quantity) {
-        return "online inventory is lower than this request. Refresh and review it before accepting.";
-      }
-
-      const { data, error } = await supabase
-        .from("listings")
-        .update({ quantity_available: quantity - order.quantity })
-        .eq("id", order.listingId)
-        .eq("farmer_id", farmerId)
-        .eq("quantity_available", quantity)
-        .select("id")
-        .maybeSingle();
-      if (error) {
-        return `online inventory could not be updated: ${error.message}`;
-      }
-      if (!data) return "online inventory changed. Refresh and try again.";
-
-      window.dispatchEvent(new Event("agrobridge:listings-changed"));
-      return "";
-    } catch (error) {
-      return `online inventory could not be updated: ${
-        error instanceof Error ? error.message : "Please try again."
-      }`;
     }
-  }
+
+    const unsubscribe = subscribeToOrderChanges(
+      "farmer",
+      farmerId,
+      refreshOrders,
+      (realtimeError) => setError(realtimeError.message),
+    );
+    void refreshOrders();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [farmerId]);
 
   async function respondToRequest(orderId, status) {
     setError("");
     setConfirmation("");
-    const result = updateDemoOrderStatus(
-      orderId,
-      farmerEmail,
-      status,
-      farmerId,
-    );
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    setOrders(result.orders);
-    if (status === acceptedOrderStatus) {
-      const order = orders.find((item) => item.id === orderId);
-      if (order) {
-        const stockError = await syncListingStock(order);
-        if (stockError) {
-          setError(`The request was accepted locally, but ${stockError}`);
-          return;
-        }
+    setBusyOrderId(orderId);
+    try {
+      await respondToOrder(orderId, status);
+      if (status === acceptedOrderStatus) {
+        window.dispatchEvent(new Event("agrobridge:listings-changed"));
       }
+      setOrders(await loadFarmerOrders());
+      const updatedStatus = orderStatuses.find(
+        (item) => item.value === status,
+      );
+      setConfirmation(
+        status === "declined"
+          ? "Order request declined."
+          : `Order marked as ${updatedStatus.label}.`,
+      );
+    } catch (responseError) {
+      setError(
+        responseError instanceof Error
+          ? responseError.message
+          : "Unable to update this order request.",
+      );
+    } finally {
+      setBusyOrderId("");
     }
-    const updatedStatus = orderStatuses.find(
-      (item) => item.value === status,
-    );
-    setConfirmation(`Order marked as ${updatedStatus.label}.`);
   }
 
   async function acceptAllRequests() {
     setError("");
     setConfirmation("");
-    let updatedOrders = orders;
     let acceptedCount = 0;
+    setAcceptingAll(true);
 
-    for (const order of farmerOrders) {
-      if (order.status !== requestedOrderStatus) continue;
-
-      const result = updateDemoOrderStatus(
-        order.id,
-        farmerEmail,
-        acceptedOrderStatus,
-        farmerId,
-      );
-      if (result.error) {
-        const refreshedData = readDemoOrders();
-        if (!refreshedData.error) setOrders(refreshedData.orders);
-        setError(
-          refreshedData.error ||
-            (acceptedCount > 0
-              ? `${acceptedCount} request(s) were accepted. ${result.error}`
-              : result.error),
-        );
-        if (acceptedCount > 0) {
-          setConfirmation(`${acceptedCount} request(s) accepted.`);
-        }
-        return;
+    try {
+      for (const order of farmerOrders) {
+        if (order.status !== requestedOrderStatus) continue;
+        await respondToOrder(order.id, acceptedOrderStatus);
+        acceptedCount += 1;
       }
-
-      updatedOrders = result.orders;
-      acceptedCount += 1;
-      const stockError = await syncListingStock(order);
-      if (stockError) {
-        setOrders(updatedOrders);
-        setError(
-          `${acceptedCount} request(s) accepted locally, but ${stockError}`,
-        );
+      if (acceptedCount > 0) {
+        window.dispatchEvent(new Event("agrobridge:listings-changed"));
         setConfirmation(`${acceptedCount} request(s) accepted.`);
-        return;
+      }
+    } catch (acceptError) {
+      setError(
+        acceptedCount > 0
+          ? `${acceptedCount} request(s) were accepted. ${
+              acceptError instanceof Error
+                ? acceptError.message
+                : "Another request could not be accepted."
+            }`
+          : acceptError instanceof Error
+            ? acceptError.message
+            : "Unable to accept these requests.",
+      );
+    } finally {
+      setAcceptingAll(false);
+      try {
+        setOrders(await loadFarmerOrders());
+      } catch (loadError) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Unable to refresh order requests.",
+        );
       }
     }
-
-    setOrders(updatedOrders);
-    setConfirmation(`${acceptedCount} request(s) accepted.`);
   }
 
   return (
@@ -168,15 +150,12 @@ function FarmerOrders({ farmerEmail, farmerId, onBack }) {
         className="accept-order-button accept-all-requests-button"
         type="button"
         onClick={acceptAllRequests}
-        disabled={requestedCount === 0}
+        disabled={loading || acceptingAll || Boolean(busyOrderId) || requestedCount === 0}
       >
         Accept all requests
       </button>
 
       {error && <p className="orders-error" role="alert">{error}</p>}
-      {listingData.error && (
-        <p className="orders-error" role="alert">{listingData.error}</p>
-      )}
       {confirmation && (
         <p className="orders-confirmation" role="status">
           {confirmation}
@@ -189,7 +168,9 @@ function FarmerOrders({ farmerEmail, farmerId, onBack }) {
         </p>
       )}
 
-      {farmerOrders.length > 0 ? (
+      {loading ? (
+        <p className="orders-note" role="status">Loading order requests…</p>
+      ) : farmerOrders.length > 0 ? (
         <div className="orders-list">
           {farmerOrders.map((order) => {
             const fulfillment = fulfillmentOptions.find(
@@ -201,11 +182,19 @@ function FarmerOrders({ farmerEmail, farmerId, onBack }) {
             );
             const currentStatus = orderStatuses.find(
               (item) => item.value === order.status,
-            );
+            ) || {
+              label:
+                order.status === "declined"
+                  ? "Declined"
+                  : order.status === "cancelled"
+                    ? "Cancelled"
+                    : "Unknown",
+            };
             const statusIndex = orderStatuses.findIndex(
               (item) => item.value === order.status,
             );
-            const nextStatus = orderStatuses[statusIndex + 1];
+            const nextStatus =
+              statusIndex >= 0 ? orderStatuses[statusIndex + 1] : undefined;
             const contactUnlocked = contactUnlockedStatuses.has(order.status);
             const category = productCategories.find(
               (item) => item.value === order.category,
@@ -251,7 +240,7 @@ function FarmerOrders({ farmerEmail, farmerId, onBack }) {
                   </div>
                   <div>
                     <dt>Delivery arrangement</dt>
-                    <dd>{fulfillment.label}</dd>
+                    <dd>{fulfillment?.label || order.fulfillment}</dd>
                   </div>
                   <div>
                     <dt>Request date</dt>
@@ -259,23 +248,47 @@ function FarmerOrders({ farmerEmail, farmerId, onBack }) {
                   </div>
                 </dl>
 
-                {nextStatus ? (
+                {order.status === requestedOrderStatus ? (
                   <div className="farmer-order-actions">
                     <button
                       className="accept-order-button"
+                      disabled={acceptingAll || busyOrderId === order.id}
+                      type="button"
+                      onClick={() =>
+                        respondToRequest(order.id, acceptedOrderStatus)
+                      }
+                    >
+                      Accept
+                    </button>
+                    <button
+                      className="decline-order-button"
+                      disabled={acceptingAll || busyOrderId === order.id}
+                      type="button"
+                      onClick={() => respondToRequest(order.id, "declined")}
+                    >
+                      Decline
+                    </button>
+                  </div>
+                ) : nextStatus ? (
+                  <div className="farmer-order-actions">
+                    <button
+                      className="accept-order-button"
+                      disabled={acceptingAll || busyOrderId === order.id}
                       type="button"
                       onClick={() =>
                         respondToRequest(order.id, nextStatus.value)
                       }
                     >
-                      {order.status === requestedOrderStatus
-                        ? "Accept"
-                        : `Mark as ${nextStatus.label.toLowerCase()}`}
+                      Mark as {nextStatus.label.toLowerCase()}
                     </button>
                   </div>
                 ) : (
                   <p className={`order-response status-${order.status}`} role="status">
-                    This order is complete.
+                    {order.status === "declined"
+                      ? "This request was declined."
+                      : order.status === "cancelled"
+                        ? "This request was cancelled."
+                        : "This order is complete."}
                   </p>
                 )}
               </article>

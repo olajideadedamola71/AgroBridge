@@ -531,6 +531,26 @@
   color: #326d41;
 }
 
+.order-request-status.status-declined {
+  background: #fff2ef;
+  color: #a33e32;
+}
+
+.order-request-status.status-cancelled {
+  background: #eef0ef;
+  color: #6b756d;
+}
+
+.buyer-order-status.status-declined {
+  background: #fff2ef;
+  color: #a33e32;
+}
+
+.buyer-order-status.status-cancelled {
+  background: #eef0ef;
+  color: #6b756d;
+}
+
 .marketplace-empty {
   padding: 28px 16px;
   border: 1px dashed #dfe6dd;
