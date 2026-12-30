@@ -408,7 +408,10 @@ function ProfilePage({
     setAvatarBusy(true);
     setAvatarPhase("Removing photo...");
     try {
-      const { error: profileError } = await supabase.rpc("clear_my_avatar_url");
+      const { error: profileError } = await supabase.rpc(
+        "clear_my_avatar_url",
+        {},
+      );
       if (profileError) {
         setAvatarError(profileError.message);
         return;
