@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#164b35" />
+    <meta name="theme-color" content="#DDE9D9" />
+    <script>
+      (() => {
+        let theme = "light";
+        try {
+          theme =
+            window.localStorage.getItem("agrobridge-theme") === "dark"
+              ? "dark"
+              : "light";
+        } catch (error) {
+          console.warn("Unable to restore the AgroBridge theme preference.", error);
+        }
+
+        document.documentElement.dataset.theme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", theme === "dark" ? "#111b15" : "#DDE9D9");
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/agrobridge-icon.svg" />
     <link
       rel="apple-touch-icon"

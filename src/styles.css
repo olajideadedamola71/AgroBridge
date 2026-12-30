@@ -1,7 +1,8 @@
 :root {
   font-family: "Segoe UI", Inter, system-ui, sans-serif;
-  color: #26352c;
-  background: #DDE9D9;
+  color: var(--text-primary);
+  background: var(--page-background);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -13,9 +14,38 @@
   --green-dark: #164b35;
   --green-soft: #dde9d9;
   --page-background: #DDE9D9;
-  --ink: #26352c;
-  --muted: #78847b;
-  --border: #e7ece5;
+  --text-primary: #26352c;
+  --text-secondary: #78847b;
+  --text-on-accent: #fff;
+  --surface: #fff;
+  --surface-raised: #fff;
+  --surface-muted: #f5f8f3;
+  --input-background: #fff;
+  --border-subtle: #e7ece5;
+  --focus-ring: rgba(46, 105, 73, 0.25);
+  --overlay: rgba(16, 38, 25, 0.56);
+  --shadow-color: rgba(22, 75, 53, 0.16);
+  --image-placeholder: #eef2ec;
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-subtle);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-background: #111b15;
+  --green-soft: #243b2d;
+  --text-primary: #e7efe8;
+  --text-secondary: #aab9ad;
+  --surface: #1a281f;
+  --surface-raised: #213329;
+  --surface-muted: #25382b;
+  --input-background: #17231b;
+  --border-subtle: #34483a;
+  --focus-ring: rgba(119, 190, 135, 0.48);
+  --overlay: rgba(0, 0, 0, 0.68);
+  --shadow-color: rgba(0, 0, 0, 0.32);
+  --image-placeholder: #24352a;
 }
 
 * {
@@ -55,14 +85,14 @@ button {
 }
 
 img {
-  background-color: #eef2ec;
+  background-color: var(--image-placeholder);
 }
 
 .product-image-picture {
   display: block;
   min-width: 0;
   overflow: hidden;
-  background-color: #eef2ec;
+  background-color: var(--image-placeholder);
 }
 
 .product-image-fade {
@@ -111,7 +141,7 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: clamp(18px, 4vw, 52px);
-  border-bottom: 1px solid rgba(222, 230, 219, 0.9);
+  border-bottom: 1px solid var(--border-subtle);
   background: var(--page-background);
 }
 
@@ -132,7 +162,7 @@ img {
 
 .primary-nav a {
   padding: 10px 0;
-  color: #4b5a4f;
+  color: var(--text-secondary);
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
@@ -195,12 +225,43 @@ img {
   gap: 18px;
 }
 
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: var(--surface);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.theme-toggle:hover {
+  color: var(--green);
+  background: var(--surface-muted);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .topbar-signin,
 .topbar-profile-link,
 .topbar-signout {
   padding: 9px 0;
   border: 0;
-  color: #4b5a4f;
+  color: var(--text-secondary);
   background: transparent;
   font-size: 13px;
   font-weight: 600;
@@ -243,8 +304,8 @@ img {
   gap: 3px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 12px 30px rgba(22, 75, 53, 0.16);
+  background: var(--surface-raised);
+  box-shadow: 0 12px 30px var(--shadow-color);
 }
 
 .signup-menu button {
@@ -406,6 +467,11 @@ img {
   padding-bottom: 100px;
 }
 
+.content-marketplace .marketplace-form-card {
+  border-color: var(--border-subtle);
+  background: var(--surface);
+}
+
 @media (min-width: 681px) {
   .content-marketplace {
     display: block;
@@ -416,7 +482,7 @@ img {
     border: 0;
     box-shadow:
       0 18px 52px rgba(44, 65, 47, 0.075),
-      inset 0 0 0 1px rgba(231, 236, 229, 0.95);
+      inset 0 0 0 1px var(--border-subtle);
   }
 }
 
@@ -984,10 +1050,10 @@ img {
     height: 42px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(22, 75, 53, 0.14);
+    border: 1px solid var(--border-subtle);
     border-radius: 10px;
-    color: var(--green-dark);
-    background: #fff;
+    color: var(--text-primary);
+    background: var(--surface);
     font-size: 20px;
   }
 
@@ -1024,7 +1090,7 @@ img {
     justify-content: flex-start;
     gap: 20px;
     padding-top: 8px;
-    border-top: 1px solid rgba(222, 230, 219, 0.9);
+    border-top: 1px solid var(--border-subtle);
   }
 
   .signup-menu-wrap {
