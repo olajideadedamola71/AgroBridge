@@ -11,6 +11,7 @@ import FarmerListingForm from "./components/FarmerListingForm.jsx";
 import FarmerOrders from "./components/FarmerOrders.jsx";
 import AgroBridgeAssistant from "./components/AgroBridgeAssistant.jsx";
 import HomePage from "./components/HomePage.jsx";
+import InstallApp from "./components/InstallApp.jsx";
 import ProfilePage from "./components/ProfilePage.jsx";
 import { supabase } from "./supabaseClient";
 import {
@@ -472,6 +473,7 @@ function App() {
                 )}
               </a>
             )}
+            <InstallApp />
           </nav>
           <div className="topbar-actions">
             {authUser && activeView === "profile" ? (
