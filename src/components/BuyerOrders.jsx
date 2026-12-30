@@ -4,6 +4,7 @@ import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
 import { formatQuantity } from "../utils/formatQuantity.js";
 import {
+  cancelMyOrderRequest,
   loadBuyerOrders,
   markMyOrderResponsesRead,
   subscribeToOrderChanges,
@@ -26,9 +27,13 @@ function BuyerOrders({ buyerId, onBack }) {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [confirmation, setConfirmation] = useState("");
+  const [cancelingOrderId, setCancelingOrderId] = useState("");
   const buyerOrders = orders;
   const unreadCount = buyerOrders.filter(
-    (order) => order.status !== orderStatuses[0].value && !order.buyerReadAt,
+    (order) =>
+      ["accepted", "declined", "ready", "completed"].includes(order.status) &&
+      !order.buyerReadAt,
   ).length;
 
   useEffect(() => {
@@ -41,7 +46,9 @@ function BuyerOrders({ buyerId, onBack }) {
           markRead &&
           nextOrders.some(
             (order) =>
-              order.status !== orderStatuses[0].value && !order.buyerReadAt,
+              ["accepted", "declined", "ready", "completed"].includes(
+                order.status,
+              ) && !order.buyerReadAt,
           )
         ) {
           await markMyOrderResponsesRead();
@@ -77,6 +84,44 @@ function BuyerOrders({ buyerId, onBack }) {
     };
   }, [buyerId]);
 
+  async function cancelRequest(order) {
+    if (order.status !== orderStatuses[0].value) return;
+    if (!window.confirm(`Cancel your request for ${order.product}?`)) return;
+
+    setError("");
+    setConfirmation("");
+    setCancelingOrderId(order.id);
+    try {
+      await cancelMyOrderRequest(order.id);
+      setOrders((currentOrders) =>
+        currentOrders.map((currentOrder) =>
+          currentOrder.id === order.id
+            ? { ...currentOrder, status: "cancelled" }
+            : currentOrder,
+        ),
+      );
+      setConfirmation("Your order request was cancelled.");
+
+      try {
+        setOrders(await loadBuyerOrders());
+      } catch (refreshError) {
+        setError(
+          refreshError instanceof Error
+            ? `Your request was cancelled, but the order list could not be refreshed: ${refreshError.message}`
+            : "Your request was cancelled, but the order list could not be refreshed.",
+        );
+      }
+    } catch (cancelError) {
+      setError(
+        cancelError instanceof Error
+          ? cancelError.message
+          : "Unable to cancel this order request.",
+      );
+    } finally {
+      setCancelingOrderId("");
+    }
+  }
+
   return (
     <div className="buyer-orders">
       <button className="buyer-orders-back" type="button" onClick={onBack}>
@@ -90,6 +135,11 @@ function BuyerOrders({ buyerId, onBack }) {
       </header>
 
       {error && <p className="buyer-orders-error" role="alert">{error}</p>}
+      {confirmation && (
+        <p className="buyer-orders-confirmation" role="status">
+          {confirmation}
+        </p>
+      )}
       {unreadCount > 0 && (
         <p className="buyer-orders-read-note" role="status">
           You have {unreadCount} new farmer{" "}
@@ -177,6 +227,18 @@ function BuyerOrders({ buyerId, onBack }) {
                   <span>Requested {formatDate(order.createdAt)}</span>
                   {order.respondedAt && (
                     <span>Updated {formatDate(order.respondedAt)}</span>
+                  )}
+                  {order.status === orderStatuses[0].value && (
+                    <button
+                      className="buyer-order-cancel-button"
+                      disabled={Boolean(cancelingOrderId)}
+                      onClick={() => cancelRequest(order)}
+                      type="button"
+                    >
+                      {cancelingOrderId === order.id
+                        ? "Cancelling…"
+                        : "Cancel request"}
+                    </button>
                   )}
                 </div>
               </article>

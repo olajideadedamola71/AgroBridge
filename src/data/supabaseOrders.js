@@ -60,6 +60,13 @@ export async function respondToOrder(orderId, status) {
   if (error) throw new Error(error.message);
 }
 
+export async function cancelMyOrderRequest(orderId) {
+  const { error } = await supabase.rpc("cancel_my_order_request", {
+    p_order_id: orderId,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function markMyOrderResponsesRead() {
   const { error } = await supabase.rpc("mark_my_order_responses_read");
   if (error) throw new Error(error.message);

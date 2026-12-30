@@ -252,7 +252,9 @@ function BuyerMarketplace({
   };
   const buyerOrders = orders;
   const unreadResponses = buyerOrders.filter(
-    (order) => order.status !== "requested" && !order.buyerReadAt,
+    (order) =>
+      ["accepted", "declined", "ready", "completed"].includes(order.status) &&
+      !order.buyerReadAt,
   );
   const searchTerm = filters.search.trim().toLowerCase();
   const visibleListings = listings.filter((listing) => {
