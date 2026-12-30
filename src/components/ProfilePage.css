@@ -89,11 +89,11 @@
 }
 
 .profile-page {
-  width: min(1100px, 100%);
+  width: min(1000px, 100%);
   margin: 0 auto;
   padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.3fr);
   align-content: start;
   gap: 18px;
 }
@@ -271,12 +271,13 @@
 }
 
 .profile-contact-card {
+  grid-column: 1;
   align-self: start;
   padding: 18px;
 }
 
 .profile-listings-card {
-  grid-column: 1 / -1;
+  grid-column: 2;
 }
 
 .profile-section-heading h2 {
@@ -310,7 +311,7 @@
 
 .profile-contact-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin: 14px 0 0;
 }
@@ -330,7 +331,8 @@
   margin: 0;
   color: var(--ink);
   font-size: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .profile-contact-list a {
@@ -338,7 +340,7 @@
   max-width: 100%;
   color: inherit;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   word-break: normal;
 }
 
@@ -349,8 +351,8 @@
 
 .profile-listings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   margin: 18px 0 0;
   padding: 0;
   list-style: none;
@@ -359,11 +361,12 @@
 .profile-listing {
   min-width: 0;
   max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 13px;
+  padding: 10px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -371,9 +374,10 @@
 }
 
 .profile-listing-image-wrap {
-  width: 100%;
-  height: 180px;
-  flex: 0 0 180px;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 112px;
+  height: 112px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -393,10 +397,11 @@
 }
 
 .profile-listing-info {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   max-width: 100%;
-  flex: 1 0 auto;
-  padding: 14px 14px 0;
+  padding: 0;
   overflow-wrap: anywhere;
 }
 
@@ -423,13 +428,14 @@
 }
 
 .profile-listing-actions {
+  grid-column: 2;
+  grid-row: 2;
   min-width: 0;
   max-width: 100%;
-  margin-top: auto;
   display: flex;
   flex-direction: row;
   gap: 7px;
-  padding: 12px 14px 14px;
+  padding: 10px 0 0;
 }
 
 .profile-listing-actions button {
@@ -777,6 +783,21 @@
     padding: 18px;
   }
 
+  .profile-listing {
+    grid-template-columns: 80px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 9px;
+  }
+
+  .profile-listing-image-wrap {
+    width: 80px;
+    height: 80px;
+  }
+
+  .profile-listing-actions {
+    padding-top: 8px;
+  }
+
   .profile-signup-choices {
     grid-template-columns: 1fr;
   }
@@ -795,16 +816,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .profile-contact-list,
-  .profile-listings {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .profile-header,
-  .profile-error {
-    grid-column: auto;
-  }
-
+  .profile-error,
+  .profile-contact-card,
   .profile-listings-card {
     grid-column: auto;
   }
