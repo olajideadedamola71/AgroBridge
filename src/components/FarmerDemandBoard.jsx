@@ -11,6 +11,7 @@ import {
 } from "../data/demoOffers.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import FarmerOfferForm from "./FarmerOfferForm.jsx";
 import "./FarmerDemandBoard.css";
 
@@ -165,7 +166,7 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
                 <dl className="demand-details">
                   <div>
                     <dt>Quantity needed</dt>
-                    <dd>{demand.quantity} {demand.unit}</dd>
+                    <dd>{formatQuantity(demand.quantity, demand.unit, demand.product, demand.category)}</dd>
                   </div>
                   <div>
                     <dt>Location</dt>
@@ -185,12 +186,13 @@ function FarmerDemandBoard({ farmerEmail, farmerName, onBack }) {
                         : `Buyer ${ownOffer.status} your offer`}
                     </strong>
                     <span>
-                      {ownOffer.quantity} {ownOffer.unit} ·{" "}
-                      {formatNaira(ownOffer.pricePerUnit)} per {ownOffer.unit}
+                      {formatQuantity(ownOffer.quantity, ownOffer.unit, ownOffer.product, ownOffer.category)} ·{" "}
+                      {formatNaira(ownOffer.pricePerUnit)} per{" "}
+                      {formatUnit(1, ownOffer.unit, ownOffer.product, ownOffer.category)}
                     </span>
                     {ownOffer.status === "accepted" && (
                       <span>
-                        Accepted quantity: {ownOffer.acceptedQuantity} {ownOffer.unit}
+                        Accepted quantity: {formatQuantity(ownOffer.acceptedQuantity, ownOffer.unit, ownOffer.product, ownOffer.category)}
                       </span>
                     )}
                     <span>

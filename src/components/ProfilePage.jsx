@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import { deleteSupabaseListing } from "../data/supabaseListings.js";
 import Login from "./Login.jsx";
 import { supabase } from "../supabaseClient.js";
@@ -132,13 +133,6 @@ function listingDetails(listing) {
     imageName: listing.imageName || "",
     createdAt: listing.created_at || listing.createdAt || "",
   };
-}
-
-function formatListingQuantity(quantity, unit) {
-  if (quantity === undefined || quantity === null || quantity === "") return "";
-  const normalizedUnit =
-    unit === "animal" && Number(quantity) !== 1 ? "animals" : unit;
-  return `${quantity}${normalizedUnit ? ` ${normalizedUnit}` : ""}`;
 }
 
 function ProfilePage({
@@ -612,12 +606,15 @@ function ProfilePage({
                           listing.quantity !== null &&
                           listing.quantity !== "" && (
                             <p>
-                              {formatListingQuantity(listing.quantity, listing.unit)} available
+                              {formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)} available
                             </p>
                           )}
                         {listing.location && <p>{listing.location}</p>}
                         {Number.isFinite(listing.price) && listing.price > 0 && (
-                          <strong>{formatNaira(listing.price)} per {listing.unit}</strong>
+                          <strong>
+                            {formatNaira(listing.price)} per{" "}
+                            {formatUnit(1, listing.unit, listing.product, listing.category)}
+                          </strong>
                         )}
                       </div>
                       {role?.toLowerCase() === "farmer" && (

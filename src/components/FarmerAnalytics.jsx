@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { orderStatuses } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/orderStatuses.js";
 import { demoListingsKey } from "../data/listingData.js";
 import { loadSupabaseListings } from "../data/supabaseListings.js";
 import {

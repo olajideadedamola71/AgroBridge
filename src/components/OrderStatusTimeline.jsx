@@ -1,4 +1,4 @@
-import { orderStatuses } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/orderStatuses.js";
 import "./OrderStatusTimeline.css";
 
 function OrderStatusTimeline({ status }) {

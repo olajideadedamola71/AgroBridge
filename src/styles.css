@@ -161,6 +161,33 @@ img {
   color: #fff;
 }
 
+.order-notification-badge {
+  min-width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.order-notification-error {
+  margin: 8px 24px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff2ef;
+  color: #8d2f22;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;

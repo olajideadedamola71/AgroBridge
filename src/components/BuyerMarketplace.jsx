@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
-import { orderStatuses } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/orderStatuses.js";
 import {
   demoListingsKey,
   fulfillmentOptions,
 } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import {
   createOrderRequests,
   loadBuyerOrders,
@@ -27,6 +28,7 @@ const demoCartKey = "agroBridge.demoCart";
 const demoSavedProductsKey = "agroBridge.demoSavedProducts";
 
 function getOrderStatusLabel(status) {
+  if (status === "requested") return "pending";
   return (
     orderStatuses.find((item) => item.value === status)?.label ||
     (status === "declined" ? "Declined" : "Cancelled")
@@ -455,7 +457,9 @@ function BuyerMarketplace({
     const currentItem = cart.find((item) => item.listingId === listing.id);
     const nextQuantity = currentItem ? currentItem.quantity + 1 : 1;
     if (nextQuantity > listing.quantity) {
-      setCartError(`Only ${listing.quantity} ${listing.unit} are available from this seller.`);
+      setCartError(
+        `Only ${formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)} available from this seller.`,
+      );
       return;
     }
 
@@ -510,7 +514,7 @@ function BuyerMarketplace({
     );
     if (unavailableItem) {
       setCartError(
-        `${unavailableItem.listing.product} has only ${unavailableItem.listing.quantity} ${unavailableItem.listing.unit} available now.`,
+        `${unavailableItem.listing.product} has only ${formatQuantity(unavailableItem.listing.quantity, unavailableItem.listing.unit, unavailableItem.listing.product, unavailableItem.listing.category)} available now.`,
       );
       return;
     }
@@ -586,7 +590,7 @@ function BuyerMarketplace({
       (isWholeUnit && !Number.isInteger(quantity))
     ) {
       setRequestError(
-        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${listing.quantity} ${listing.unit}.`,
+        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)}.`,
       );
       return;
     }
@@ -829,8 +833,10 @@ function BuyerMarketplace({
                     {comparisonListings.map((offer) => (
                       <tr key={offer.id}>
                         <th scope="row">{offer.farmerName}</th>
-                        <td>{offer.quantity} {offer.unit}</td>
-                        <td className="comparison-price">{formatNaira(offer.price)} / {offer.unit}</td>
+                        <td>{formatQuantity(offer.quantity, offer.unit, offer.product, offer.category)}</td>
+                        <td className="comparison-price">
+                          {formatNaira(offer.price)} / {formatUnit(1, offer.unit, offer.product, offer.category)}
+                        </td>
                         <td>{offer.location}, Lagos</td>
                       </tr>
                     ))}
@@ -867,7 +873,10 @@ function BuyerMarketplace({
                       <article className="cart-line" key={listing.id}>
                         <div>
                           <strong>{listing.product}</strong>
-                          <span>{listing.farmerName} · {formatNaira(listing.price)} / {listing.unit}</span>
+                          <span>
+                            {listing.farmerName} · {formatNaira(listing.price)} /{" "}
+                            {formatUnit(1, listing.unit, listing.product, listing.category)}
+                          </span>
                         </div>
                         <label className="cart-quantity">
                           <span className="visually-hidden">Quantity of {listing.product}</span>
@@ -886,7 +895,14 @@ function BuyerMarketplace({
                             type="number"
                             value={quantityDrafts[listing.id] ?? quantity}
                           />
-                          <span>{listing.unit}</span>
+                          <span>
+                            {formatUnit(
+                              quantityDrafts[listing.id] ?? quantity,
+                              listing.unit,
+                              listing.product,
+                              listing.category,
+                            )}
+                          </span>
                         </label>
                         <strong className="cart-line-total">
                           {formatNaira(quantity * listing.price)}
@@ -1062,12 +1078,12 @@ function BuyerMarketplace({
                       </p>
                       <div className="marketplace-price">
                         <strong>{formatNaira(listing.price)}</strong>
-                        <span>per {listing.unit}</span>
+                        <span>per {formatUnit(1, listing.unit, listing.product, listing.category)}</span>
                       </div>
                       <dl className="marketplace-details">
                         <div>
                           <dt>Available</dt>
-                          <dd>{listing.quantity} {listing.unit}</dd>
+                          <dd>{formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)}</dd>
                         </div>
                         <div>
                           <dt>Location</dt>
@@ -1160,7 +1176,10 @@ function BuyerMarketplace({
                               <strong>{listing.farmerName}</strong> · {listing.location}, Lagos
                             </p>
                             <dl className="listing-quality-details">
-                              <div><dt>Available quantity</dt><dd>{listing.quantity} {listing.unit}</dd></div>
+                              <div>
+                                <dt>Available quantity</dt>
+                                <dd>{formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)}</dd>
+                              </div>
                               {categoryInformation.map((information) => (
                                 <div key={information.label}>
                                   <dt>{information.label}</dt>
@@ -1180,7 +1199,7 @@ function BuyerMarketplace({
                             role="status"
                           >
                             Request {getOrderStatusLabel(existingRequest.status)} ·{" "}
-                            {existingRequest.quantity} {existingRequest.unit} requested
+                            {formatQuantity(existingRequest.quantity, existingRequest.unit, existingRequest.product, existingRequest.category)} requested
                           </p>
                         ) : requestingListingId === listing.id ? (
                           <form
@@ -1205,10 +1224,17 @@ function BuyerMarketplace({
                                 type="number"
                                 value={requestQuantity}
                               />
-                              <span>{listing.unit}</span>
+                              <span>
+                                {formatUnit(
+                                  requestQuantity || 1,
+                                  listing.unit,
+                                  listing.product,
+                                  listing.category,
+                                )}
+                              </span>
                             </div>
                             <span className="order-quantity-hint">
-                              Up to {listing.quantity} {listing.unit} available
+                              Up to {formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)} available
                             </span>
                             {estimatedTotal > 0 && (
                               <p className="order-estimate">

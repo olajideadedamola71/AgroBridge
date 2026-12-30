@@ -1,5 +1,6 @@
 import { productCategories, unitsByCategory } from "./productCatalog.js";
 import { readDemoDemands } from "./demoDemands.js";
+import { formatQuantity } from "../utils/formatQuantity.js";
 
 export const demoOffersKey = "agroBridge.demoOffers";
 
@@ -170,7 +171,7 @@ export function updateDemoOfferStatus(
     ) {
       return {
         offers: null,
-        error: `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${offer.quantity} ${offer.unit}.`,
+        error: `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${formatQuantity(offer.quantity, offer.unit, offer.product, offer.category)}.`,
       };
     }
 
@@ -184,7 +185,7 @@ export function updateDemoOfferStatus(
     if (acceptedQuantity > remaining) {
       return {
         offers: null,
-        error: `Only ${Math.max(remaining, 0)} ${demand.unit} remain on this request.`,
+        error: `Only ${formatQuantity(Math.max(remaining, 0), demand.unit, demand.product, demand.category)} ${Math.max(remaining, 0) === 1 ? "remains" : "remain"} on this request.`,
       };
     }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { saveDemoOffer } from "../data/demoOffers.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import "./FarmerOfferForm.css";
 
 function todayAsDateInput() {
@@ -40,7 +41,7 @@ function FarmerOfferForm({ demand, farmerEmail, farmerName, onCancel, onSaved })
       (isWholeUnit && !Number.isInteger(quantity))
     ) {
       setError(
-        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${demand.quantity} ${demand.unit}.`,
+        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${formatQuantity(demand.quantity, demand.unit, demand.product, demand.category)}.`,
       );
       return;
     }
@@ -94,10 +95,17 @@ function FarmerOfferForm({ demand, farmerEmail, farmerName, onCancel, onSaved })
               type="number"
               value={form.quantity}
             />
-            <span>{demand.unit}</span>
+            <span>
+              {formatUnit(
+                form.quantity || 1,
+                demand.unit,
+                demand.product,
+                demand.category,
+              )}
+            </span>
           </div>
           <span className="offer-field-hint">
-            Up to {demand.quantity} {demand.unit} requested
+            Up to {formatQuantity(demand.quantity, demand.unit, demand.product, demand.category)} requested
           </span>
         </div>
 
@@ -117,7 +125,9 @@ function FarmerOfferForm({ demand, farmerEmail, farmerName, onCancel, onSaved })
               type="number"
               value={form.pricePerUnit}
             />
-            <span className="offer-price-unit">per {demand.unit}</span>
+            <span className="offer-price-unit">
+              per {formatUnit(1, demand.unit, demand.product, demand.category)}
+            </span>
           </div>
         </div>
       </div>

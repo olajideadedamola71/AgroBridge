@@ -65,6 +65,23 @@ export async function markMyOrderResponsesRead() {
   if (error) throw new Error(error.message);
 }
 
+export async function markMyOrderRequestsRead() {
+  const { error } = await supabase.rpc("mark_my_order_requests_read");
+  if (error) throw new Error(error.message);
+}
+
+export async function getMyUnreadOrderNotificationCount() {
+  const { data, error } = await supabase.rpc(
+    "get_my_unread_order_notification_count",
+  );
+  if (error) throw new Error(error.message);
+
+  if (typeof data !== "number" || !Number.isSafeInteger(data) || data < 0) {
+    throw new Error("The unread order notification count is invalid.");
+  }
+  return data;
+}
+
 export function subscribeToOrderChanges(role, userId, onChange, onError) {
   const ownerColumn = role === "buyer" ? "buyer_id" : "farmer_id";
   const channel = supabase

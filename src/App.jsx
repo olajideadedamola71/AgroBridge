@@ -18,6 +18,10 @@ import {
   getUnreadFarmerOfferResponses,
   readDemoOffers,
 } from "./data/demoOffers.js";
+import {
+  getMyUnreadOrderNotificationCount,
+  subscribeToOrderChanges,
+} from "./data/supabaseOrders.js";
 
 const validViews = new Set([
   "home",
@@ -89,6 +93,9 @@ function App() {
   const [authProfileLoading, setAuthProfileLoading] = useState(true);
   const [authProfileError, setAuthProfileError] = useState("");
   const [farmerOfferUnreadCount, setFarmerOfferUnreadCount] = useState(0);
+  const [unreadOrderNotificationCount, setUnreadOrderNotificationCount] =
+    useState(0);
+  const [orderNotificationError, setOrderNotificationError] = useState("");
   const [marketplaceCategory, setMarketplaceCategory] = useState("");
   const [marketplaceSearch, setMarketplaceSearch] = useState("");
   const [marketplaceListingToEdit, setMarketplaceListingToEdit] = useState(null);
@@ -213,6 +220,55 @@ function App() {
     return () =>
       window.removeEventListener("storage", refreshFarmerOfferUnreadCount);
   }, [profile]);
+
+  useEffect(() => {
+    let active = true;
+    if (
+      !authUser ||
+      (profile?.role !== "buyer" && profile?.role !== "farmer")
+    ) {
+      setUnreadOrderNotificationCount(0);
+      setOrderNotificationError("");
+      return () => {
+        active = false;
+      };
+    }
+
+    async function refreshOrderNotificationCount() {
+      try {
+        const count = await getMyUnreadOrderNotificationCount();
+        if (!active) return;
+        setUnreadOrderNotificationCount(count);
+        setOrderNotificationError("");
+      } catch (error) {
+        if (!active) return;
+        setOrderNotificationError(
+          error instanceof Error
+            ? `Order notifications could not be loaded: ${error.message}`
+            : "Order notifications could not be loaded.",
+        );
+      }
+    }
+
+    const unsubscribe = subscribeToOrderChanges(
+      profile.role,
+      authUser.id,
+      () => void refreshOrderNotificationCount(),
+      (error) => {
+        if (active) {
+          setOrderNotificationError(
+            `Order notifications could not be updated: ${error.message}`,
+          );
+        }
+      },
+    );
+    void refreshOrderNotificationCount();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [authUser?.id, profile?.role]);
 
   useEffect(() => {
     function syncViewFromHash() {
@@ -393,7 +449,7 @@ function App() {
             >
               Demand Board
             </a>
-            {authUser && activeView !== "profile" && (
+            {authUser && (
               <a
                 className="primary-nav-start"
                 href={`#${dashboardDestination}`}
@@ -403,6 +459,16 @@ function App() {
                 }}
               >
                 Dashboard
+                {unreadOrderNotificationCount > 0 && (
+                  <span
+                    aria-label={`${unreadOrderNotificationCount} unread order notifications`}
+                    className="order-notification-badge"
+                  >
+                    {unreadOrderNotificationCount > 99
+                      ? "99+"
+                      : unreadOrderNotificationCount}
+                  </span>
+                )}
               </a>
             )}
           </nav>
@@ -493,6 +559,12 @@ function App() {
         </div>
       </header>
 
+      {orderNotificationError && (
+        <p className="order-notification-error" role="status">
+          {orderNotificationError}
+        </p>
+      )}
+
       <div
         className={`content ${
           activeView === "home"
@@ -510,6 +582,9 @@ function App() {
               navigate("marketplace", category, search)
             }
             onJoin={() => navigate("profile")}
+            onDashboard={() => navigate("dashboard")}
+            authLoading={authLoading}
+            isSignedIn={Boolean(authUser)}
             onAddListing={
               profile?.role === "farmer"
                 ? () => openListingForm()

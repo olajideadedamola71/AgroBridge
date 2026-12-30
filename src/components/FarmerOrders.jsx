@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { orderStatuses } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/orderStatuses.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity } from "../utils/formatQuantity.js";
 import {
   loadFarmerOrders,
+  markMyOrderRequestsRead,
   respondToOrder,
   subscribeToOrderChanges,
 } from "../data/supabaseOrders.js";
@@ -37,6 +39,7 @@ function FarmerOrders({ farmerId, onBack }) {
         if (!active) return;
         setOrders(nextOrders);
         setError("");
+        await markMyOrderRequestsRead();
       } catch (loadError) {
         if (!active) return;
         setError(
@@ -232,7 +235,7 @@ function FarmerOrders({ farmerId, onBack }) {
                 <dl className="farmer-order-details">
                   <div>
                     <dt>Quantity requested</dt>
-                    <dd>{order.quantity} {order.unit}</dd>
+                    <dd>{formatQuantity(order.quantity, order.unit, order.product, order.category)}</dd>
                   </div>
                   <div>
                     <dt>Estimated total</dt>

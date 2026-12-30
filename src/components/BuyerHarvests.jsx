@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { lagosAreas } from "../data/lagosAreas.js";
 import { demoHarvestsKey, readDemoHarvests } from "../data/demoHarvests.js";
 import { productCategories } from "../data/productCatalog.js";
+import { formatQuantity } from "../utils/formatQuantity.js";
 import "./BuyerHarvests.css";
 
 function todayAsDateInput() {
@@ -179,7 +180,7 @@ function BuyerHarvests({ onBack }) {
                     <dl>
                       <div>
                         <dt>Expected quantity</dt>
-                        <dd>{harvest.quantity} {harvest.unit}</dd>
+                        <dd>{formatQuantity(harvest.quantity, harvest.unit, harvest.product, harvest.category)}</dd>
                       </div>
                       <div>
                         <dt>Location</dt>

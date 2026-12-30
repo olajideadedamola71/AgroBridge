@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./HomePage.css";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatUnit } from "../utils/formatQuantity.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import {
   cacheSupabaseListings,
@@ -41,7 +42,24 @@ const steps = [
   ["03", "Connect with confidence", "Send a request and follow its status in your Dashboard."],
 ];
 
-function HomePage({ onExplore, onJoin, onAddListing }) {
+function HomePage({
+  onExplore,
+  onJoin,
+  onDashboard,
+  onAddListing,
+  authLoading,
+  isSignedIn,
+}) {
+  const authAction = authLoading
+    ? undefined
+    : isSignedIn
+      ? onDashboard
+      : onJoin;
+  const authActionLabel = authLoading
+    ? "Checking session…"
+    : isSignedIn
+      ? "Go to Dashboard"
+      : "";
   const [listingData, setListingData] = useState({
     listings: [],
     loading: true,
@@ -138,8 +156,17 @@ function HomePage({ onExplore, onJoin, onAddListing }) {
             <button className="home-button home-button-primary" onClick={() => onExplore()} type="button">
               Explore marketplace <span aria-hidden="true">→</span>
             </button>
-            <button className="home-button home-button-secondary" onClick={onJoin} type="button">
-              Join AgroBridge
+            <button
+              className="home-button home-button-secondary"
+              disabled={authLoading}
+              onClick={authAction}
+              type="button"
+            >
+              {authLoading
+                ? authActionLabel
+                : isSignedIn
+                  ? authActionLabel
+                  : "Join AgroBridge"}
             </button>
           </div>
           <div className="home-trust-note">
@@ -199,7 +226,10 @@ function HomePage({ onExplore, onJoin, onAddListing }) {
                   </small>
                   <strong>{product.product}</strong>
                   <span>By {product.farmerName}</span>
-                  <span><b>{formatNaira(product.price)}</b> per {product.unit}</span>
+                  <span>
+                    <b>{formatNaira(product.price)}</b> per{" "}
+                    {formatUnit(1, product.unit, product.product, product.category)}
+                  </span>
                 </span>
                 <span className="product-arrow" aria-hidden="true">↗</span>
               </button>
@@ -210,10 +240,20 @@ function HomePage({ onExplore, onJoin, onAddListing }) {
             <p>No produce listed yet</p>
             <button
               className="home-link-button"
-              onClick={onAddListing || onJoin}
+              disabled={authLoading && !onAddListing}
+              onClick={
+                onAddListing ||
+                (isSignedIn ? onDashboard : authLoading ? undefined : onJoin)
+              }
               type="button"
             >
-              {onAddListing ? "Add produce" : "Create farmer account"}
+              {onAddListing
+                ? "Add produce"
+                : authLoading
+                  ? authActionLabel
+                  : isSignedIn
+                    ? authActionLabel
+                    : "Create farmer account"}
             </button>
           </div>
         )}
@@ -258,8 +298,18 @@ function HomePage({ onExplore, onJoin, onAddListing }) {
           <span className="home-section-kicker">SIMPLE BY DESIGN</span>
           <h2>From the first hello to harvest day.</h2>
           <p>Start a conversation and make your next produce connection count.</p>
-          <button className="home-text-link" onClick={onJoin} type="button">
-            Get started today <span aria-hidden="true">→</span>
+          <button
+            className="home-text-link"
+            disabled={authLoading}
+            onClick={authAction}
+            type="button"
+          >
+            {authLoading
+              ? authActionLabel
+              : isSignedIn
+                ? authActionLabel
+                : "Get started today"}
+            {!authLoading && <span aria-hidden="true">→</span>}
           </button>
         </div>
         <div className="how-steps">
@@ -278,8 +328,18 @@ function HomePage({ onExplore, onJoin, onAddListing }) {
           <h2>Your next great connection starts here.</h2>
           <p>Join the local food community and find your place in the chain.</p>
         </div>
-        <button className="home-button home-button-light" onClick={onJoin} type="button">
-          Create your profile <span aria-hidden="true">→</span>
+        <button
+          className="home-button home-button-light"
+          disabled={authLoading}
+          onClick={authAction}
+          type="button"
+        >
+          {authLoading
+            ? authActionLabel
+            : isSignedIn
+              ? authActionLabel
+              : "Create your profile"}
+          {!authLoading && <span aria-hidden="true">→</span>}
         </button>
         <span className="cta-leaf" aria-hidden="true">✳</span>
       </section>

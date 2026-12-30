@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { orderStatuses } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/orderStatuses.js";
 import { fulfillmentOptions } from "../data/listingData.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity } from "../utils/formatQuantity.js";
 import {
   loadBuyerOrders,
   markMyOrderResponsesRead,
@@ -156,7 +157,7 @@ function BuyerOrders({ buyerId, onBack }) {
                 <dl className="buyer-order-details">
                   <div>
                     <dt>Quantity requested</dt>
-                    <dd>{order.quantity} {order.unit}</dd>
+                    <dd>{formatQuantity(order.quantity, order.unit, order.product, order.category)}</dd>
                   </div>
                   <div>
                     <dt>Estimated total</dt>

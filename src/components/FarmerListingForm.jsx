@@ -12,8 +12,9 @@ import {
   productsByCategory,
   unitsByCategory,
 } from "../data/productCatalog.js";
-import { orderStatuses } from "../data/demoOrders.js";
+import { orderStatuses } from "../data/orderStatuses.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import { getListingInformationType } from "../utils/listingInformation.js";
 import {
@@ -747,7 +748,9 @@ function FarmerListingForm({
               <span>Product form: {lastSaved.productForm}</span>
             )}
             <span>
-              {lastSaved.quantity} {lastSaved.unit} · {formatNaira(lastSaved.price)} per {lastSaved.unit}
+              {formatQuantity(lastSaved.quantity, lastSaved.unit, lastSaved.product, lastSaved.category)} ·{" "}
+              {formatNaira(lastSaved.price)} per{" "}
+              {formatUnit(1, lastSaved.unit, lastSaved.product, lastSaved.category)}
             </span>
             <span>
               {lastSaved.location}, Lagos ·{" "}
@@ -903,7 +906,9 @@ function FarmerListingForm({
                     {form.category ? "Choose unit" : "Choose category first"}
                   </option>
                   {units.map((unit) => (
-                    <option key={unit} value={unit}>{unit}</option>
+                    <option key={unit} value={unit}>
+                      {formatUnit(1, unit, form.product, form.category)}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -926,7 +931,9 @@ function FarmerListingForm({
                   value={form.price}
                 />
                 <span className="listing-price-unit">
-                  {form.unit ? `/ ${form.unit}` : "per unit"}
+                  {form.unit
+                    ? `/ ${formatUnit(1, form.unit, form.product, form.category)}`
+                    : "per unit"}
                 </span>
               </div>
             </div>
@@ -1152,7 +1159,11 @@ function FarmerListingForm({
                   {listing.productForm && (
                     <small>Product form: {listing.productForm}</small>
                   )}
-                  <span>{listing.quantity} {listing.unit} · {formatNaira(listing.price)} / {listing.unit}</span>
+                  <span>
+                    {formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)} ·{" "}
+                    {formatNaira(listing.price)} /{" "}
+                    {formatUnit(1, listing.unit, listing.product, listing.category)}
+                  </span>
                   <small>{listing.location}, Lagos</small>
                 </div>
                 <div className="managed-listing-actions">

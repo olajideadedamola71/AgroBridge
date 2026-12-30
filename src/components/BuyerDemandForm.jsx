@@ -5,6 +5,7 @@ import {
   readDemoDemands,
 } from "../data/demoDemands.js";
 import { productCategories, unitsByCategory } from "../data/productCatalog.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import "./BuyerDemandForm.css";
 
 function createEmptyForm() {
@@ -139,7 +140,7 @@ function BuyerDemandForm({ buyerEmail, buyerName, onBack }) {
           <div className="demand-summary">
             <strong>{lastSaved.product}</strong>
             <span>
-              {lastSaved.quantity} {lastSaved.unit} ·{" "}
+              {formatQuantity(lastSaved.quantity, lastSaved.unit, lastSaved.product, lastSaved.category)} ·{" "}
               {productCategories.find(
                 (category) => category.value === lastSaved.category,
               ).label}
@@ -230,7 +231,9 @@ function BuyerDemandForm({ buyerEmail, buyerName, onBack }) {
                     {form.category ? "Choose unit" : "Choose category first"}
                   </option>
                   {units.map((unit) => (
-                    <option key={unit} value={unit}>{unit}</option>
+                    <option key={unit} value={unit}>
+                      {formatUnit(1, unit, form.product, form.category)}
+                    </option>
                   ))}
                 </select>
               </div>

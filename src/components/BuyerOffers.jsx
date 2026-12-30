@@ -10,6 +10,7 @@ import {
 } from "../data/demoOffers.js";
 import { productCategories } from "../data/productCatalog.js";
 import { formatNaira } from "../utils/formatNaira.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import "./BuyerOffers.css";
 
 const statusLabels = {
@@ -59,7 +60,7 @@ function BuyerOfferCard({ offer, remainingQuantity, isExpired, onRespond }) {
       (isWholeUnit && !Number.isInteger(quantity))
     ) {
       setError(
-        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${maxAcceptableQuantity} ${offer.unit}.`,
+        `Enter a quantity ${isWholeUnit ? "in whole units " : ""}that does not exceed ${formatQuantity(maxAcceptableQuantity, offer.unit, offer.product, offer.category)}.`,
       );
       return;
     }
@@ -89,11 +90,11 @@ function BuyerOfferCard({ offer, remainingQuantity, isExpired, onRespond }) {
       <dl className="buyer-offer-details">
         <div>
           <dt>Quantity offered</dt>
-          <dd>{offer.quantity} {offer.unit}</dd>
+          <dd>{formatQuantity(offer.quantity, offer.unit, offer.product, offer.category)}</dd>
         </div>
         <div>
           <dt>Price per unit</dt>
-          <dd>{formatNaira(offer.pricePerUnit)} / {offer.unit}</dd>
+          <dd>{formatNaira(offer.pricePerUnit)} / {formatUnit(1, offer.unit, offer.product, offer.category)}</dd>
         </div>
         <div>
           <dt>Full offer total</dt>
@@ -111,7 +112,7 @@ function BuyerOfferCard({ offer, remainingQuantity, isExpired, onRespond }) {
 
       {offer.status === "accepted" ? (
         <p className="buyer-offer-response" role="status">
-          You accepted {offer.acceptedQuantity} {offer.unit} from this offer.
+          You accepted {formatQuantity(offer.acceptedQuantity, offer.unit, offer.product, offer.category)} from this offer.
         </p>
       ) : offer.status === "rejected" ? (
         <p className="buyer-offer-response" role="status">
@@ -150,7 +151,14 @@ function BuyerOfferCard({ offer, remainingQuantity, isExpired, onRespond }) {
                 type="number"
                 value={acceptedQuantity}
               />
-              <span>{offer.unit}</span>
+              <span>
+                {formatUnit(
+                  acceptedQuantity,
+                  offer.unit,
+                  offer.product,
+                  offer.category,
+                )}
+              </span>
             </span>
           </label>
           <p className="buyer-accepted-estimate">
@@ -311,15 +319,15 @@ function BuyerOffers({ buyerEmail, onBack }) {
                 <dl className="buyer-demand-details">
                   <div>
                     <dt>Requested</dt>
-                    <dd>{demand.quantity} {demand.unit}</dd>
+                    <dd>{formatQuantity(demand.quantity, demand.unit, demand.product, demand.category)}</dd>
                   </div>
                   <div>
                     <dt>Accepted</dt>
-                    <dd>{acceptedQuantity} {demand.unit}</dd>
+                    <dd>{formatQuantity(acceptedQuantity, demand.unit, demand.product, demand.category)}</dd>
                   </div>
                   <div>
                     <dt>Still needed</dt>
-                    <dd>{remainingQuantity} {demand.unit}</dd>
+                    <dd>{formatQuantity(remainingQuantity, demand.unit, demand.product, demand.category)}</dd>
                   </div>
                   <div>
                     <dt>Location</dt>

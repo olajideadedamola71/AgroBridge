@@ -6,6 +6,7 @@ import {
   saveDemoHarvest,
 } from "../data/demoHarvests.js";
 import { productCategories, unitsByCategory } from "../data/productCatalog.js";
+import { formatQuantity, formatUnit } from "../utils/formatQuantity.js";
 import "./FarmerHarvestCalendar.css";
 
 function todayAsDateInput() {
@@ -212,7 +213,9 @@ function FarmerHarvestCalendar({ farmerEmail, farmerName, farmerLocation, onBack
                 {form.category ? "Choose unit" : "Choose category first"}
               </option>
               {units.map((unit) => (
-                <option key={unit} value={unit}>{unit}</option>
+                <option key={unit} value={unit}>
+                  {formatUnit(1, unit, form.product, form.category)}
+                </option>
               ))}
             </select>
           </div>
@@ -287,7 +290,7 @@ function FarmerHarvestCalendar({ farmerEmail, farmerName, farmerLocation, onBack
                   </div>
                   <div className="harvest-card-details">
                     <strong>{harvest.product}</strong>
-                    <span>{harvest.quantity} {harvest.unit} expected</span>
+                    <span>{formatQuantity(harvest.quantity, harvest.unit, harvest.product, harvest.category)} expected</span>
                     <small>{category.label}</small>
                   </div>
                 </article>
