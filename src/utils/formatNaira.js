@@ -1,6 +1,6 @@
 export function formatNaira(amount) {
   return `₦${amount.toLocaleString("en-NG", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
 }

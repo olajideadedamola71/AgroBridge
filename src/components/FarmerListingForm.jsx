@@ -17,6 +17,7 @@ import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import { getListingInformationType } from "../utils/listingInformation.js";
 import {
   deleteSupabaseListing,
+  getOwnedListingImagePath,
   loadSupabaseListings,
 } from "../data/supabaseListings.js";
 import { supabase } from "../supabaseClient.js";

@@ -59,7 +59,7 @@ export async function loadSupabaseListings(farmerId) {
   });
 }
 
-function getOwnedListingImagePath(imageUrl, userId) {
+export function getOwnedListingImagePath(imageUrl, userId) {
   try {
     const pathPrefix = `/storage/v1/object/public/listing-images/${userId}/`;
     const pathname = new URL(imageUrl).pathname;
