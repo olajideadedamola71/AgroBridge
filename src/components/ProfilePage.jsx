@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatNaira } from "../utils/formatNaira.js";
+import { deleteSupabaseListing } from "../data/supabaseListings.js";
 import Login from "./Login.jsx";
 import { supabase } from "../supabaseClient.js";
 import "./ProfilePage.css";
@@ -111,7 +112,33 @@ function listingDetails(listing) {
     unit: listing.unit || "",
     location: listing.location || "",
     price: Number(listing.price ?? listing.unit_price ?? listing.price_per_unit),
+    farmerId: listing.farmer_id || listing.farmerId || "",
+    category: listing.category || "",
+    productForm: listing.product_form || listing.productForm || "",
+    description: listing.description || "",
+    harvestDate: listing.harvest_date || listing.harvestDate || "",
+    animalAge: listing.animal_age || listing.animalAge || "",
+    animalWeightKg:
+      listing.animal_weight_kg == null
+        ? listing.animalWeightKg ?? null
+        : Number(listing.animal_weight_kg),
+    productionDate: listing.production_date || listing.productionDate || "",
+    grade: listing.grade || "",
+    availability: listing.availability || "now",
+    availabilityDate: listing.availability_date || listing.availabilityDate || "",
+    fulfillment: listing.fulfillment || "pickup",
+    imageData: listing.imageData || "",
+    imageUrl: listing.image_url || listing.imageUrl || "",
+    imageName: listing.imageName || "",
+    createdAt: listing.created_at || listing.createdAt || "",
   };
+}
+
+function formatListingQuantity(quantity, unit) {
+  if (quantity === undefined || quantity === null || quantity === "") return "";
+  const normalizedUnit =
+    unit === "animal" && Number(quantity) !== 1 ? "animals" : unit;
+  return `${quantity}${normalizedUnit ? ` ${normalizedUnit}` : ""}`;
 }
 
 function ProfilePage({
@@ -123,6 +150,7 @@ function ProfilePage({
   onAuthIntentHandled,
   onProfileLoaded,
   onAddListing,
+  onEditListing,
 }) {
   const [showLogin, setShowLogin] = useState(false);
   const [loginIntent, setLoginIntent] = useState(null);
@@ -137,6 +165,9 @@ function ProfilePage({
   const [avatarPhase, setAvatarPhase] = useState("");
   const [avatarError, setAvatarError] = useState("");
   const [avatarNotice, setAvatarNotice] = useState("");
+  const [listingActionError, setListingActionError] = useState("");
+  const [listingNotice, setListingNotice] = useState("");
+  const [deletingListingId, setDeletingListingId] = useState("");
   const avatarInput = useRef(null);
   const email = user?.email || "";
   const listings = listingData.listings.map(listingDetails);
@@ -226,6 +257,39 @@ function ProfilePage({
     setShowLogin(true);
   }
 
+  async function deleteListing(listing) {
+    if (!window.confirm(`Remove ${listing.product} from your listings?`)) return;
+
+    setListingActionError("");
+    setListingNotice("");
+    setDeletingListingId(listing.id);
+    try {
+      const imageCleanupWarning = await deleteSupabaseListing(
+        listing.id,
+        user.id,
+        listing.imageUrl,
+      );
+      setListingData((current) => ({
+        ...current,
+        listings: current.listings.filter((item) => item.id !== listing.id),
+      }));
+      window.dispatchEvent(new Event("agrobridge:listings-changed"));
+      setListingNotice(
+        imageCleanupWarning
+          ? `${listing.product} was removed, but its image could not be removed: ${imageCleanupWarning}`
+          : `${listing.product} was removed from your listings.`,
+      );
+    } catch (deleteError) {
+      setListingActionError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "The listing could not be removed.",
+      );
+    } finally {
+      setDeletingListingId("");
+    }
+  }
+
   async function uploadAvatar(event) {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -300,6 +364,7 @@ function ProfilePage({
       }
 
       setAvatarUrl(updatedAvatarUrl);
+      onProfileLoaded({ ...profile, avatar_url: updatedAvatarUrl }, user);
       setAvatarPreviewUrl("");
       const oldAvatarPath = getOwnedAvatarPath(profile?.avatar_url || "", user.id);
       if (oldAvatarPath && oldAvatarPath !== avatarPath) {
@@ -328,6 +393,57 @@ function ProfilePage({
         error instanceof Error
           ? error.message
           : "Unable to upload your profile photo.",
+      );
+    } finally {
+      setAvatarBusy(false);
+      setAvatarPhase("");
+    }
+  }
+
+  async function removeAvatar() {
+    if (!avatarUrl || !window.confirm("Remove your profile photo?")) return;
+
+    setAvatarError("");
+    setAvatarNotice("");
+    setAvatarBusy(true);
+    setAvatarPhase("Removing photo...");
+    try {
+      const { error: profileError } = await supabase.rpc("clear_my_avatar_url");
+      if (profileError) {
+        setAvatarError(profileError.message);
+        return;
+      }
+
+      const avatarPath = getOwnedAvatarPath(avatarUrl, user.id);
+      setAvatarUrl("");
+      setAvatarPreviewUrl("");
+      onProfileLoaded({ ...profile, avatar_url: null }, user);
+
+      let cleanupMessage = "";
+      if (avatarPath) {
+        try {
+          const { error: cleanupError } = await supabase.storage
+            .from("avatars")
+            .remove([avatarPath]);
+          cleanupMessage = cleanupError?.message || "";
+        } catch (cleanupError) {
+          cleanupMessage =
+            cleanupError instanceof Error
+              ? cleanupError.message
+              : "The stored image could not be removed.";
+        }
+      }
+
+      setAvatarNotice(
+        cleanupMessage
+          ? `Your profile photo was removed, but the stored image could not be deleted: ${cleanupMessage}`
+          : "Your profile photo was removed.",
+      );
+    } catch (error) {
+      setAvatarError(
+        error instanceof Error
+          ? error.message
+          : "Unable to remove your profile photo.",
       );
     } finally {
       setAvatarBusy(false);
@@ -376,8 +492,18 @@ function ProfilePage({
                 onClick={() => avatarInput.current?.click()}
                 type="button"
               >
-                {avatarBusy ? "Uploading..." : avatarUrl ? "Change photo" : "Add photo"}
+                {avatarBusy ? avatarPhase : avatarUrl ? "Change photo" : "Add photo"}
               </button>
+              {avatarUrl && (
+                <button
+                  className="profile-avatar-remove-button"
+                  disabled={avatarBusy}
+                  onClick={removeAvatar}
+                  type="button"
+                >
+                  Remove photo
+                </button>
+              )}
               <span
                 aria-live="polite"
                 className="profile-avatar-hint"
@@ -447,6 +573,12 @@ function ProfilePage({
                 </button>
               )}
             </div>
+            {listingActionError && (
+              <p className="profile-error" role="alert">{listingActionError}</p>
+            )}
+            {listingNotice && (
+              <p className="profile-status" role="status">{listingNotice}</p>
+            )}
             {listingData.error && (
               <p className="profile-error" role="alert">{listingData.error}</p>
             )}
@@ -457,17 +589,53 @@ function ProfilePage({
                 <ul className="profile-listings">
                   {listings.map((listing) => (
                     <li className="profile-listing" key={listing.id}>
-                      <div>
+                      <div className="profile-listing-image-wrap">
+                        {listing.imageUrl ? (
+                          <img
+                            alt={listing.product}
+                            className="profile-listing-image"
+                            loading="lazy"
+                            src={listing.imageUrl}
+                          />
+                        ) : (
+                          <span className="profile-listing-image-placeholder">
+                            No photo
+                          </span>
+                        )}
+                      </div>
+                      <div className="profile-listing-info">
                         <h3>{listing.product}</h3>
                         <p>
                           {listing.quantity !== undefined &&
-                            `${listing.quantity}${listing.unit ? ` ${listing.unit}` : ""} available`}
+                            listing.quantity !== null &&
+                            listing.quantity !== "" &&
+                            `${formatListingQuantity(listing.quantity, listing.unit)} available`}
                           {listing.location &&
-                            `${listing.quantity !== undefined ? " · " : ""}${listing.location}`}
+                            `${listing.quantity !== undefined && listing.quantity !== null && listing.quantity !== "" ? " · " : ""}${listing.location}`}
                         </p>
+                        {Number.isFinite(listing.price) && listing.price > 0 && (
+                          <strong>{formatNaira(listing.price)} per {listing.unit}</strong>
+                        )}
                       </div>
-                      {Number.isFinite(listing.price) && listing.price > 0 && (
-                        <strong>{formatNaira(listing.price)}</strong>
+                      {role?.toLowerCase() === "farmer" && (
+                        <div className="profile-listing-actions">
+                          <button
+                            className="profile-listing-edit"
+                            disabled={Boolean(deletingListingId)}
+                            onClick={() => onEditListing(listing)}
+                            type="button"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="profile-listing-delete"
+                            disabled={Boolean(deletingListingId)}
+                            onClick={() => deleteListing(listing)}
+                            type="button"
+                          >
+                            {deletingListingId === listing.id ? "Deleting..." : "Delete"}
+                          </button>
+                        </div>
                       )}
                     </li>
                   ))}

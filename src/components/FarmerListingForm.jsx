@@ -18,6 +18,7 @@ import OptimizedProductImage from "./OptimizedProductImage.jsx";
 import { getListingInformationType } from "../utils/listingInformation.js";
 import {
   cacheSupabaseListings,
+  deleteSupabaseListing,
   loadSupabaseListings,
 } from "../data/supabaseListings.js";
 import { supabase } from "../supabaseClient.js";
@@ -147,21 +148,6 @@ function isStorageQuotaError(error) {
     error?.code === 22 ||
     error?.code === 1014
   );
-}
-
-function getOwnedListingImagePath(imageUrl, userId) {
-  try {
-    const pathPrefix = `/storage/v1/object/public/listing-images/${userId}/`;
-    const pathname = new URL(imageUrl).pathname;
-    if (!pathname.startsWith(pathPrefix)) return "";
-
-    const fileName = decodeURIComponent(pathname.slice(pathPrefix.length));
-    return /^listing-[0-9]+-[a-z0-9]+\.jpg$/i.test(fileName)
-      ? `${userId}/${fileName}`
-      : "";
-  } catch {
-    return "";
-  }
 }
 
 async function removeListingImage(path) {
@@ -637,28 +623,19 @@ function FarmerListingForm({
     let imageCleanupWarning = "";
     try {
       if (supabaseUserId) {
-        const { data, error } = await supabase
-          .from("listings")
-          .delete()
-          .eq("id", listing.id)
-          .eq("farmer_id", supabaseUserId)
-          .select("id")
-          .maybeSingle();
-        if (error) {
-          setManagementMessage(error.message);
+        try {
+          imageCleanupWarning = await deleteSupabaseListing(
+            listing.id,
+            supabaseUserId,
+            listing.imageUrl,
+          );
+        } catch (error) {
+          setManagementMessage(
+            error instanceof Error
+              ? error.message
+              : "The listing could not be removed.",
+          );
           return;
-        }
-        if (!data) {
-          setManagementMessage("This listing could not be found.");
-          return;
-        }
-
-        const imagePath = getOwnedListingImagePath(
-          listing.imageUrl,
-          supabaseUserId,
-        );
-        if (imagePath) {
-          imageCleanupWarning = await removeListingImage(imagePath);
         }
       }
       window.localStorage.setItem(

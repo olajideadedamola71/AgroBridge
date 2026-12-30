@@ -60,6 +60,47 @@ export async function loadSupabaseListings(farmerId) {
   });
 }
 
+function getOwnedListingImagePath(imageUrl, userId) {
+  try {
+    const pathPrefix = `/storage/v1/object/public/listing-images/${userId}/`;
+    const pathname = new URL(imageUrl).pathname;
+    if (!pathname.startsWith(pathPrefix)) return "";
+
+    const fileName = decodeURIComponent(pathname.slice(pathPrefix.length));
+    return /^listing-[0-9]+-[a-z0-9]+\.jpg$/i.test(fileName)
+      ? `${userId}/${fileName}`
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+export async function deleteSupabaseListing(listingId, farmerId, imageUrl) {
+  const { data, error } = await supabase
+    .from("listings")
+    .delete()
+    .eq("id", listingId)
+    .eq("farmer_id", farmerId)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("This listing could not be found.");
+
+  const imagePath = getOwnedListingImagePath(imageUrl, farmerId);
+  if (!imagePath) return "";
+
+  try {
+    const { error: cleanupError } = await supabase.storage
+      .from("listing-images")
+      .remove([imagePath]);
+    return cleanupError?.message || "";
+  } catch (cleanupError) {
+    return cleanupError instanceof Error
+      ? cleanupError.message
+      : "The product image could not be removed.";
+  }
+}
+
 export function cacheSupabaseListings(listings) {
   try {
     window.localStorage.setItem(demoListingsKey, JSON.stringify(listings));

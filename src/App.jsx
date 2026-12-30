@@ -527,6 +527,7 @@ function App() {
             onAuthIntentHandled={() => setProfileAuthIntent(null)}
             onProfileLoaded={handleAuthProfileLoaded}
             onAddListing={() => openListingForm()}
+            onEditListing={(listing) => openListingForm(listing)}
           />
         ) : (
           <>
