@@ -27,6 +27,23 @@ import {
 } from "../data/supabaseOrders.js";
 import "./FarmerListingForm.css";
 
+function parseAnimalAge(value) {
+  const match = String(value || "")
+    .trim()
+    .match(/^(\d+(?:\.\d+)?)(?:\s*(months?|years?))?$/i);
+  if (!match) return { animalAge: "", animalAgeUnit: "" };
+
+  const unit = match[2]?.toLowerCase() || "";
+  return {
+    animalAge: match[1],
+    animalAgeUnit: unit.startsWith("month")
+      ? "months"
+      : unit.startsWith("year")
+        ? "years"
+        : "",
+  };
+}
+
 function createEmptyForm() {
   return {
     product: "",
@@ -37,6 +54,7 @@ function createEmptyForm() {
     price: "",
     harvestDate: "",
     animalAge: "",
+    animalAgeUnit: "",
     animalWeightKg: "",
     productionDate: "",
     grade: "",
@@ -59,7 +77,7 @@ function getListingFormValues(listing) {
     unit: listing.unit,
     price: String(listing.price),
     harvestDate: listing.harvestDate || "",
-    animalAge: listing.animalAge || "",
+    ...parseAnimalAge(listing.animalAge),
     animalWeightKg:
       listing.animalWeightKg == null
         ? ""
@@ -333,6 +351,7 @@ function FarmerListingForm({
           unit: "",
           harvestDate: "",
           animalAge: "",
+          animalAgeUnit: "",
           animalWeightKg: "",
           productionDate: "",
         };
@@ -344,6 +363,7 @@ function FarmerListingForm({
           product: value,
           productForm: "",
           animalAge: "",
+          animalAgeUnit: "",
           animalWeightKg: "",
           productionDate: "",
         };
@@ -418,6 +438,25 @@ function FarmerListingForm({
       return;
     }
 
+    const animalAgeValue = form.animalAge.trim();
+    const animalAgeNumber = animalAgeValue ? Number(animalAgeValue) : null;
+    if (
+      listingInformationType === "animal" &&
+      animalAgeNumber !== null &&
+      (!Number.isFinite(animalAgeNumber) || animalAgeNumber < 0)
+    ) {
+      setSaveError("Enter a valid animal age of zero or more.");
+      return;
+    }
+    if (
+      listingInformationType === "animal" &&
+      animalAgeNumber !== null &&
+      !form.animalAgeUnit
+    ) {
+      setSaveError("Choose whether the animal age is in months or years.");
+      return;
+    }
+
     const animalWeightKg = form.animalWeightKg.trim()
       ? Number(form.animalWeightKg)
       : null;
@@ -466,7 +505,11 @@ function FarmerListingForm({
         harvestDate:
           listingInformationType === "crop" ? form.harvestDate : "",
         animalAge:
-          listingInformationType === "animal" ? form.animalAge.trim() : "",
+          listingInformationType === "animal" && animalAgeNumber !== null
+            ? `${animalAgeNumber} ${
+                form.animalAgeUnit === "months" ? "month" : "year"
+              }${animalAgeNumber === 1 ? "" : "s"}`
+            : "",
         animalWeightKg:
           listingInformationType === "animal" ? animalWeightKg : null,
         productionDate:
@@ -965,12 +1008,31 @@ function FarmerListingForm({
                   <label htmlFor="listing-animal-age">Age <em>Optional</em></label>
                   <input
                     id="listing-animal-age"
-                    maxLength={40}
+                    min="0"
                     name="animalAge"
                     onChange={updateField}
-                    placeholder="e.g. 6 months"
+                    placeholder="e.g. 6"
+                    required={Boolean(form.animalAgeUnit)}
+                    step="any"
+                    type="number"
                     value={form.animalAge}
                   />
+                </div>
+                <div className="listing-field">
+                  <label htmlFor="listing-animal-age-unit">
+                    Age unit <em>Required with age</em>
+                  </label>
+                  <select
+                    id="listing-animal-age-unit"
+                    name="animalAgeUnit"
+                    onChange={updateField}
+                    required={Boolean(form.animalAge)}
+                    value={form.animalAgeUnit}
+                  >
+                    <option disabled value="">Months / Years</option>
+                    <option value="months">Months</option>
+                    <option value="years">Years</option>
+                  </select>
                 </div>
                 <div className="listing-field">
                   <label htmlFor="listing-animal-weight">Weight (kg) <em>Optional</em></label>
