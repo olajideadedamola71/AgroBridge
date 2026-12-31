@@ -332,7 +332,15 @@ function HomePage({
               : "Create your profile"}
           {!authLoading && <span aria-hidden="true">→</span>}
         </button>
-        <span className="cta-leaf" aria-hidden="true">✳</span>
+        <svg className="cta-leaf" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <path
+            d="M60 112V55m0 36C43 88 31 79 27 62c18 0 30 9 33 29Zm0-17c3-18 15-28 33-30-3 18-15 28-33 30Zm0-19C56 41 48 31 32 27c1 16 10 27 28 33Zm0-17c2-15 12-24 27-27-2 15-11 24-27 27Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </section>
     </div>
   );

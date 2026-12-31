@@ -9,6 +9,12 @@ import "./ProfilePage.css";
 const MAX_AVATAR_SIZE = 10 * 1024 * 1024;
 const MAX_UPLOADED_AVATAR_SIZE = 2097151;
 const MAX_AVATAR_DIMENSION = 512;
+const PROFILE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PROFILE_PHONE_PATTERN = /^(?:0\d{10}|\+[1-9]\d{7,14})$/;
+
+function isValidProfilePhone(phone) {
+  return PROFILE_PHONE_PATTERN.test(phone.trim().replace(/[\s().-]/g, ""));
+}
 
 function isValidAvatarImage(file, header) {
   const isJpeg =
@@ -143,11 +149,23 @@ function ProfilePage({
   authIntent,
   onAuthIntentHandled,
   onProfileLoaded,
+  onProfileUpdated,
   onAddListing,
   onEditListing,
 }) {
   const [showLogin, setShowLogin] = useState(false);
   const [loginIntent, setLoginIntent] = useState(null);
+  const [isEditingContact, setIsEditingContact] = useState(false);
+  const [contactBusy, setContactBusy] = useState(false);
+  const [contactError, setContactError] = useState("");
+  const [contactNotice, setContactNotice] = useState("");
+  const [contactForm, setContactForm] = useState({
+    fullName: profile?.full_name || "",
+    email: user?.email || "",
+    phone: profile?.phone || "",
+    phoneSecondary: profile?.phone_secondary || "",
+    location: profile?.location || "",
+  });
   const [listingData, setListingData] = useState({
     listings: [],
     loading: true,
@@ -173,6 +191,7 @@ function ProfilePage({
         ? "Buyer"
         : profile?.role?.trim();
   const phone = profile?.phone?.trim();
+  const phoneSecondary = profile?.phone_secondary?.trim();
   const location = profile?.location?.trim();
   const farmName = profile?.farm_name?.trim();
   const initials = (name || email || "A")
@@ -185,6 +204,24 @@ function ProfilePage({
   useEffect(() => {
     setAvatarUrl(profile?.avatar_url || "");
   }, [profile?.avatar_url]);
+
+  useEffect(() => {
+    if (isEditingContact) return;
+    setContactForm({
+      fullName: profile?.full_name || "",
+      email: user?.email || "",
+      phone: profile?.phone || "",
+      phoneSecondary: profile?.phone_secondary || "",
+      location: profile?.location || "",
+    });
+  }, [
+    isEditingContact,
+    profile?.full_name,
+    profile?.phone,
+    profile?.phone_secondary,
+    profile?.location,
+    user?.email,
+  ]);
 
   useEffect(() => {
     if (!avatarPreviewUrl) return undefined;
@@ -249,6 +286,117 @@ function ProfilePage({
   function openLogin(mode, role = "") {
     setLoginIntent({ mode, role });
     setShowLogin(true);
+  }
+
+  function updateContactField(field, value) {
+    setContactForm((current) => ({ ...current, [field]: value }));
+    setContactError("");
+  }
+
+  function cancelContactEdit() {
+    setContactError("");
+    setContactNotice("");
+    setIsEditingContact(false);
+  }
+
+  async function saveContactDetails(event) {
+    event.preventDefault();
+    setContactError("");
+    setContactNotice("");
+
+    const fullName = contactForm.fullName.trim();
+    const nextEmail = contactForm.email.trim();
+    const phoneNumber = contactForm.phone.trim();
+    const secondaryPhone = contactForm.phoneSecondary.trim();
+    const nextLocation = contactForm.location.trim();
+
+    if (!fullName) {
+      setContactError("Enter your name.");
+      return;
+    }
+    if (!PROFILE_EMAIL_PATTERN.test(nextEmail)) {
+      setContactError("Enter a valid email address.");
+      return;
+    }
+    if (!isValidProfilePhone(phoneNumber)) {
+      setContactError(
+        "Enter a valid phone number, such as 08012345678 or +2348012345678.",
+      );
+      return;
+    }
+    if (secondaryPhone && !isValidProfilePhone(secondaryPhone)) {
+      setContactError(
+        "Enter a valid second phone number, or leave it blank.",
+      );
+      return;
+    }
+
+    setContactBusy(true);
+    try {
+      const { error: updateError } = await supabase.rpc("update_my_profile", {
+        p_full_name: fullName,
+        p_phone: phoneNumber,
+        p_phone_secondary: secondaryPhone || null,
+        p_location: nextLocation,
+      });
+      if (updateError) throw new Error(updateError.message);
+
+      const updatedProfile = {
+        ...profile,
+        full_name: fullName,
+        phone: phoneNumber,
+        phone_secondary: secondaryPhone || null,
+        location: nextLocation,
+      };
+      const emailChanged =
+        nextEmail.toLowerCase() !== email.trim().toLowerCase();
+      let updatedUser = user;
+      let emailUpdateError = null;
+
+      if (emailChanged) {
+        try {
+          const { data, error: authError } = await supabase.auth.updateUser(
+            { email: nextEmail },
+            { emailRedirectTo: window.location.origin },
+          );
+          emailUpdateError = authError;
+          if (!authError && data.user) {
+            updatedUser = data.user;
+          } else if (!authError) {
+            emailUpdateError = new Error(
+              "The authentication service did not return the updated account.",
+            );
+          }
+        } catch (error) {
+          emailUpdateError = error;
+        }
+      }
+
+      onProfileUpdated(updatedProfile, updatedUser);
+      setIsEditingContact(false);
+
+      if (emailUpdateError) {
+        const message =
+          emailUpdateError.message || "Please try again.";
+        setContactError(
+          `Your profile details were saved, but your login email could not be changed: ${message}`,
+        );
+      } else if (emailChanged) {
+        setContactNotice(
+          `Your profile details were saved. Check ${nextEmail} for a verification link; your login email stays ${email} until you verify it.`,
+        );
+      } else {
+        setContactNotice("Your profile details were saved.");
+      }
+    } catch (error) {
+      setContactError(
+        error instanceof Error
+          ? error.message
+          : "Your profile could not be saved. Please try again.",
+      );
+    } finally {
+      setContactBusy(false);
+    }
   }
 
   async function deleteListing(listing) {
@@ -531,120 +679,239 @@ function ProfilePage({
           >
             <div className="profile-section-heading">
               <h2 id="contact-heading">Contact details</h2>
-            </div>
-            <dl className="profile-contact-list">
-              {email && (
-                <div>
-                  <dt>Email</dt>
-                  <dd><a href={`mailto:${email}`}>{email}</a></dd>
-                </div>
-              )}
-              {phone && (
-                <div>
-                  <dt>Phone</dt>
-                  <dd><a href={`tel:${phone}`}>{phone}</a></dd>
-                </div>
-              )}
-              {location && (
-                <div>
-                  <dt>Location</dt>
-                  <dd>{location}</dd>
-                </div>
-              )}
-            </dl>
-          </section>
-
-          <section
-            className="profile-section profile-listings-card"
-            aria-labelledby="listings-heading"
-          >
-            <div className="profile-section-heading">
-              <h2 id="listings-heading">Your listings</h2>
-              {role?.toLowerCase() === "farmer" && (
+              {!isEditingContact && (
                 <button
-                  className="profile-login-button profile-add-listing"
-                  onClick={onAddListing}
+                  className="profile-login-button profile-edit-contact"
+                  disabled={contactBusy}
+                  onClick={() => {
+                    setContactError("");
+                    setContactNotice("");
+                    setIsEditingContact(true);
+                  }}
                   type="button"
                 >
-                  Add produce
+                  Edit profile
                 </button>
               )}
             </div>
-            {listingActionError && (
-              <p className="profile-error" role="alert">{listingActionError}</p>
+            {contactError && (
+              <p className="profile-error" role="alert">{contactError}</p>
             )}
-            {listingNotice && (
-              <p className="profile-status" role="status">{listingNotice}</p>
+            {contactNotice && (
+              <p className="profile-status" role="status">{contactNotice}</p>
             )}
-            {listingData.error && (
-              <p className="profile-error" role="alert">{listingData.error}</p>
-            )}
-            {listingData.loading ? (
-              <p className="profile-status" role="status">Loading your listings…</p>
-            ) : listingData.error ? null : (
-              listings.length > 0 ? (
-                <ul className="profile-listings">
-                  {listings.map((listing) => (
-                    <li className="profile-listing" key={listing.id}>
-                      <div className="profile-listing-image-wrap">
-                        {listing.imageUrl ? (
-                          <img
-                            alt={listing.product}
-                            className="profile-listing-image"
-                            loading="lazy"
-                            src={listing.imageUrl}
-                          />
-                        ) : (
-                          <span className="profile-listing-image-placeholder">
-                            No photo
-                          </span>
-                        )}
-                      </div>
-                      <div className="profile-listing-info">
-                        <h3>{listing.product}</h3>
-                        {listing.quantity !== undefined &&
-                          listing.quantity !== null &&
-                          listing.quantity !== "" && (
-                            <p>
-                              {formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)} available
-                            </p>
-                          )}
-                        {listing.location && <p>{listing.location}</p>}
-                        {Number.isFinite(listing.price) && listing.price > 0 && (
-                          <strong>
-                            {formatNaira(listing.price)} per{" "}
-                            {formatUnit(1, listing.unit, listing.product, listing.category)}
-                          </strong>
-                        )}
-                      </div>
-                      {role?.toLowerCase() === "farmer" && (
-                        <div className="profile-listing-actions">
-                          <button
-                            className="profile-listing-edit"
-                            disabled={Boolean(deletingListingId)}
-                            onClick={() => onEditListing(listing)}
-                            type="button"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="profile-listing-delete"
-                            disabled={Boolean(deletingListingId)}
-                            onClick={() => deleteListing(listing)}
-                            type="button"
-                          >
-                            {deletingListingId === listing.id ? "Deleting..." : "Delete"}
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="profile-empty-listings">No produce listed yet</p>
-              )
+            {isEditingContact ? (
+              <form
+                className="profile-contact-form"
+                onSubmit={saveContactDetails}
+              >
+                <label htmlFor="profile-edit-name">
+                  Full name
+                  <input
+                    autoComplete="name"
+                    disabled={contactBusy}
+                    id="profile-edit-name"
+                    onChange={(event) =>
+                      updateContactField("fullName", event.target.value)
+                    }
+                    required
+                    value={contactForm.fullName}
+                  />
+                </label>
+                <label htmlFor="profile-edit-email">
+                  Email
+                  <input
+                    autoComplete="email"
+                    disabled={contactBusy}
+                    id="profile-edit-email"
+                    onChange={(event) =>
+                      updateContactField("email", event.target.value)
+                    }
+                    required
+                    type="email"
+                    value={contactForm.email}
+                  />
+                </label>
+                <label htmlFor="profile-edit-phone">
+                  Primary phone
+                  <input
+                    autoComplete="tel"
+                    disabled={contactBusy}
+                    id="profile-edit-phone"
+                    onChange={(event) =>
+                      updateContactField("phone", event.target.value)
+                    }
+                    required
+                    type="tel"
+                    value={contactForm.phone}
+                  />
+                </label>
+                <label htmlFor="profile-edit-phone-secondary">
+                  Second phone (optional)
+                  <input
+                    autoComplete="tel"
+                    disabled={contactBusy}
+                    id="profile-edit-phone-secondary"
+                    onChange={(event) =>
+                      updateContactField("phoneSecondary", event.target.value)
+                    }
+                    type="tel"
+                    value={contactForm.phoneSecondary}
+                  />
+                </label>
+                <label htmlFor="profile-edit-location">
+                  Location
+                  <input
+                    autoComplete="address-level2"
+                    disabled={contactBusy}
+                    id="profile-edit-location"
+                    onChange={(event) =>
+                      updateContactField("location", event.target.value)
+                    }
+                    value={contactForm.location}
+                  />
+                </label>
+                <div className="profile-contact-actions">
+                  <button
+                    className="profile-login-button"
+                    disabled={contactBusy}
+                    type="submit"
+                  >
+                    {contactBusy ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    className="profile-contact-cancel"
+                    disabled={contactBusy}
+                    onClick={cancelContactEdit}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <dl className="profile-contact-list">
+                {email && (
+                  <div>
+                    <dt>Email</dt>
+                    <dd><a href={`mailto:${email}`}>{email}</a></dd>
+                  </div>
+                )}
+                {phone && (
+                  <div>
+                    <dt>Phone</dt>
+                    <dd><a href={`tel:${phone}`}>{phone}</a></dd>
+                  </div>
+                )}
+                {phoneSecondary && (
+                  <div>
+                    <dt>Second phone</dt>
+                    <dd><a href={`tel:${phoneSecondary}`}>{phoneSecondary}</a></dd>
+                  </div>
+                )}
+                {location && (
+                  <div>
+                    <dt>Location</dt>
+                    <dd>{location}</dd>
+                  </div>
+                )}
+              </dl>
             )}
           </section>
+
+          {role?.toLowerCase() !== "buyer" && (
+            <section
+              className="profile-section profile-listings-card"
+              aria-labelledby="listings-heading"
+            >
+              <div className="profile-section-heading">
+                <h2 id="listings-heading">Your listings</h2>
+                {role?.toLowerCase() === "farmer" && (
+                  <button
+                    className="profile-login-button profile-add-listing"
+                    onClick={onAddListing}
+                    type="button"
+                  >
+                    Add produce
+                  </button>
+                )}
+              </div>
+              {listingActionError && (
+                <p className="profile-error" role="alert">{listingActionError}</p>
+              )}
+              {listingNotice && (
+                <p className="profile-status" role="status">{listingNotice}</p>
+              )}
+              {listingData.error && (
+                <p className="profile-error" role="alert">{listingData.error}</p>
+              )}
+              {listingData.loading ? (
+                <p className="profile-status" role="status">Loading your listings…</p>
+              ) : listingData.error ? null : (
+                listings.length > 0 ? (
+                  <ul className="profile-listings">
+                    {listings.map((listing) => (
+                      <li className="profile-listing" key={listing.id}>
+                        <div className="profile-listing-image-wrap">
+                          {listing.imageUrl ? (
+                            <img
+                              alt={listing.product}
+                              className="profile-listing-image"
+                              loading="lazy"
+                              src={listing.imageUrl}
+                            />
+                          ) : (
+                            <span className="profile-listing-image-placeholder">
+                              No photo
+                            </span>
+                          )}
+                        </div>
+                        <div className="profile-listing-info">
+                          <h3>{listing.product}</h3>
+                          {listing.quantity !== undefined &&
+                            listing.quantity !== null &&
+                            listing.quantity !== "" && (
+                              <p>
+                                {formatQuantity(listing.quantity, listing.unit, listing.product, listing.category)} available
+                              </p>
+                            )}
+                          {listing.location && <p>{listing.location}</p>}
+                          {Number.isFinite(listing.price) && listing.price > 0 && (
+                            <strong>
+                              {formatNaira(listing.price)} per{" "}
+                              {formatUnit(1, listing.unit, listing.product, listing.category)}
+                            </strong>
+                          )}
+                        </div>
+                        {role?.toLowerCase() === "farmer" && (
+                          <div className="profile-listing-actions">
+                            <button
+                              className="profile-listing-edit"
+                              disabled={Boolean(deletingListingId)}
+                              onClick={() => onEditListing(listing)}
+                              type="button"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="profile-listing-delete"
+                              disabled={Boolean(deletingListingId)}
+                              onClick={() => deleteListing(listing)}
+                              type="button"
+                            >
+                              {deletingListingId === listing.id ? "Deleting..." : "Delete"}
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="profile-empty-listings">No produce listed yet</p>
+                )
+              )}
+            </section>
+          )}
 
         </>
       ) : (

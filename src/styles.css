@@ -40,6 +40,7 @@
   --text-home-highlight: #56825d;
   --text-home-benefit-title: #2e4435;
   --text-home-step-title: #34483a;
+  --text-home-step-description: #56635a;
   --text-category: #5c7060;
   --text-avatar-green: #426947;
   --text-avatar-warm: #8d7442;
@@ -134,6 +135,7 @@
   --text-home-highlight: #a8d8b0;
   --text-home-benefit-title: #e7efe8;
   --text-home-step-title: #d3dfd5;
+  --text-home-step-description: #c0cec2;
   --text-category: #aab9ad;
   --text-avatar-green: #a4d9c2;
   --text-avatar-warm: #e8cd78;
@@ -1017,7 +1019,7 @@ img {
 
 .site-footer {
   margin-top: 20px;
-  padding: 20px clamp(22px, 3.5vw, 40px) 16px;
+  padding: 20px clamp(22px, 3.5vw, 40px) 154px;
   border-radius: 18px;
   background: var(--green-dark);
   color: rgba(255, 255, 255, 0.72);
@@ -1298,7 +1300,7 @@ img {
   }
 
   .site-footer {
-    padding: 14px 20px 12px;
+    padding: 14px 20px 142px;
   }
 
   .site-footer-main {

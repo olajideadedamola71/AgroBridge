@@ -351,6 +351,15 @@ function App() {
     );
   }
 
+  function handleAuthProfileUpdated(loadedProfile, verifiedUser) {
+    const currentUser = verifiedUser || authUser;
+    if (verifiedUser) setAuthUser(verifiedUser);
+    setAuthProfile(loadedProfile);
+    setAuthProfileLoading(false);
+    setProfile(toAppProfile(currentUser, loadedProfile));
+    setAuthProfileError("");
+  }
+
   const pageContent = {
     dashboard: {
       heading: "Your AgroBridge dashboard.",
@@ -648,6 +657,7 @@ function App() {
             authIntent={profileAuthIntent}
             onAuthIntentHandled={() => setProfileAuthIntent(null)}
             onProfileLoaded={handleAuthProfileLoaded}
+            onProfileUpdated={handleAuthProfileUpdated}
             onAddListing={() => openListingForm()}
             onEditListing={(listing) => openListingForm(listing)}
           />

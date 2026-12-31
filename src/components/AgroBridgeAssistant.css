@@ -552,6 +552,19 @@
   }
 }
 
+@media (max-width: 640px) {
+  .assistant-launcher:not(.open) {
+    width: 54px;
+    min-width: 54px;
+    min-height: 54px;
+    padding: 0;
+  }
+
+  .assistant-launcher-label {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .assistant-launcher,
   .assistant-panel,

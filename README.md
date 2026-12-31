@@ -75,6 +75,8 @@ Produce listings are read from the Supabase `listings` table. The app no longer 
 
 Apply the SQL files in `supabase/migrations` in order. If the earlier public directory migration was already applied, also run `20261225165210_restrict_public_farmer_directory.sql` to replace its function. The public farmer directory returns only farmer ID, full name, farm name, and location; it does not expose phone numbers, email addresses, or the profiles table as a whole. Contact details are not shown on public listings.
 
+Profile contact changes are saved through an authenticated Supabase function that can update only the signed-in user's profile. Email changes use Supabase Auth and remain pending until the configured email-verification flow is completed. Keep email confirmation enabled in the Supabase Auth settings.
+
 Passwords are managed by Supabase Auth and are never written to the `profiles` table or browser storage. Add each deployed app origin to Supabase Auth's allowed redirect URLs so password-reset links return to the app.
 
 ## Product Images
@@ -119,16 +121,17 @@ The generated site is written to `dist/`.
 ## Manual Test Flow
 
 1. Create a buyer account, verify the email code, and set a password; test sign-in and the forgot-password reset link.
-2. Browse available Supabase listings.
-3. Save favourites and open product quality details.
-4. Add produce to the cart, adjust quantities, and place an order request.
-5. Open buyer order history and review the request.
-6. Sign in as a farmer and open order requests.
-7. Confirm a buyer request, then advance it through preparation, ready for pickup, and completion.
-8. Open farmer sales analytics and inspect order activity.
-9. Switch back to the buyer and follow the order tracking progress.
-10. Create, edit, or delete a product listing with an uploaded image, harvest date, and grade.
-11. Use buyer demand and harvest features.
+2. Open the profile page, edit contact details, and verify that a changed login email is not active until its confirmation link is used.
+3. Browse available Supabase listings.
+4. Save favourites and open product quality details.
+5. Add produce to the cart, adjust quantities, and place an order request.
+6. Open buyer order history and review the request.
+7. Sign in as a farmer and open order requests.
+8. Confirm a buyer request, then advance it through preparation, ready for pickup, and completion.
+9. Open farmer sales analytics and inspect order activity.
+10. Switch back to the buyer and follow the order tracking progress.
+11. Create, edit, or delete a product listing with an uploaded image, harvest date, and grade.
+12. Use buyer demand and harvest features.
 
 Use separate browser profiles to test farmer and buyer accounts. Browser-local order and planning features do not sync between browsers.
 

@@ -416,7 +416,7 @@ function AgroBridgeAssistant({ userRole = "" }) {
       <button
         className={`assistant-launcher ${isOpen ? "open" : ""}`}
         type="button"
-        aria-label={isOpen ? "Close AgroBridge Assistant" : "Open AgroBridge Assistant"}
+        aria-label={isOpen ? "Close AgroBridge Assistant" : "Ask AgroBridge"}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
       >

@@ -448,9 +448,16 @@
 .benefit-card p,
 .how-step p {
   margin: 0;
-  color: var(--text-dim);
   font-size: 11px;
   line-height: 1.7;
+}
+
+.benefit-card p {
+  color: var(--text-dim);
+}
+
+.how-step p {
+  color: var(--text-home-step-description);
 }
 
 .home-how {
@@ -545,6 +552,11 @@
   font-size: 12px;
 }
 
+.home-cta > div {
+  position: relative;
+  z-index: 1;
+}
+
 .home-button-light {
   position: relative;
   z-index: 1;
@@ -559,11 +571,14 @@
 
 .cta-leaf {
   position: absolute;
-  top: -38px;
-  right: 260px;
-  color: rgba(255,255,255,.06);
-  font-size: 220px;
-  line-height: 1;
+  z-index: 0;
+  top: 50%;
+  right: 24%;
+  width: 84px;
+  height: 84px;
+  color: rgba(255, 255, 255, .14);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .home-demo-disclaimer {
@@ -699,10 +714,19 @@
 
   .home-cta {
     min-height: unset;
-    padding: 27px 22px;
+    padding: 27px 22px 112px;
     align-items: flex-start;
     flex-direction: column;
     gap: 20px;
+  }
+
+  .cta-leaf {
+    top: auto;
+    right: 18px;
+    bottom: 14px;
+    width: 76px;
+    height: 76px;
+    transform: none;
   }
 
   .home-button-light {
@@ -722,6 +746,16 @@
 
   .home-link-button {
     padding-top: 8px;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 1100px) {
+  .cta-leaf {
+    top: 12px;
+    right: 18px;
+    width: 48px;
+    height: 48px;
+    transform: none;
   }
 }
 
