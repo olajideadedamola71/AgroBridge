@@ -236,7 +236,11 @@ function createOrderSubscription(role, userId) {
           consecutiveFailures = 0;
           outageReported = false;
           if (shouldRefresh) notifyChange();
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        } else if (
+          status === "CHANNEL_ERROR" ||
+          status === "TIMED_OUT" ||
+          status === "CLOSED"
+        ) {
           scheduleReconnect(
             error || new Error("Supabase order realtime subscription failed."),
           );

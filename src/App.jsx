@@ -276,9 +276,7 @@ function App() {
       () => void refreshOrderNotificationCount(),
       (error) => {
         if (active) {
-          setOrderNotificationError(
-            `Order notifications could not be updated: ${error.message}`,
-          );
+          setOrderNotificationError(error.message);
         }
       },
     );
